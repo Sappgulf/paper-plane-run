@@ -2,6 +2,13 @@
 
 Original prompt: “1-3! Use skills needed, imagegen, computer! Build, test and polish! When finished push and commit! Then deploy to vercel!” Direction approved: “Balanced hybrid!” Final authorization: “I approve get it done!”
 
+## 2026-12-25 — Leaderboard recovery
+
+- Upstash archived the free Redis database on Dec 23 (US Central) after weeks without requests, so every online read and submission answered 503. Play and device scores were unaffected.
+- The API now accepts a replacement database connected in Vercel under the connection name `SCORES`, ahead of the original variable names, and logs why storage failed instead of failing silently.
+- `vercel.json` schedules one leaderboard read a day so quiet weeks no longer count as inactivity.
+- Verified the API boundary tests (9) and the storage integration tests (7) against a local Redis behind an Upstash-style REST endpoint. The full unit and browser suites were not run. Online scores stay unavailable until the replacement database is connected and the backup restored.
+
 ## 2026-10-30 — Open skies and opening artwork
 
 - Replaced normal boss and shortcut-ring encounters with regular enemy formations, changed shortcut objectives to close calls, and kept saved route IDs. Existing bounty ranks now pay on formation clears; navigator mastery preserves old gate progress and accepts the new formation counter. Formations provide a recovery interval so removing bosses does not eliminate the old breathing space.

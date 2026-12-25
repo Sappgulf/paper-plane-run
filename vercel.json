@@ -1,4 +1,11 @@
 {
+  "schedules": {
+    "leaderboard-keepalive": {
+      "schedule": "17 9 * * *",
+      "path": "/api/leaderboard",
+      "requestMethod": "GET"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

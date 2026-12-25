@@ -274,7 +274,11 @@ Menu → **⚙️ Settings** for season override, graphics, accessibility.
 - `GET/POST /api/analytics`
 
 The leaderboard uses Upstash Redis through Vercel's `KV_REST_API_URL` and
-`KV_REST_API_TOKEN` environment variables. All-time boards retain the best
+`KV_REST_API_TOKEN` environment variables. If both `SCORES_KV_REST_API_URL`
+and `SCORES_KV_REST_API_TOKEN` are set, they win, so a replacement database
+can be connected in Vercel with the connection name `SCORES`. Upstash archives
+free databases that get no requests for a few weeks, so `vercel.json`
+schedules one read of the board each day. All-time boards retain the best
 100 runs per difficulty; daily and weekly boards retain the best 30 per
 period and expire 90 days after their last submission. Reads return the top
 15. Daily and weekly runs are assigned to their server-issued start period,

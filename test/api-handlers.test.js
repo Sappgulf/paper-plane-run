@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, test } from 'vitest'
-import leaderboardHandler, { createLeaderboardHandler } from '../api/leaderboard.js'
+import leaderboardHandler, { createLeaderboardHandler, leaderboardCredentials } from '../api/leaderboard.js'
 import analyticsHandler from '../api/analytics.js'
 
 function responseDouble() {
@@ -60,6 +61,27 @@ describe('leaderboard API boundary', () => {
       await leaderboardHandler(req, result)
       expect(result.statusCode).toBe(status)
     }
+  })
+
+  test('prefers a replacement database and ignores a half-configured one', () => {
+    const old = { KV_REST_API_URL: 'https://old.example', KV_REST_API_TOKEN: 'old' }
+    const next = { SCORES_KV_REST_API_URL: 'https://new.example', SCORES_KV_REST_API_TOKEN: 'new' }
+    expect(leaderboardCredentials(old)).toEqual({ url: 'https://old.example', token: 'old' })
+    expect(leaderboardCredentials({ ...old, ...next })).toEqual({ url: 'https://new.example', token: 'new' })
+    expect(leaderboardCredentials({ ...old, SCORES_KV_REST_API_URL: 'https://new.example' })).toEqual({ url: 'https://old.example', token: 'old' })
+  })
+
+  test('the daily schedule reads the stored board, which keeps the free database active', async () => {
+    const { schedules } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+    const job = schedules['leaderboard-keepalive']
+    expect(job.path).toBe('/api/leaderboard')
+    expect(job.requestMethod).toBe('GET')
+    let reads = 0
+    const handler = createLeaderboardHandler({ getStore: () => ({ read: async () => { reads += 1; return [] } }) })
+    const result = responseDouble()
+    await handler({ method: job.requestMethod }, result)
+    expect(result.statusCode).toBe(200)
+    expect(reads).toBe(1)
   })
 
   test('rejects expired tickets and enforces the shared rate limit', async () => {

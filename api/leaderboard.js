@@ -30,8 +30,22 @@ function fingerprint(id, name, distance, stars) {
   return createHash('sha256').update(JSON.stringify([id, name, distance, stars])).digest('hex')
 }
 
+/** A database connected in Vercel under the connection name SCORES wins over the
+ * unprefixed names, so a replacement can go live while old variables remain. */
+export function leaderboardCredentials(env = process.env) {
+  if (env.SCORES_KV_REST_API_URL && env.SCORES_KV_REST_API_TOKEN) {
+    return { url: env.SCORES_KV_REST_API_URL, token: env.SCORES_KV_REST_API_TOKEN }
+  }
+  return { url: env.KV_REST_API_URL, token: env.KV_REST_API_TOKEN }
+}
+
 function configuredStore() {
-  return createLeaderboardStore({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN })
+  return createLeaderboardStore(leaderboardCredentials())
+}
+
+/** Storage errors never contain the token; the cause code names a dead host. */
+function logUnavailable(method, error) {
+  console.error('leaderboard storage unavailable', method, error?.message, error?.cause?.code || '')
 }
 
 /** The browser supplies scores, so these bounds are plausibility checks, not
@@ -65,7 +79,8 @@ export function createLeaderboardHandler({ getStore = configuredStore, now = Dat
         const scores = await getStore().read(mode, kind, period)
         return res.status(200).json({ source: 'remote', daily: kind === 'daily', weekly: kind === 'weekly', mode,
           ...(kind === 'daily' ? { day: period } : kind === 'weekly' ? { week: period } : {}), scores })
-      } catch {
+      } catch (error) {
+        logUnavailable('GET', error)
         return res.status(503).json({ error: 'leaderboard unavailable' })
       }
     }
@@ -115,7 +130,8 @@ export function createLeaderboardHandler({ getStore = configuredStore, now = Dat
         score: body.distance * (MAX_STARS + 1) + body.stars, entry, run })
       if (result === 1 || result === 2) return res.status(200).json({ ok: true })
       return res.status(400).json({ error: 'run expired or already used' })
-    } catch {
+    } catch (error) {
+      logUnavailable('POST', error)
       return res.status(503).json({ error: 'leaderboard unavailable' })
     }
   }
