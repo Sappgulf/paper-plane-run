@@ -26,10 +26,23 @@ bounces off the ground, a second wind and wingmates who collect with you.
 **Folds.** A knock costs a fold, not the flight: four on Easy, three on Normal, two on
 Hard. Tape found on the way mends one.
 
-**Places and crossroads.** The valley is 80 m wide and 46 m high. Every 640 m the road
+**Places and crossroads.** The valley is 80 m wide and 46 m high. Every 800 m the road
 ends at two signed hoops, and the one you fly through picks the next place. Each place
 has five scenes of its own, a landmark that always turns up, and three lost letters.
 Places you have reached become starting points on the menu.
+
+**Light and weather.** Time moves on while you fly, so any place can be seen in the
+morning, by day, at dusk or at night, with rain, thunder, snow, wind or mist. Weather
+changes the air as well as the picture: gusts, lift and how many gold stars are out.
+Lightning marks where it will land before it does. See [`src/sky/weather.js`](src/sky/weather.js).
+
+**Giants.** Each place builds to a big moment. Stay in the paper dragon's tail wind to
+catch it, fly through the rings a whale leaves as it leaps, or fill the empty place in a
+flock of a thousand cranes. See [`src/sky/chase.js`](src/sky/chase.js).
+
+**Race a friend.** Every Fly, Daily or Weekly flight can be sent as a link. The link holds
+the whole race: the route's seed, the turns taken, the plane and where it was at every
+moment. There is no server and no account. See [`src/game/challenge-share.js`](src/game/challenge-share.js).
 
 ## How it is built
 
@@ -38,7 +51,10 @@ Places you have reached become starting points on the menu.
 | `src/sky/flight.js` | The plane: speed, height, banking, tuck, moves, folds. No drawing |
 | `src/sky/course.js` | Deals each stretch of road from a seed: scenes, stars, updrafts, forks |
 | `src/sky/run.js` | One flight from launch to landing, for every mode |
-| `src/sky/foes.js` | Flocks, kites, balloons, biplanes, scissors and the hawk |
+| `src/sky/foes.js` | Flocks, kites, balloons, biplanes, scissors, lightning and the hawk |
+| `src/sky/chase.js`, `beasts.js` | The giants: how they fly, and how they are folded |
+| `src/sky/weather.js`, `downpour.js` | The light and weather of each stretch, and what falls from the sky |
+| `src/music.js`, `audio.js` | A small band that plays by the bar, and every sound effect |
 | `src/sky/places.js`, `kit.js` | The seven places, cut from a shared kit of houses, arches, ships, books |
 | `src/sky/geo.js`, `material.js` | Paper geometry, and the shaders for paper, water, sky and shadow |
 | `src/sky/stage.js`, `show.js`, `hud.js` | Drawing, camera and the flight readout |

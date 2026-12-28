@@ -39,8 +39,8 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     combo: 0, comboT: 0, maxCombo: 0, fever: 0, fevers: 0,
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
-    wind: null, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { nearMisses: 0, threads: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0 },
+    wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
+    stats: { nearMisses: 0, threads: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0, chases: 0 },
   }
 }
 
@@ -102,7 +102,9 @@ export function stepFlight(s, input, dt, world, ev = []) {
   }
 
   // --- speed is height in another form
-  const trim = trimSpeed(s) + (s.boost > 0 ? 24 : 0) + (s.fever > 0 ? 5 : 0)
+  const carried = s.wake > 0
+  if (carried) s.wake -= dt
+  const trim = trimSpeed(s) + (s.boost > 0 ? 24 : 0) + (s.fever > 0 ? 5 : 0) + (carried ? 4 : 0)
   let want = iy > 0 ? iy * 0.56 * clamp((s.v - 11) / 9, 0, 1) : iy * 0.6
   if (s.tucking) want = -0.74 + iy * 0.12
   const agile = (4.4 + 0.5 * (fx.accelMul - 1) * 10) * (s.wobble > 0 ? 0.45 : 1)
@@ -110,7 +112,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   let dv = -G * Math.sin(s.pitch)
   const gap = trim - s.v
   // the glide only wins speed back while the nose is level or down, so no climb is ever free
-  const nose = s.boost > 0 || s.fever > 0 ? 1 : clamp(1 - s.pitch / 0.09, 0, 1)
+  const nose = s.boost > 0 || s.fever > 0 || carried ? 1 : clamp(1 - s.pitch / 0.09, 0, 1)
   dv += gap > 0 ? Math.min(s.boost > 0 ? 40 : 2.6, gap * 0.3) * nose : gap * (s.tucking ? 0.1 : 0.24)
   s.v = clamp(s.v + dv * dt, 9, trim + 34)
 
@@ -122,7 +124,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   // --- sink
   const slow = Math.max(0, (19 - s.v) / 7)
   let sink = s.diff.sink * fx.sinkMul * (s.twist.sinkMul ?? 1) * (0.62 + 0.38 * (s.v / 28)) * (1 + 0.75 * s.bank * s.bank) + slow * slow * 5
-  if (s.boost > 0 || s.fever > 0) sink *= 0.35
+  if (s.boost > 0 || s.fever > 0 || carried) sink *= carried ? 0.15 : 0.35
   // cushion of air over the ground or the water; it holds for a few seconds, then wears out
   s.cushion = clamp(s.cushion + (high < 5 ? -dt / 5 : dt / 1.5), 0, 1)
   if (high < 5 && !s.tucking && s.pitch > -0.3) sink *= 1 - 0.75 * Math.min(1, s.cushion * 2) * (1 - clamp((high - 1.4) / 3.6, 0, 1))
@@ -133,7 +135,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   let draft = null
   for (const d of world.drafts) {
     const dx = (s.x - d.x) / d.r, dz = (s.z - d.z) / (d.r * 2.3), q = dx * dx + dz * dz
-    if (q < 1 && s.y < d.top) { const k = (1 - q * 0.55) * clamp((d.top - s.y) / 7, 0, 1); s.lift = Math.max(s.lift, 21 * k * fx.updraftStrengthMul); draft = d }
+    if (q < 1 && s.y < d.top) { const k = (1 - q * 0.55) * clamp((d.top - s.y) / 7, 0, 1); s.lift = Math.max(s.lift, 21 * k * fx.updraftStrengthMul * (world.lift ?? 1)); draft = d }
   }
   if (draft && !draft.used) { draft.used = true; s.stats.updrafts++; ev.push({ t: 'draft', d: draft }) }
   s.inDraft = !!draft

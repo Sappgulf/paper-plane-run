@@ -4,7 +4,10 @@ import {
 } from 'three'
 import { aimShadow, createPaperKit, setLinear, toGeometry } from './material.js'
 import { PALETTES } from './palettes.js'
+import { OWN_TIME, paint } from './weather.js'
 import * as M from './models.js'
+import * as B from './beasts.js'
+import { createDownpour } from './downpour.js'
 import { SIGN } from './places.js'
 
 const V = (x, y, z) => new Vector3(x, y, z)
@@ -62,7 +65,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   kit.prime(renderer)
   const scene = new Scene(), camera = new PerspectiveCamera(62, 1, 0.4, 900)
   scene.add(kit.sky)
-  const stage = { renderer, kit, scene, camera, pools: [], chunks: [], quality, Q, time: 0, shake: 0, fov: 62, reduced: false }
+  const stage = { renderer, kit, scene, camera, pools: [], chunks: [], quality, Q, time: 0, shake: 0, fov: 62, reduced: false, sky: { from: 'day', to: 'day', weather: 'clear' } }
   const P = (name, arrays, max, o) => { stage[name] = new Pool(stage, arrays, max, o) }
 
   P('stars', M.starModel(), 140); P('gold', M.starModel(0xffe89a, 0xffb52e), 12)
@@ -79,30 +82,42 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   P('curls', M.ribbonModel(), 160, { mat: 'veil', cast: false }); P('scraps', M.scrapModel(), 420, { cast: false })
   P('darts', M.dartModel(), 24, { cast: false }); P('rings', M.ringModel(0xe2703c), 16, { cast: false }); P('streaks', M.gustModel(), 90, { mat: 'veil', cast: false })
   P('paperbirds', craneArrays(), 24)
+  { const q = B.craneParts(); P('craneBodies', q.body, 22); P('craneLeft', q.left, 22); P('craneRight', q.right, 22) }
+  P('dragonHeads', B.dragonHead(0xd8432f, 0xf2b23a), 1); P('dragonFins', B.dragonFin(0xf2b23a), 24); P('dragonLegs', B.dragonLeg(0xc93a2a, 0xf2b23a), 3); P('dragonTails', B.dragonTail(0xf2b23a), 1); P('pearls', B.pearl(), 1, { cast: false })
+  P('whaleFaces', B.whaleFace(), 1); P('whaleFins', B.whaleFin(), 1); P('whaleFlukes', B.whaleFluke(), 1); P('sprays', B.sprayRing(), 4, { cast: false })
+  P('bolts', B.boltModel(), 3, { cast: false }); P('boltWarnings', B.warnModel(), 6, { mat: 'veil', cast: false }); P('bubble', M.ringModel(0x7fc4ea), 4, { mat: 'veil', cast: false }); P('ripples', B.rippleModel(), 40, { mat: 'veil', cast: false })
+  stage.dragon = B.createWorm(stage, { rings: 24, sides: 8, ring: (i) => { const r = i < 2 ? 1.3 + i * 0.2 : 1.75 * Math.min(1, (25 - i) / 13); return [r, r * 0.95] }, paint: (i, j) => (j === 0 || j === 7 ? 0xf7d489 : j === 3 || j === 4 ? 0xb52f27 : i % 2 ? 0xd8432f : 0xe5604a) })
+  const GIRTH = [[0.7, 0.6], [2, 1.8], [2.8, 2.5], [3.05, 2.7], [2.85, 2.5], [2.3, 2], [1.6, 1.45], [0.95, 0.9], [0.45, 0.4]]
+  stage.whale = B.createWorm(stage, { rings: 9, sides: 12, ring: (i) => GIRTH[i], paint: (i, j) => { const low = j <= 2 || j >= 9 ? (j === 0 || j === 11 || j === 1 || j === 10 ? 1 : 0.5) : 0; return low === 1 ? (i % 2 ? 0xf7efdc : 0xe6dcc6) : low ? 0x9dbfd0 : i % 2 ? 0x34668d : 0x3f759c } })
+  stage.downpour = createDownpour(stage)
 
   // the plane
   stage.plane = new Group()
-  stage.planeMesh = new Mesh(toGeometry(M.planeModel('classic', 0xf6ecd8, 0xd9694a)), kit.paper)
+  stage.planeMesh = new Mesh(toGeometry(M.planeModel('classic', 0xf6ecd8, 0xd9694a)), kit.fold)
   stage.planeMesh.userData.cast = true
   stage.plane.add(stage.planeMesh)
   scene.add(stage.plane)
-  stage.mates = [0, 1].map(() => { const m = new Mesh(stage.planeMesh.geometry, kit.paper); m.visible = false; m.userData.cast = true; scene.add(m); return m })
-  stage.rival = new Mesh(toGeometry(M.planeModel('dart', 0xd33a30, 0xfbe9d2)), kit.paper); stage.rival.visible = false; stage.rival.userData.cast = true; scene.add(stage.rival)
-  stage.ghost = new Mesh(toGeometry(M.planeModel('classic', 0xffffff, 0xcfe3f2)), kit.veil); stage.ghost.visible = false; scene.add(stage.ghost)
+  stage.ball = new Mesh(toGeometry(B.ballModel(0xf6ecd8, 0xd9694a)), kit.body); stage.ball.visible = false; stage.ball.userData.cast = true; scene.add(stage.ball)
+  stage.mates = [0, 1].map(() => { const m = new Mesh(stage.planeMesh.geometry, kit.body); m.visible = false; m.userData.cast = true; scene.add(m); return m })
+  stage.rival = new Mesh(toGeometry(M.planeModel('dart', 0xd33a30, 0xfbe9d2)), kit.body); stage.rival.visible = false; stage.rival.userData.cast = true; scene.add(stage.rival)
+  stage.ghost = new Mesh(toGeometry(M.planeModel('classic', 0xffffff, 0xcfe3f2)), kit.veil); stage.friend = new Mesh(stage.ghost.geometry, kit.body); stage.friend.visible = false; stage.friend.userData.cast = true; scene.add(stage.friend); stage.ghost.visible = false; scene.add(stage.ghost)
 
+  /** A friend flies their own plane. */
+  stage.setFriend = (skin) => { if (stage.friend.geometry !== stage.ghost.geometry) stage.friend.geometry.dispose(); stage.friend.geometry = toGeometry(M.planeModel(skin.silhouette ?? 'classic', skin.body, skin.accent)) }
   stage.setSkin = (skin) => {
     const old = stage.planeMesh.geometry
     stage.planeMesh.geometry = toGeometry(M.planeModel(skin.silhouette ?? 'classic', skin.body, skin.accent))
     stage.mates.forEach((m) => { m.geometry = stage.planeMesh.geometry })
     old.dispose()
+    stage.ball.geometry.dispose(); stage.ball.geometry = toGeometry(B.ballModel(skin.body, skin.accent))
   }
 
   /* ---- light ---- */
   const U = kit.U
   const KEYS = ['skyTop', 'skyMid', 'skyLow', 'waterA', 'waterB', 'cloud', 'cloudShade', 'sunDisc']
   const cur = {}
-  const bake = (id) => {
-    const p = PALETTES[id], o = {}
+  const bake = (p) => {
+    const o = {}
     for (const k of KEYS) o[k] = lin(p[k])
     for (const k of ['sunGlow', 'sunCol', 'ambSky', 'ambGround']) o[k] = lin(p[k][0]).map((v) => v * p[k][1])
     p.ridges.forEach((c, i) => { o[`ridge${i}`] = lin(c) })
@@ -110,7 +125,8 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     for (const k of ['night', 'fog', 'clouds', 'stars', 'aurora', 'moon']) o[k] = [p[k]]
     return o
   }
-  const baked = Object.fromEntries(Object.keys(PALETTES).map((k) => [k, bake(k)]))
+  const baked = new Map()
+  const look = (zone, time, weather) => { const key = `${zone}|${time}|${weather}`; let b = baked.get(key); if (!b) baked.set(key, (b = bake(paint(PALETTES, zone, time, weather)))); return b }
   const apply = () => {
     const set = (u, k) => U[u].value.set(...cur[k])
     set('uSkyTop', 'skyTop'); set('uSkyMid', 'skyMid'); set('uSkyLow', 'skyLow'); set('uWaterA', 'waterA'); set('uWaterB', 'waterB'); set('uCloud', 'cloud'); set('uCloudShade', 'cloudShade'); set('uSunDisc', 'sunDisc')
@@ -119,10 +135,18 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     U.uSun.value.normalize(); U.uSunView.value.normalize()
     U.uFloorLight.value.set(...cur.sunCol.map((v, i) => v * 0.62 + cur.ambSky[i] * 0.85))
     U.uRidgeKind.value.set(...cur.ridge)
-    U.uNight.value = cur.night[0]; U.uFogK.value = cur.fog[0] * (stage.fogMul ?? 1); U.uClouds.value = cur.clouds[0]; U.uStars.value = cur.stars[0]; U.uAurora.value = cur.aurora[0]; U.uMoon.value = cur.moon[0]
+    const w = stage.sky.weather; U.uSnow.value = w === 'snow' ? 1 : 0; U.uWet.value = w === 'rain' || w === 'thunder' ? 1 : 0
+    U.uNight.value = cur.night[0]; U.uFogK.value = Math.min(0.0078, cur.fog[0] * (stage.fogMul ?? 1)); U.uClouds.value = cur.clouds[0]; U.uStars.value = cur.stars[0]; U.uAurora.value = cur.aurora[0]; U.uMoon.value = cur.moon[0]
   }
-  stage.setPlace = (id) => { stage.place = id; const b = baked[id]; for (const k in b) cur[k] = [...b[k]]; apply() }
-  stage.mixPlace = (a, b, t) => { const A = baked[a], B = baked[b]; for (const k in A) cur[k] = A[k].map((v, i) => lerp(v, B[k][i], t)); cur.moon = [t > 0.5 ? B.moon[0] : A.moon[0]]; stage.place = t > 0.5 ? b : a; apply() }
+  stage.setPlace = (zone, sky = { from: OWN_TIME[zone], to: OWN_TIME[zone], weather: 'clear' }, turn = 0) => {
+    const A = look(zone, sky.from, sky.weather), B = look(zone, sky.to, sky.weather), t = turn
+    stage.place = zone; stage.sky = sky; stage.turn = turn
+    for (const k in A) cur[k] = t <= 0 ? [...A[k]] : A[k].map((v, i) => lerp(v, B[k][i], t))
+    // The sun goes down behind the hills before the moon comes up, and the other way round.
+    if (A.moon[0] !== B.moon[0]) { cur.moon = [t > 0.5 ? B.moon[0] : A.moon[0]]; const src = t > 0.5 ? B : A, down = 1 - Math.abs(t * 2 - 1); cur.sunView = [src.sunView[0], src.sunView[1] - down * 0.55, src.sunView[2]]; cur.sunDisc = [...src.sunDisc] }
+    stage.night = cur.night[0]
+    apply()
+  }
   stage.setPlace('city')
 
   /* ---- chunks ---- */
@@ -168,6 +192,8 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   stage.render = (dt, focus) => {
     stage.time += dt
     U.uTime.value = stage.time
+    stage.flash = Math.max(0, (stage.flash ?? 0) - dt * 3.2); { const k = stage.reduced ? 0 : stage.flash * stage.flash * 1.6; U.uFlash.value.set(k * 0.92, k * 0.9, k * 1.1); U.uClouds.value = cur.clouds[0]; const lit = 1 + k * 0.6; U.uSkyMid.value.set(...cur.skyMid).multiplyScalar(lit); U.uSkyTop.value.set(...cur.skyTop).multiplyScalar(lit) }
+    stage.downpour.update(stage.place, stage.sky.weather, focus.v ?? 0, dt, cur.night[0])
     for (const p of stage.pools) p.flush()
     U.uCam.value.copy(camera.position)
     kit.sky.position.copy(camera.position)

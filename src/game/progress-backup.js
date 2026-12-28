@@ -11,7 +11,7 @@ const FLAGS = ['wallet-migrated', 'muted', 'music', 'tutorial', 'hangar-onboard'
 const OBJECTS = ['upgrades', 'settings-v1', 'missions', 'achievements-claimed', 'journey-v1', 'journey-mastery-v1', 'atlas-v1']
 const ARRAYS = ['skins', 'journey-chapters', 'journey-receipts-v1', 'postcards-v1', 'lb-local']
 const KEYS = new Set([...COUNTERS, ...FLAGS, ...OBJECTS, ...ARRAYS, 'name', 'diff', 'skin'].map(key => PREFIX + key))
-const ghostKey = /^paper-plane-run-ghost-(?:sky-(?:daily-\d{4}-\d{2}-\d{2}-|weekly-\d{4}-W\d{2}-)?)?(easy|normal|hard)(-daily|-weekly-\d{4}-W\d{2})?$/
+const ghostKey = /^paper-plane-run-ghost-(?:sky-(?:r\d-)?(?:daily-\d{4}-\d{2}-\d{2}-|weekly-\d{4}-W\d{2}-)?)?(easy|normal|hard)(-daily|-weekly-\d{4}-W\d{2})?$/
 const scoreKey = /^paper-plane-run-lb-(daily\d{4}-\d{2}-\d{2}|weekly\d{4}-W\d{2})(easy|normal|hard)$/
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0

@@ -120,6 +120,14 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
   #menu .menu-setup { grid-row: 4; align-self: start; padding: 0; }
 }
 @media (min-width: 701px) and (max-height: 540px) { #install-btn { display: none; } }
+/* the big moment and the race sit under the route, one line each */
+.fh-chase, .fh-race { display: none; width: max-content; max-width: min(300px, 78vw); margin: 7px auto 0; }
+.fh-chase.on, .fh-race.on { display: block; }
+.fh-chase { min-width: 190px; padding: 5px 13px 7px; background: #a3231c; color: #fff3da; border-radius: 4px 13px 5px 11px; box-shadow: 0 3px 0 rgba(43,36,48,.3); text-align: center; font-weight: 900; font-size: 14px; animation: fhPop .35s ease-out; }
+.fh-chase i { display: block; height: 7px; margin-top: 4px; border-radius: 4px; background: rgba(255,243,218,.28); overflow: hidden; } .fh-chase u { display: block; height: 100%; border-radius: 4px; background: #ffd25a; transform-origin: left; }
+.fh-chase.wake { background: #2f7a55; }
+.fh-race { padding: 4px 12px 5px; background: #2b2430; color: #fffaf0; border-radius: 4px 11px 5px 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+.race-card { width: min(400px, 100%); text-align: center; } .race-card .cta-main { width: 100%; margin-top: 20px; } .race-line { margin-top: 12px; font: 700 clamp(34px, 9vw, 46px)/1 Georgia, 'Times New Roman', serif; color: #c0563a; }
 #hud:has(.fh-card.on) .fh-call { top: 49%; }
 
 /* On austinmadeit.com the page adds a way back to the project notes. Keep it off the menu. */
@@ -130,3 +138,31 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
   body:has(#menu.hidden) .ami-demo-return { display: none !important; }
   body .ami-demo-return a { padding: 6px 9px; }
 }
+
+/* a wide window has room for the picture beside the numbers */
+@media (min-width: 880px) and (min-height: 520px) {
+  #gameover .menu-card { width: min(860px, calc(100vw - 48px)); max-width: none; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: 28px; align-items: start; align-content: start; }
+  #gameover .menu-card > * { grid-column: 1; min-width: 0; }
+  #gameover-title { grid-row: 1; } #new-best-badge { grid-row: 2; justify-self: center; } #streak-badge { grid-row: 3; justify-self: center; } #final-score { grid-row: 4; } #final-detail { grid-row: 5; } #challenge-result { grid-row: 6; }
+  #run-summary { grid-row: 7; } #score-sync-status { grid-row: 8; } #flight-debrief { grid-row: 9; } #journey-result-progress { grid-row: 10; } #gameover .gameover-actions-primary { grid-row: 11; } #gameover #menu-btn { grid-row: 12; grid-column: 1 / -1; }
+  #gameover .photo-wrap { grid-column: 2; grid-row: 1 / span 8; margin: 6px 0 0; }
+  #gameover .polaroid { width: 100%; max-width: none; box-sizing: border-box; }
+  #gameover .gameover-actions-secondary { grid-column: 2; grid-row: 9; width: 100%; align-self: start; }
+  #gameover .share-status { grid-column: 2; grid-row: 10 / span 2; }
+  #gameover .menu-card:not(:has(.photo-wrap:not(.hidden))) { width: min(460px, calc(100vw - 48px)); grid-template-columns: minmax(0, 1fr); }
+  #gameover .menu-card:not(:has(.photo-wrap:not(.hidden))) > * { grid-column: 1; grid-row: auto; }
+  #gameover .gameover-actions-primary { width: 100%; }
+}
+@media (max-width: 560px), (max-height: 480px) { .fh-folds:has(span:nth-child(6)) span { width: 15px; height: 15px; } }
+@media (min-width: 880px) and (min-height: 520px) { #gameover .polaroid img { width: 100%; } #gameover .photo-wrap .btn-row { margin-top: 12px; } }
+@media (min-width: 561px) { #hud:has(.fh-race.on) .fh-warn, #hud:has(.fh-chase.on) .fh-warn { top: max(21%, 122px); } #hud:has(.fh-race.on) .fh-call, #hud:has(.fh-chase.on) .fh-call { top: max(27%, 160px); } }
+/* a phone on its side: the next flight is always one tap away, without scrolling */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 519px) {
+  #gameover .menu-card { width: min(780px, calc(100vw - 96px)); max-width: none; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 22px; align-items: start; align-content: start; }
+  #gameover .menu-card > * { grid-column: 1; min-width: 0; }
+  #gameover .gameover-actions-primary { grid-column: 2; grid-row: 1 / span 3; width: 100%; margin-top: 4px; }
+  #gameover .gameover-actions-secondary { grid-column: 2; grid-row: 4 / span 2; width: 100%; }
+  #gameover .share-status { grid-column: 2; grid-row: 6; }
+  #gameover .photo-wrap { grid-column: 2; grid-row: 7 / span 8; margin: 6px 0 0; }
+}
+#game-root:has(#gameover:not(.hidden)) #challenge-toast { top: max(14px, env(safe-area-inset-top)); bottom: auto; }

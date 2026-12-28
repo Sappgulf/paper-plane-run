@@ -5,6 +5,7 @@
  */
 import { safeSetItem } from './game/safe-storage.js'
 import { getLifetimeStars } from './skins.js'
+import { giantsMet } from './sky/atlas.js'
 
 const DIST_KEY = 'paper-plane-run-lifetime-distance'
 const RUNS_KEY = 'paper-plane-run-total-runs'
@@ -115,6 +116,19 @@ export const ACHIEVEMENTS = [
       { threshold: 15, reward: 20 },
       { threshold: 50, reward: 40 },
       { threshold: 150, reward: 80 },
+    ],
+  },
+  {
+    id: 'giants',
+    name: 'Giant Friend',
+    icon: '🐉',
+    getValue: () => giantsMet(),
+    unit: ' giants',
+    tiers: [
+      { threshold: 1, reward: 10 },
+      { threshold: 5, reward: 20 },
+      { threshold: 20, reward: 40 },
+      { threshold: 60, reward: 80 },
     ],
   },
   {

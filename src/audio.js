@@ -1,6 +1,7 @@
 /**
  * Web Audio SFX + soft generative music bed.
  */
+import { createBand } from './music.js'
 import { safeGetItem, safeSetItem } from './game/safe-storage.js'
 // Per-zone motifs for the generative bed — same gentle pentatonic engine,
 // different mood so a zone transition is reinforced musically too.
@@ -25,8 +26,9 @@ export class GameAudio {
     this.paperNoise = null
     this.started = false
     this.musicOn = safeGetItem('paper-plane-run-music', '1') !== '0'
-    this._musicNodes = []
-    this._musicTimer = null
+    this.band = null
+    this._musicFade = null
+    this.weather = 'clear'
     /** 0 (calm) – 1 (intense): driven by combo/speed, brightens & quickens the music bed */
     this.intensity = 0
     /** Current zone's musical scale — swapped so each zone has its own motif */
@@ -39,21 +41,24 @@ export class GameAudio {
    *  effect on the next note, no need to restart the music loop. */
   setMusicZone(zoneId) {
     this.scale = ZONE_SCALES[zoneId] || ZONE_SCALES.city
+    this.band?.place(zoneId)
   }
 
   /** Endless altitude tiers add bass, then a pulse, without restarting the bed. */
   setAltitudeTier(tier = 0) {
     const next = Math.max(0, Math.min(8, Math.floor(Number(tier) || 0)))
     this.altitudeTier = next
+    if (this.band) this.band.height = next
   }
 
   /** Live-adjust the generative music bed's tempo/brightness/volume. */
   setIntensity(level) {
     this.intensity = Math.max(0, Math.min(1, level))
-    if (this.music && this.musicOn && !this.muted) {
+    if (this.band) this.band.heat = this.intensity
+    if (this.music && this.musicOn && !this.muted && !this._musicFade) {
       const t = this._now()
       this.music.gain.cancelScheduledValues(t)
-      this.music.gain.linearRampToValueAtTime(0.12 + this.intensity * 0.07, t + 0.4)
+      this.music.gain.setTargetAtTime(0.2 + this.intensity * 0.07, t, 0.15)
     }
   }
 
@@ -70,15 +75,19 @@ export class GameAudio {
     this.masterFilter.type = 'lowpass'
     this.masterFilter.frequency.value = 20000
     this.master.connect(this.masterFilter)
-    this.masterFilter.connect(this.ctx.destination)
+    // a gentle limiter, so a crash in a thunderstorm is loud but never harsh
+    const limit = this.ctx.createDynamicsCompressor?.()
+    if (limit) { limit.threshold.value = -14; limit.knee.value = 10; limit.ratio.value = 8; limit.attack.value = 0.004; limit.release.value = 0.18; this.masterFilter.connect(limit); limit.connect(this.ctx.destination) } else this.masterFilter.connect(this.ctx.destination)
 
     this.sfx = this.ctx.createGain()
     this.sfx.gain.value = 0.9
     this.sfx.connect(this.master)
 
     this.music = this.ctx.createGain()
-    this.music.gain.value = this.musicOn ? 0.12 : 0
-    this.music.connect(this.master)
+    this.music.gain.value = this.musicOn ? 0.2 : 0
+    this.musicDuck = this.ctx.createGain()
+    this.music.connect(this.musicDuck)
+    this.musicDuck.connect(this.master)
 
     // Soft wind bed
     this.windGain = this.ctx.createGain()
@@ -99,6 +108,12 @@ export class GameAudio {
     noise.connect(filter)
     filter.connect(this.windGain)
     noise.start()
+    this.windFilter = filter
+    const bed = (type, hz, q) => { const f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; noise.connect(f); f.connect(g); g.connect(this.sfx); return [f, g] }
+    ;[this.rainFilter, this.rainGain] = bed('bandpass', 3400, 0.35)
+    ;[, this.skimGain] = bed('bandpass', 2300, 0.8)
+    this.band = createBand(this.ctx, this.music, noiseBuffer)
+    this.setWeather(this.weather)
 
     this.started = true
     if (this.ctx.state === 'suspended') await this.ctx.resume()
@@ -134,7 +149,7 @@ export class GameAudio {
     if (this.music) {
       const t = this._now()
       this.music.gain.cancelScheduledValues(t)
-      this.music.gain.linearRampToValueAtTime(on && !this.muted ? 0.12 : 0, t + 0.3)
+      this.music.gain.linearRampToValueAtTime(on && !this.muted ? 0.2 : 0, t + 0.3)
     }
   }
 
@@ -243,8 +258,8 @@ export class GameAudio {
 
   /** Each star in a trail rings one step higher, so a clean line plays a tune. */
   collectStar(streak = 1) {
-    const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]
-    const f = 659.25 * 2 ** (steps[Math.max(0, streak - 1) % steps.length] / 12)
+    // from the scale the band is playing, so the trail joins in
+    const k = Math.max(0, streak - 1) % 10, n = this.scale.length, f = this.scale[k % n] * (k < n ? 2 : 4)
     this._tone(f, 0.1, 'sine', 0.13)
     this._tone(f * 2, 0.16, 'triangle', 0.05)
   }
@@ -429,6 +444,8 @@ export class GameAudio {
   crash() {
     if (!this.ctx || this.muted) return
     this.setWind(0)
+    this.setSkim(0)
+    this.setChase(false)
     this.stopMusic()
     const t = this._now()
     const len = this.ctx.sampleRate * 0.35
@@ -527,103 +544,75 @@ export class GameAudio {
   }
 
   setFlightWind(level) {
-    this.setWind(0.02 + level * 0.06)
+    this.setWind(0.018 + level * level * 0.085)
+    // faster air is higher air
+    this.windFilter?.frequency.setTargetAtTime(320 + level * 900, this._now(), 0.15)
   }
 
-  /** Soft generative pentatonic bed */
+  /** The band plays for as long as the flight lasts. */
   startMusic() {
-    if (!this.ctx || !this.musicOn || this.muted) return
-    this.stopMusic(false)
-    let step = 0
-    const tick = () => {
-      if (!this.ctx || !this.musicOn || this.muted) return
-      const it = this.intensity
-      const scale = this.scale
-      const t = this._now()
-      const freq = scale[step % scale.length]
-      step += (Math.random() < 0.3 + it * 0.3 ? 2 : 1)
-      const osc = this.ctx.createOscillator()
-      const g = this.ctx.createGain()
-      osc.type = 'sine'
-      osc.frequency.value = freq
-      g.gain.setValueAtTime(0.0001, t)
-      g.gain.exponentialRampToValueAtTime(0.045 + it * 0.02, t + 0.05)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2)
-      const f = this.ctx.createBiquadFilter()
-      f.type = 'lowpass'
-      f.frequency.value = 1200 + it * 900
-      osc.connect(f)
-      f.connect(g)
-      g.connect(this.music)
-      osc.start(t)
-      osc.stop(t + 1.3)
-      this._musicNodes.push(osc)
-      // A brighter harmony note layers in as intensity climbs.
-      if (it > 0.45 && Math.random() < it * 0.5) {
-        const osc2 = this.ctx.createOscillator()
-        const g2 = this.ctx.createGain()
-        osc2.type = 'triangle'
-        osc2.frequency.value = scale[(step + 2) % scale.length] * 2
-        g2.gain.setValueAtTime(0.0001, t)
-        g2.gain.exponentialRampToValueAtTime(0.02 + it * 0.02, t + 0.04)
-        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
-        osc2.connect(g2)
-        g2.connect(this.music)
-        osc2.start(t)
-        osc2.stop(t + 0.55)
-        this._musicNodes.push(osc2)
-      }
-      // Altitude tiers: a low fifth from tier 2, then a pulse from tier 5.
-      const tier = this.altitudeTier || 0
-      if (tier >= 2) {
-        const bass = this.ctx.createOscillator()
-        const bassGain = this.ctx.createGain()
-        bass.type = 'sine'
-        bass.frequency.value = scale[0] / 2
-        bassGain.gain.setValueAtTime(0.0001, t)
-        bassGain.gain.exponentialRampToValueAtTime(0.018 + Math.min(4, tier) * 0.004, t + 0.08)
-        bassGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4)
-        bass.connect(bassGain)
-        bassGain.connect(this.music)
-        bass.start(t)
-        bass.stop(t + 1.5)
-        this._musicNodes.push(bass)
-      }
-      if (tier >= 5 && Math.random() < 0.45) {
-        const pulse = this.ctx.createOscillator()
-        const pulseGain = this.ctx.createGain()
-        pulse.type = 'triangle'
-        pulse.frequency.value = scale[step % scale.length] * 3
-        pulseGain.gain.setValueAtTime(0.0001, t)
-        pulseGain.gain.exponentialRampToValueAtTime(0.016, t + 0.02)
-        pulseGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
-        pulse.connect(pulseGain)
-        pulseGain.connect(this.music)
-        pulse.start(t)
-        pulse.stop(t + 0.24)
-        this._musicNodes.push(pulse)
-      }
-      const interval = (480 + Math.random() * 220) * (1 - it * 0.35) * (1 - Math.min(0.18, tier * 0.02))
-      this._musicTimer = setTimeout(tick, interval)
-    }
-    tick()
+    if (!this.ctx || !this.musicOn || this.muted || !this.band) return
+    this._musicFade && clearTimeout(this._musicFade); this._musicFade = null
+    this.setIntensity(this.intensity)
+    this.band.play()
   }
 
   stopMusic(fade = true) {
-    if (this._musicTimer) {
-      clearTimeout(this._musicTimer)
-      this._musicTimer = null
-    }
-    this._musicNodes = []
-    if (this.music && fade) {
-      const t = this._now()
-      this.music.gain.cancelScheduledValues(t)
-      this.music.gain.linearRampToValueAtTime(0, t + 0.4)
-      if (this.musicOn && !this.muted) {
-        setTimeout(() => {
-          if (this.music && this.musicOn) this.music.gain.value = 0.12
-        }, 500)
-      }
-    }
+    if (!this.band) return
+    if (!fade || !this.music) { this.band.stop(); return }
+    const t = this._now()
+    this.music.gain.cancelScheduledValues(t)
+    this.music.gain.setTargetAtTime(0, t, 0.18)
+    this._musicFade && clearTimeout(this._musicFade)
+    this._musicFade = setTimeout(() => { this._musicFade = null; this.band.stop() }, 700)
   }
+
+  /** Something enormous has joined the flight: the drum comes in with it. */
+  setChase(on) { if (this.band) this.band.chase = !!on }
+
+  /** Weather you can hear. */
+  setWeather(kind = 'clear') {
+    this.weather = kind
+    if (!this.rainGain) return
+    const t = this._now(), level = { rain: 0.05, thunder: 0.062, snow: 0.004, wind: 0.012 }[kind] ?? 0
+    this.rainGain.gain.cancelScheduledValues(t)
+    this.rainGain.gain.setTargetAtTime(level, t, 0.6)
+    this.rainFilter.frequency.setTargetAtTime(kind === 'wind' ? 900 : 3400, t, 0.4)
+  }
+
+  /** Spray or grass hissing under the wings. */
+  setSkim(level = 0) { if (!this.skimGain) return; const t = this._now(); this.skimGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.055, t, 0.05) }
+
+  /** Everything else steps back for a moment so one sound can land. */
+  duck(depth = 0.4, seconds = 0.5) {
+    if (!this.musicDuck) return
+    const t = this._now(), g = this.musicDuck.gain
+    g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, 0.02); g.setTargetAtTime(1, t + seconds, 0.35)
+  }
+
+  _rumble(dur, vol, from, to, delay = 0) {
+    if (!this.ctx || this.muted || !this.paperNoise) return
+    const t = this._now() + delay, src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain()
+    src.buffer = this.paperNoise; src.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur)
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(vol * 0.45, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+    src.connect(f); f.connect(g); g.connect(this.sfx || this.master); src.start(t); src.stop(t + dur + 0.05)
+  }
+
+  /** near: 0 far away, 1 on top of you. */
+  thunder(near = 1) {
+    if (near > 0.6) { this.paperRustle(0.16, 0.3); this.duck(0.35, 0.7) }
+    this._rumble(1.6 + (1 - near) * 1.4, 0.2 + near * 0.32, 260 + near * 1100, 60, (1 - near) * 0.7)
+  }
+
+  /** The gong that brings a giant in. */
+  gong() {
+    this.duck(0.5, 0.6)
+    for (const [f, v, d] of [[98, 0.2, 2.2], [147, 0.12, 1.8], [233, 0.07, 1.4], [311, 0.045, 1.1]]) this._tone(f, d, 'sine', v, f * 0.985)
+    this._rumble(1.4, 0.12, 900, 120)
+  }
+
+  splash(size = 1) { this.paperRustle(0.42 * size, 0.18); this._rumble(0.5 * size, 0.16, 1800, 240) }
+
+  /** A paper ball meeting the ground. */
+  thump(k = 1) { this._tone(128, 0.16, 'sine', 0.24 * k, 52); this.paperRustle(0.09, 0.09 * k) }
 }

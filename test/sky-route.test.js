@@ -51,8 +51,9 @@ const play = (o, limit = 240) => {
 }
 describe('whole flights', () => {
   test('a middling pilot crosses into new places, and forks lead where they say', () => {
-    let crossed = 0
-    for (let seed = 1; seed <= 6; seed++) { const { run, seen } = play({ seed, diff: 'easy', zone: PLACE_ORDER[seed] }); for (const e of seen) if (e.t === 'place') { crossed++; expect(waysOn(seed, e.leg - 1, run.legs[e.leg - 1].zone)).toContain(e.zone) } expect(run.s.dist).toBeGreaterThan(300) }
+    let crossed = 0, flown = 0
+    for (let seed = 1; seed <= 6; seed++) { const { run, seen } = play({ seed, diff: 'easy', zone: PLACE_ORDER[seed] }); for (const e of seen) if (e.t === 'place') { crossed++; expect(waysOn(seed, e.leg - 1, run.legs[e.leg - 1].zone)).toContain(e.zone) } flown += run.s.dist }
+    expect(flown / 6).toBeGreaterThan(700)
     expect(crossed).toBeGreaterThan(3)
   })
   test('the tutorial can be finished, rings and all', () => { const { run, seen } = play({ kind: 'tutorial', length: TUTORIAL_LENGTH, seed: 7 }); expect(run.ended).toBe(true); expect(seen.at(-1).reason).toBe('Tutorial complete!'); expect(seen.filter((e) => e.t === 'ring')).toHaveLength(14) })

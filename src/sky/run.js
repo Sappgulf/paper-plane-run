@@ -8,6 +8,8 @@ import { CHUNK, cutChunk, groundAt, isWater } from './places.js'
 import { DIFFS, createFlight, crossGates, gainStar, hurt, scoreOf, stepFlight, trimSpeed, tryRoll } from './flight.js'
 import { LEG_CHUNKS, dealLeg, dressChunk, waysOn } from './course.js'
 import { meetFoe, moveFoe, popFoe, wakeFoe } from './foes.js'
+import { CHASE_FROM, CHASE_SPAN, chaseFor, createChase, stepChase } from './chase.js'
+import { AIR, skyFor, turnOfLight } from './weather.js'
 
 const scratch = new Geo(60000)
 const ARRIVED = { tutorial: 'Tutorial complete!', journey: 'Journey route complete!', layout: 'Custom route complete!' }
@@ -28,6 +30,16 @@ export function createRun(o = {}) {
   const fork = run.length === 0
   const total = fork ? Infinity : Math.ceil((run.length + 60) / CHUNK) + 3
 
+  const chased = fork && o.chases !== false
+  /** Give a leg its sky and its big moment. */
+  const settle = (leg) => {
+    const q = run.legs[leg]
+    q.sky = skyFor({ seed: run.seed, leg, zone: q.zone, first: run.legs[0].zone, kind: run.kind, twist })
+    const kind = chased ? chaseFor(run.seed, leg, q.zone) : null
+    q.chase = kind ? createChase({ kind, seed: run.seed, leg, from: q.from + CHASE_FROM }) : null
+  }
+  settle(0)
+
   const legOf = (index) => Math.floor(index / LEG_CHUNKS)
   const deals = new Map()
   const sceneFor = (index) => {
@@ -37,7 +49,7 @@ export function createRun(o = {}) {
       return deals.get(key)[index]
     }
     const leg = legOf(index)
-    if (!deals.has(leg)) deals.set(leg, dealLeg(run.seed, leg, run.legs[leg].zone))
+    if (!deals.has(leg)) deals.set(leg, dealLeg(run.seed, leg, run.legs[leg].zone, LEG_CHUNKS, true, !!run.legs[leg].chase))
     return deals.get(leg)[index % LEG_CHUNKS]
   }
 
@@ -51,9 +63,12 @@ export function createRun(o = {}) {
     c.index = index; c.choices = choices
     c.arrays = o.view ? scratch.arrays() : null // the cutting table is shared, so take a copy now
     const nearHome = (index + 1) * CHUNK
+    const chase = run.legs[leg].chase, into = index * CHUNK - (chase?.from ?? 0), busy = !!chase && into > -CHUNK * 0.5 && into < CHASE_SPAN
+    // through the big moment the stars lie where the creature will fly
+    const trail = busy && chase.kind !== 'whale' ? (z) => { const u = -z - chase.from; return u > 60 && u < CHASE_SPAN ? chase.line(u) : null } : null
     const laid = run.kind === 'layout' ? layoutThings(o.layout, index) : dressChunk({
       chunk: c, index, seed: run.seed, zone, metres: index * CHUNK, danger: diff.danger * (o.danger ?? 1), luck: s.fx.starChanceMul ?? 1, power: s.fx.powerChanceMul ?? 1,
-      wealth: s.fx.doubleStarBonus ? s.fx.doubleStarBonus * 2 : 0, gustiness: twist.windMul === 0 ? 0 : 1 / (twist.windMul || 1), starMul: twist.starMul ?? 1, bias: o.bias ?? {}, flow: run.flow, calm: run.calm || (!fork && nearHome > run.length),
+      wealth: s.fx.doubleStarBonus ? s.fx.doubleStarBonus * 2 : 0, gustiness: twist.windMul === 0 ? 0 : 1 / (twist.windMul || 1), starMul: twist.starMul ?? 1, bias: o.bias ?? {}, flow: run.flow, trail, weather: run.legs[leg].sky.weather, calm: run.calm || busy || (!fork && nearHome > run.length),
     })
     const cut = (list) => (fork ? list : list.filter((e) => -e.z < run.length - 6))
     c.stars = cut(laid.stars); c.gifts = cut(laid.gifts); c.drafts = laid.drafts; c.gusts = cut(laid.gusts); c.foes = cut(laid.foes).map(wakeFoe)
@@ -79,6 +94,9 @@ export function createRun(o = {}) {
     get hits() { return run.hits }, get drafts() { return run.drafts }, get gusts() { return run.gusts },
   }
   run.world = world
+  const legNow = () => run.legs[fork ? Math.max(0, Math.min(run.legs.length - 1, legOf(Math.floor(s.dist / CHUNK)))) : 0]
+  /** What the sky is doing around the plane, and how far the light has turned. */
+  run.sky = () => { const q = legNow(); return { ...q.sky, turn: q.sky.from === q.sky.to ? 0 : turnOfLight((s.dist - q.from) / (fork ? LEG_CHUNKS * CHUNK : run.length)) } }
 
   /** Keep the road ahead cut and the road behind swept. Never cuts past a crossroads you have not flown. */
   run.tend = (budget = 9) => {
@@ -117,6 +135,7 @@ export function createRun(o = {}) {
         const zone = run.pick && ways.includes(run.pick) ? run.pick : ways[s.x < 0 ? 0 : 1]
         run.pick = null
         run.legs.push({ zone, from: end })
+        settle(run.legs.length - 1)
         ev.push({ t: 'place', zone, from: end, leg: run.legs.length - 1 })
       }
     } else if (s.dist >= run.length) { arrive(); return ev }
@@ -150,6 +169,11 @@ export function createRun(o = {}) {
       for (const p of c.rings) if (!p.done && s.z < p.z) { p.done = true; const ok = Math.hypot(s.x - p.x, s.y - p.y) < p.r + 0.6; if (ok) { s.stars++; run.ringsHit = (run.ringsHit ?? 0) + 1 } ev.push({ t: 'ring', ok, p }) }
     }
 
+    const leg = legNow()
+    world.lift = AIR[leg.sky.weather].lift
+    run.chase = leg.chase && s.dist > leg.chase.from && leg.chase.stage !== 'done' ? leg.chase : null
+    if (run.chase) stepChase(run.chase, s, dt, ev)
+
     for (const f of run.foes) { if (f.done || f.z < s.z - 190) continue; moveFoe(f, s, dt, ev); meetFoe(f, s, ev) }
 
     // ink darts look after themselves
@@ -157,7 +181,7 @@ export function createRun(o = {}) {
       s.shot -= dt
       if (s.shot <= 0) {
         let best = null, bd = s.fx.weaponRange
-        for (const f of run.foes) if (!f.done && f.kind !== 'balloon') for (const p of f.parts) { const dz = s.z - p.z; if (!p.alive || p.aimed || dz < 7 || dz > bd || Math.abs(p.x - s.x) > dz * 0.55 + 3 || Math.abs(p.y - s.y) > dz * 0.5 + 3) continue; best = { f, p }; bd = dz }
+        for (const f of run.foes) if (!f.done && f.kind !== 'balloon' && f.kind !== 'bolt') for (const p of f.parts) { const dz = s.z - p.z; if (!p.alive || p.aimed || dz < 7 || dz > bd || Math.abs(p.x - s.x) > dz * 0.55 + 3 || Math.abs(p.y - s.y) > dz * 0.5 + 3) continue; best = { f, p }; bd = dz }
         if (best) { s.shot = s.fx.weaponCooldown; const n = s.fx.weaponDarts ?? 1; for (let i = 0; i < n; i++) run.darts.push({ x: s.x + (i - (n - 1) / 2) * 1.4, y: s.y - 0.2, z: s.z - 1.5, f: best.f, p: best.p, life: 1.6 }); if ((best.p.hp ?? 1) <= 1 && best.f.kind !== 'plane' && best.f.kind !== 'hawk') best.p.aimed = true; ev.push({ t: 'shoot' }) }
       }
       for (const d of run.darts) {

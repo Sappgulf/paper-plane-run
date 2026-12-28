@@ -1,8 +1,8 @@
 /** Everything that moves and minds its own business until you meet it. Pure: positions in, events out. */
 import { hitRadius, hurt, nearMiss } from './flight.js'
 
-const RADIUS = { flock: 0.85, balloon: 2.7, kite: 1.7, plane: 2.3, hawk: 2, scissors: 2.3, rival: 1.2 }
-const NAME = { flock: 'Flew into a flock', kite: 'Tangled with a kite', plane: 'Met a biplane head on', hawk: 'Caught by the hawk', scissors: 'Snipped by the scissors', balloon: 'Bumped a balloon basket', rival: 'Traded paint with the Red Dart' }
+const RADIUS = { flock: 0.85, balloon: 2.7, kite: 1.7, plane: 2.3, hawk: 2, scissors: 2.3, rival: 1.2, bolt: 1.9 }
+const NAME = { flock: 'Flew into a flock', kite: 'Tangled with a kite', plane: 'Met a biplane head on', hawk: 'Caught by the hawk', scissors: 'Snipped by the scissors', balloon: 'Bumped a balloon basket', rival: 'Traded paint with the Red Dart', bolt: 'Singed by lightning' }
 
 export function wakeFoe(f) {
   f.parts = []
@@ -33,11 +33,18 @@ export function moveFoe(f, s, dt, ev) {
       else { const t = f.clock / 0.72; p.x = f.from[0] + (f.aim[0] - f.from[0]) * Math.min(1, t); p.y = f.aim[1] + (f.from[1] - f.aim[1]) * Math.pow(1 - Math.min(1, t), 2) + (t > 1 ? (t - 1) * 26 : 0); p.z = s.z - f.from[2] * (1 - t) + 0; if (t > 1.7) f.done = true }
     }
   }
+  else if (f.kind === 'bolt') {
+    // it shows where it will land long before it does
+    p.y = s.y
+    if (!f.stage && ahead < s.v * 1.5 && ahead > 0) { f.stage = 1; f.clock = 0; ev.push({ t: 'warn', kind: 'bolt', f }) }
+    if (f.stage) { f.clock += dt; if (f.stage === 1 && (f.clock > 1.12 || ahead < 7)) { f.stage = 2; f.clock = 0; ev.push({ t: 'bolt', f }) } else if (f.stage === 2 && f.clock > 0.42) f.stage = 3 }
+  }
   if (f.kind !== 'hawk' && ahead < -30) f.done = true
 }
 
 export function meetFoe(f, s, ev) {
   if (f.done || !s.alive) return
+  if (f.kind === 'bolt' && f.stage !== 2 && !(f.stage === 3 && s.z < f.z - 2)) return
   const r0 = RADIUS[f.kind], r = r0 + hitRadius(s) * 0.8
   for (const p of f.parts) {
     if (!p.alive) continue

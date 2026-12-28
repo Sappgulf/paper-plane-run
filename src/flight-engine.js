@@ -10,9 +10,9 @@ import { dailyKey, dailySeed, hashString, mulberry32 } from './rng.js'
 import { todaysTwist } from './twists.js'
 import { foldById, thisWeeksFold, weeklyKey, weeklySeed } from './game/weekly-fold.js'
 import { decodeChallenge, describeChallenge, encodeChallenge } from './game/challenge-share.js'
-import { addLifetimeStars, getEquippedSkinId, getSkin, refreshUnlocks } from './skins.js'
+import { SKINS, addLifetimeStars, getEquippedSkinId, getSkin, refreshUnlocks } from './skins.js'
 import { claimWeeklyStreakBonus, getPlayStreak, updateMissionsFromRun, updatePlayStreak } from './missions.js'
-import { createGhostRecorder, ghostPoseAt, loadGhost, saveGhostIfBest } from './ghost.js'
+import { createGhostRecorder, ghostDistanceAtTime, ghostPoseAt, loadGhost, saveGhostIfBest } from './ghost.js'
 import { addWallet, getUpgradeEffects, getWallet, listUpgrades } from './upgrades.js'
 import { canPublishOnlineScore, startRemoteRun, submitLocalScore, submitRemoteScore } from './leaderboard.js'
 import { normalizeLeaderboardName } from './game/leaderboard-contract.js'
@@ -42,8 +42,10 @@ import { loadMastery, saveMastery } from './journey-mastery-storage.js'
 import { TUTORIAL_LENGTH, TUTORIAL_LESSONS, nextReadableTutorialLessonIndex, tutorialLessonText } from './game/tutorial-lessons.js'
 import { selectLayoutForStart, synchronizeRuntimeSettings } from './engine-runtime.js'
 import { applyPlaneTraits, PLANE_TRAITS } from './plane-models.js'
-import { PLACE_NAMES, PLACE_ORDER } from './sky/course.js'
-import { loadAtlas, markLetter, markPlace } from './sky/atlas.js'
+import { PLACE_NAMES, PLACE_ORDER, ROUTE_VERSION, clearAt } from './sky/course.js'
+import { loadAtlas, markGiant, markLetter, markPlace } from './sky/atlas.js'
+import { CHASE } from './sky/chase.js'
+import { skyWords } from './sky/weather.js'
 import { createRun, LAYOUT_SCALE } from './sky/run.js'
 import { trimSpeed } from './sky/flight.js'
 import { createStage } from './sky/stage.js'
@@ -91,6 +93,7 @@ function boot() {
   let paused = false, hidden = document.hidden, clock = 0, fallT = 0, endReason = ''
   let layout = null, challenge = null, challengeMode = null, seed = 1, period = '', fold = null, twist = null
   let journey = null, route = null, mastery = null, journeyResult = null, rival = null
+  let friend = null, passed = false, rolls = 6, skyT = 0, landed = 0
   let ghost = null, recorder = null, remote = null, generation = 0, lastRun = null, photo = null
   let lesson = -1, lessonAt = 0, veilT = 0, bestAtStart = 0, bestCalled = false, place = 'city', sceneSeen = 0
 
@@ -116,6 +119,7 @@ function boot() {
   // A tablet with a trackpad reports a fine pointer until a finger lands on it.
   root.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !touchFirst) { touchFirst = true; syncChrome() } }, true)
   canvas.addEventListener('pointerdown', (e) => {
+    if (state === 'falling' && fallT > 0.45) { finish(); return }
     if (state !== 'flying' || paused) return
     canvas.focus({ preventScroll: true })
     if (e.pointerType === 'mouse' && settings.controlMode !== 'joystick') { if (e.button === 0) held.mouse = true; if (e.button === 2) doRoll(0, aim.y > 0.4); return }
@@ -166,10 +170,11 @@ function boot() {
       return
     }
     if (e.code !== 'Space' || e.repeat) return
+    if (state === 'falling' && fallT > 0.45) { e.preventDefault(); finish(); return }
     if (state === 'menu' && !$('menu')?.classList.contains('hidden')) { e.preventDefault(); void startMode('classic') } else if (state === 'over') { e.preventDefault(); retry() }
   })
   addEventListener('keyup', (e) => keys.delete(e.code))
-  addEventListener('blur', letGo)
+  addEventListener('blur', () => { letGo(); if (state === 'flying') setPaused(true) })
 
   function readStick() {
     let x = 0, y = 0
@@ -197,9 +202,9 @@ function boot() {
       if (kind !== 'tutorial') hud.card(kind === 'journey' ? route.label ?? 'Journey' : kind === 'daily' ? "Today's route" : kind === 'weekly' ? fold?.name ?? 'Weekly Fold' : 'Now flying over', PLACE_NAMES[place], cardLine())
     },
   })
-  const cardLine = () => (kind === 'journey' ? route.objective?.label ?? '' : twist?.desc || (bestAtStart ? `Best so far ${bestAtStart}m` : 'Fly through the arches for stars'))
+  const cardLine = () => (kind === 'journey' ? route.objective?.label ?? '' : friend ? `${challenge.name} flew ${challenge.distance}m. Your turn!` : twist?.desc || `${skyWords(run.legs[0].sky)} · ${bestAtStart ? `best so far ${bestAtStart}m` : 'fly through the arches for stars'}`)
 
-  function hidePanels() { for (const id of ['menu', 'journey-panel', 'hangar-panel', 'gameover']) $(id)?.classList.add('hidden') }
+  function hidePanels() { for (const id of ['race-invite', 'menu', 'journey-panel', 'hangar-panel', 'gameover']) $(id)?.classList.add('hidden') }
   function syncChrome() {
     const live = state === 'flying' || state === 'arriving'
     hudRoot.classList.toggle('hidden', !live)
@@ -231,7 +236,11 @@ function boot() {
     if (state === 'falling') finish()
     setDiff(safeGetItem(DIFF_KEY, 'normal'))
     if (opts.challenge) challenge = opts.challenge
-    if (challenge && MODES[challenge.mode]) { setDiff(challenge.mode); if (want === 'classic') want = challenge.kind || want }
+    if (challenge && MODES[challenge.mode]) {
+      setDiff(challenge.mode); if (want === 'classic') want = challenge.kind || want
+      // A dated route is only today's or this week's while it lasts. After that it is simply a route to race on.
+      if ((challenge.kind === 'daily' && challenge.seed !== dailySeed(diff.id)) || (challenge.kind === 'weekly' && challenge.seed !== weeklySeed(diff.id))) { challenge = { ...challenge, kind: 'classic' }; want = 'classic' }
+    }
     challengeMode = challenge?.mode ?? null
     void audio.unlock?.()?.catch?.(() => {})
     audio.uiClick?.()
@@ -266,19 +275,27 @@ function boot() {
       seed = (Math.random() * 0xffffffff) >>> 0 || 1
       if (atlas.places.includes(opts.zone)) zone = opts.zone
     }
-    if (challenge && challenge.kind === kind) seed = challenge.seed || seed
+    if (challenge && challenge.kind === kind) {
+      seed = challenge.seed || seed
+      if (challenge.legs[0]) zone = challenge.legs[0]
+    }
     place = zone
     const letters = ['classic', 'daily', 'weekly'].includes(kind) ? { ...atlas.letters } : null
     run = createRun({ view: true, kind, seed, diff: diff.id, zone, length, fx, flare: PLANE_TRAITS[skin.silhouette]?.flareMul ?? 1, twist: twist ?? {}, bias, layout, letters, ahead: stage.Q.ahead, pilot: route?.pilotId, danger: route?.risk === 'risky' ? 1.3 : kind === 'journey' ? 0.85 : 1 })
     stage.clearChunks(); stage.setSkin(skin)
     show.setTrail(fx.trailLevel ?? 0, fx.synergyGold, skin.accent)
     stage.fogMul = 1 / Math.max(0.45, (twist?.fogMul ?? 1) * (fx.fogDistanceMul ?? 1))
-    stage.setPlace(zone); feedStage(); show.reset(run.s); show.floor = run.world.ground
+    if (run.legs[0].sky.weather === 'mist') stage.fogMul = Math.min(1.15, stage.fogMul)
+    paintSky(); feedStage(); show.reset(run.s); show.floor = run.world.ground; show.solid = (x, y, z) => !clearAt(run.hits, x, y, z, 1.6)
     audio.setMusicZone?.(zone); audio.setIntensity?.(0)
     bestAtStart = readBest(diff.id); bestCalled = false; lesson = -1; lessonAt = 0; veilT = 0; fallT = 0; endReason = ''; sceneSeen = 0; journeyResult = null
     hud.reset({ best: ['classic', 'daily', 'weekly'].includes(kind) ? bestAtStart : 0 })
     recorder = createGhostRecorder()
-    ghost = challenge?.path?.length ? { path: challenge.path } : ['classic', 'layout', 'tutorial', 'journey'].includes(kind) ? null : loadGhost(ghostKey())
+    friend = challenge && challenge.kind === kind && challenge.route === ROUTE_VERSION && challenge.path.length > 1 ? challenge : null
+    passed = false; landed = 0; rolls = 6
+    if (friend) stage.setFriend(SKINS[friend.skin] ?? SKINS[0])
+    show.nameTag(friend ? friend.name : '')
+    ghost = friend ? null : ['classic', 'layout', 'tutorial', 'journey'].includes(kind) ? null : loadGhost(ghostKey())
     rival = kind === 'journey' && route.rival ? createRivalState({ seed: route.seed, targetDistance: length, chase: true, speed: { easy: 21, normal: 26, hard: 32 }[diff.id] }) : null
     remote = ['classic', 'daily', 'weekly'].includes(kind) && canPublishOnlineScore() ? startRemoteRun({ mode: diff.id, kind, seed }) : null
     generation++
@@ -286,11 +303,19 @@ function boot() {
     veil.style.opacity = 0; pendingPlace = null
     firstFlight = kind === 'classic' && bestAtStart === 0 && safeGetItem(TAUGHT) !== '1'
   }
-  const ghostKey = () => `sky-${kind === 'daily' ? `daily-${period}-` : kind === 'weekly' ? `weekly-${period}-` : ''}${diff.id}`
+  const ghostKey = () => `sky-r${ROUTE_VERSION}-${kind === 'daily' ? `daily-${period}-` : kind === 'weekly' ? `weekly-${period}-` : ''}${diff.id}`
 
   function feedStage() {
     for (const c of run.added.splice(0)) c.view = stage.addChunk(c)
     for (const c of run.dropped.splice(0)) if (c.view) stage.dropChunk(c.view)
+  }
+
+  /** Light and weather for where the plane is now. */
+  function paintSky() {
+    const leg = run.legs.length - 1, over = pendingPlace && !pendingPlace.turned ? leg - 1 : leg
+    const q = run.legs[Math.max(0, over)], now = run.sky(), turn = q.zone === run.zoneAt(run.s.z) && now.from === q.sky.from ? now.turn : 0
+    stage.setPlace(place = q.zone, q.sky, turn)
+    if (audio.weather !== q.sky.weather) audio.setWeather?.(q.sky.weather)
   }
 
   /* ---------------- what happened ---------------- */
@@ -304,19 +329,32 @@ function boot() {
       }
       case 'gold': audio.goldenStar?.(); hud.call('Gold star  +5★', { rank: 2, tone: 'gold' }); show.burst(s.x, s.y, s.z, 16, { gold: true, vz: -s.v * 0.7 }); if (settings.haptics) Haptic.collect(); break
       case 'near': audio.nearMiss?.(e.combo); hud.call(e.combo > 1 ? `${CALLS[Math.min(4, e.combo >> 1)]}  ×${e.combo}` : 'Close one', { rank: 1 }); if (settings.haptics) Haptic.nearMiss(); break
-      case 'fever': audio.fever?.(); addLifetimeFever(1); hud.call('Star rush! Stars count double', { rank: 5, tone: 'gold', time: 1.8 }); show.burst(s.x, s.y, s.z, 30, { gold: true, speed: 14, vz: -s.v }); if (settings.haptics) Haptic.power(); break
+      case 'fever': audio.fever?.(); addLifetimeFever(1); if (!e.quiet) hud.call('Star rush! Stars count double', { rank: 5, tone: 'gold', time: 1.8 }); show.burst(s.x, s.y, s.z, 30, { gold: true, speed: 14, vz: -s.v }); if (settings.haptics) Haptic.power(); break
       case 'gate':
         if (e.sign) { if (e.ok) { audio.hoopWhoosh?.(); hud.call(`${PLACE_NAMES[e.g.name.slice(3)]} it is`, { rank: 4 }) } } else if (e.ok) { audio.threadGap?.(); hud.call(`Through the ${e.g.name}  +${e.pay ?? e.g.pay}★`, { rank: 3, tone: 'gold', time: 1.4 }); show.burst(s.x, s.y, s.z - 4, 20, { speed: 12, vz: -s.v * 0.8 }); if (settings.haptics) Haptic.collect() }
         break
       case 'ring': if (e.ok) { audio.hoopWhoosh?.(); show.burst(s.x, s.y, s.z, 12, { vz: -s.v * 0.7 }); hud.call('Through the ring  +1★', { rank: 2 }) } break
       case 'draft': audio.windGust?.(); hud.call('Rising air', { rank: 1, tone: 'sky' }); break
-      case 'flare': audio.flare?.(e.charge); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
+      case 'flare': audio.flare?.(e.charge); show.punch(0.5 + e.charge * 0.6); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
       case 'skim': audio.gateClear?.(); hud.call(`Skimming  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
       case 'roll': audio.whoosh?.(); break
       case 'loop': audio.whoosh?.(1.4); hud.call(`Loop the loop  +${e.pay ?? 4}★`, { rank: 3, tone: 'gold' }); break
       case 'gift': audio.powerUp?.(e.kind); hud.call({ shield: 'Shield up', boost: 'Tailwind!', magnet: 'Star magnet', tape: s.folds < s.maxFolds ? 'Taped up, one fold back' : 'Patched and ready' }[e.kind], { rank: 3 }); if (e.kind === 'boost') audio.boostRoar?.(); if (e.kind === 'tape') hud.foldPop(); show.burst(s.x, s.y, s.z, 14, { vz: -s.v * 0.7 }); if (settings.haptics) Haptic.power(); break
       case 'letter': { const n = markLetter(e.zone); audio.missionComplete?.(); hud.call(n >= 3 ? `All three ${PLACE_NAMES[e.zone]} letters found!  +10★` : `Lost letter ${n} of 3  +10★`, { rank: 6, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 26, { gold: true, vz: -s.v * 0.7 }); break }
-      case 'warn': audio.incoming?.(); hud.warn(e.kind === 'hawk' ? 'Hawk above! Swerve when it dives' : 'Biplane ahead', 0); break
+      case 'warn': audio.incoming?.(); hud.warn(e.kind === 'bolt' ? 'Lightning ahead, steer clear' : e.kind === 'hawk' ? 'Hawk above! Swerve when it dives' : 'Biplane ahead', 0); break
+      case 'bolt': { const far = Math.min(1, Math.abs(e.f.x - s.x) / 26); stage.flash = 1; audio.thunder?.(1 - far * 0.35); show.cam.shake = Math.max(show.cam.shake, 0.9 - far * 0.5); if (settings.haptics && far < 0.5) Haptic.wind(); break }
+      case 'chaseIn': audio.gong?.(); audio.setChase?.(true); show.punch(1.2); show.cam.shake = Math.max(show.cam.shake, 0.6); hud.card('', CHASE[e.kind].name, CHASE[e.kind].line, 1.9); if (settings.haptics) Haptic.power(); break
+      case 'wake': audio.whoosh?.(1.2); hud.call(e.c.kind === 'dragon' ? 'In its tail wind' : 'In the flock', { rank: 2, tone: 'sky' }); break
+      case 'breach': audio.splash?.(1.5); show.splash(e.p.x, run.world.ground(e.p.x, e.p.z), e.p.z, 1.9); show.cam.shake = Math.max(show.cam.shake, 0.45); break
+      case 'spray': if (e.ok) { audio.hoopWhoosh?.(); audio.splash?.(0.8); show.punch(0.9); show.burst(s.x, s.y, s.z - 3, 22, { speed: 11, vz: -s.v * 0.7, colors: [[1, 1, 1], [0.55, 0.85, 0.95]] }); hud.call(`Through the spray  +3★`, { rank: 3, tone: 'sky' }) } break
+      case 'chaseOut': audio.setChase?.(false)
+        if (e.ok) {
+          markGiant(e.kind)
+          const extra = { dragon: 'star rush!', whale: 'and a shield', cranes: e.c.mended ? 'and one fold mended' : '' }[e.kind]
+          audio.newRecord?.(); show.punch(1.4); show.burst(s.x, s.y + 2, s.z - 10, 60, { gold: true, speed: 17, up: 6, vz: -s.v * 0.8, life: 1.8 }); if (settings.haptics) Haptic.power()
+          hud.call(`${CHASE[e.kind].won}  +${CHASE[e.kind].stars}★${extra ? ` ${extra}` : ''}`, { rank: 9, tone: 'gold', time: 2.6 })
+        } else hud.call(CHASE[e.kind].lost, { rank: 3, time: 1.6 })
+        break
       case 'gust': audio.windGust?.(); hud.warn(`Wind from the ${e.w.dir > 0 ? 'left' : 'right'}`, -e.w.dir, 1.8); if (settings.haptics) Haptic.wind(); break
       case 'boing': audio.boing?.(); hud.call('Boing!', { rank: 2 }); break
       case 'spring': audio.boing?.(); hud.call('Spring fold!', { rank: 3 }); show.burst(s.x, s.y, s.z, 14, { up: 8 }); break
@@ -325,16 +363,16 @@ function boot() {
       case 'pop': audio.popTarget?.(); show.burst(e.p.x, e.p.y, e.p.z, 16, { speed: 10, vz: -s.v * 0.4 }); break
       case 'shieldHit': audio.shieldHit?.(); show.cam.shake = 0.7; hud.call('Shield took it', { rank: 3 }); break
       case 'glance': show.cam.shake = 0.4; break
-      case 'hurt': audio.crumple?.(); show.cam.shake = 1; hud.foldPop(); hud.call(`${e.reason}. ${e.left === 1 ? 'Last fold!' : `${e.left} folds left`}`, { rank: 7, tone: 'bad', time: 1.7 }); show.burst(s.x, s.y, s.z, 18, { up: e.kind === 'splash' ? 10 : 4, colors: e.kind === 'splash' ? [[0.8, 0.95, 1], [0.5, 0.8, 0.9]] : undefined }); flash('bad'); if (settings.haptics) Haptic.crash(); break
-      case 'crash': audio.crash?.(); show.cam.shake = 1.3; flash('bad'); show.burst(s.x, s.y, s.z, 40, { speed: 13 }); if (settings.haptics) Haptic.crash(); endReason = e.reason; state = 'falling'; fallT = 0; syncChrome(); hudRoot.classList.remove('hidden'); break
-      case 'arrive': endReason = e.reason; state = 'arriving'; fallT = 0; audio.missionComplete?.(); show.burst(s.x, s.y, s.z - 8, 50, { speed: 15, up: 7, life: 2 }); break
+      case 'hurt': audio.crumple?.(); show.cam.shake = 1; hud.foldPop(); hud.call(`${e.reason}. ${e.left === 1 ? 'Last fold!' : `${e.left} folds left`}`, { rank: 7, tone: 'bad', time: 1.7 }); show.burst(s.x, s.y, s.z, 18, { up: e.kind === 'splash' ? 10 : 4, colors: e.kind === 'splash' ? [[0.8, 0.95, 1], [0.5, 0.8, 0.9]] : undefined }); if (e.kind === 'splash') { audio.splash?.(1); show.splash(s.x, run.world.ground(s.x, s.z), s.z, 1) } flash('bad'); if (settings.haptics) Haptic.crash(); break
+      case 'crash': audio.crash?.(); show.cam.shake = 1.3; flash('bad'); show.burst(s.x, s.y, s.z, 40, { speed: 13 }); if (settings.haptics) Haptic.crash(); endReason = e.reason; state = 'falling'; fallT = 0; landed = 0; show.spin = [0, 0]; s.vy = 7; s.v *= 0.42; audio.crumple?.(); if (e.kind === 'splash') { audio.splash?.(1.4); show.splash(s.x, run.world.ground(s.x, s.z), s.z, 1.4) } hud.hush(); hud.update(run, 0); hud.call(e.reason, { rank: 9, tone: 'bad', time: 9 }); syncChrome(); hudRoot.classList.remove('hidden'); break
+      case 'arrive': endReason = e.reason; state = 'arriving'; fallT = 0; show.home = 0; syncChrome(); hudRoot.classList.add('hidden'); audio.missionComplete?.(); show.burst(s.x, s.y, s.z - 8, 50, { speed: 15, up: 7, life: 2 }); break
       case 'place': enterPlace(e); break
       default:
     }
   }
   function flash(cls) { const f = $('warn-flash'); if (!f || settings.reducedMotion) return; f.className = ''; void f.offsetWidth; f.className = cls }
   function enterPlace(e) {
-    veilT = 1; place = e.zone
+    veilT = 1
     const fresh = markPlace(e.zone)
     pendingPlace = { zone: e.zone, from: e.from, fresh }
   }
@@ -352,7 +390,9 @@ function boot() {
   }
   let resizeW = 0, resizeH = 0
   function resize() { const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight; resizeW = w; resizeH = hh; stage.resize(w, hh, devicePixelRatio || 1) }
-  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 120))
+  // Resizing wipes the canvas, so whatever is standing still has to be drawn again.
+  const refit = () => { resize(); if (run && state !== 'menu' && (paused || state === 'over')) draw(0) }
+  addEventListener('resize', refit); addEventListener('orientationchange', () => setTimeout(refit, 120))
 
   function tick(dt) {
     clock += dt
@@ -367,11 +407,21 @@ function boot() {
       for (let i = 0; i < n && state === 'flying'; i++) { run.step(input, (dt * slowMo) / n); while (run.events.length) { const list = run.events.splice(0); for (const e of list) tell(e) } }
       if (state === 'flying' || state === 'arriving') after(dt)
     } else if (state === 'falling') {
-      fallT += dt; show.crash = Math.min(1.4, fallT); s.vy -= 20 * dt; s.z -= s.v * 0.35 * dt; s.y = Math.max(run.world.ground(s.x, s.z) + 0.5, s.y + s.vy * 0.5 * dt)
-      if (fallT > 1.25) { finish(); return }
+      // a ball of paper now: up, over, and a couple of bounces before it settles
+      const slowMo = fallT < 0.25 ? 0.4 : 1, q = dt * slowMo, wet = run.world.water(s.x, s.z), low = run.world.ground(s.x, s.z) + (wet ? 0.25 : 0.65)
+      fallT += dt; show.crash = Math.min(1.4, fallT); s.vy -= 26 * q
+      if (!clearAt(run.hits, s.x, s.y + s.vy * q, s.z - s.v * q, 0.7)) { if (s.vy < -2 && clearAt(run.hits, s.x, s.y + 0.2, s.z, 0.6)) { s.vy *= -0.35; s.v *= 0.7 } else if (Math.abs(s.v) > 0.4) { s.v *= -0.4; s.vx *= 0.4 } }
+      s.z -= s.v * q; s.x += s.vx * 0.4 * q; s.y += s.vy * q
+      show.spin[0] -= s.v * 0.45 * q; show.spin[1] += s.vx * 0.12 * q
+      if (s.y < low) {
+        const hit = -s.vy; s.y = low
+        if (wet) { if (!landed) { audio.splash?.(0.9); show.splash(s.x, low - 0.25, s.z, 0.9) } s.vy = 0; s.v *= 1 - Math.min(1, 5 * dt); s.y = low + Math.sin(fallT * 5) * 0.12; landed ||= fallT } else if (hit > 3) { audio.thump?.(Math.min(1, hit / 16)); show.burst(s.x, s.y, s.z, 9, { up: 3, speed: 5, life: 0.8 }); s.vy = hit * 0.42; s.v *= 0.62; landed ||= fallT } else { s.vy = 0; s.v *= 1 - Math.min(1, 6 * dt) }
+      }
+      hud.update(run, dt)
+      if (fallT > 2.6 || (landed && fallT > landed + 1)) { finish(); return }
     } else if (state === 'arriving') {
-      fallT += dt; s.pitch = 0.16; s.bank *= 0.96; s.vx *= 0.96; s.z -= s.v * dt; s.x += s.vx * dt; s.y += 4 * dt; s.y = Math.max(s.y, run.world.ground(s.x, s.z) + 5)
-      if (fallT > 1.5) { finish(); return }
+      fallT += dt; show.home = fallT; s.pitch = 0.16; s.bank *= 0.96; s.vx *= 0.96; s.z -= s.v * dt; s.x += s.vx * dt; s.y += (fallT < 0.6 ? 1 : 7) * dt; s.y = Math.max(s.y, run.world.ground(s.x, s.z) + 5)
+      if (fallT > 2.1) { finish(); return }
     } else if (state === 'ready') { const g = navigator.getGamepads ? pollFirstActiveGamepad(navigator.getGamepads()) : null; launcher.gamepad(g ? !!g.tuck : null); anchor() }
     draw(dt)
   }
@@ -382,12 +432,16 @@ function boot() {
     // into the cloud and out the other side
     if (pendingPlace) {
       const past = -s.z - pendingPlace.from
-      if (past >= -2 && !pendingPlace.turned) { pendingPlace.turned = true; stage.setPlace(pendingPlace.zone); audio.setMusicZone?.(pendingPlace.zone); audio.zoneTransition?.() }
+      if (past >= -2 && !pendingPlace.turned) { pendingPlace.turned = true; paintSky(); audio.setMusicZone?.(pendingPlace.zone); audio.zoneTransition?.() }
       const o = past < 0 ? clamp((past + 26) / 24, 0, 1) : clamp(1 - (past - 10) / 34, 0, 1)
       veil.style.opacity = o.toFixed(3)
-      if (past > 22 && !pendingPlace.shown) { pendingPlace.shown = true; hud.card(pendingPlace.fresh ? 'New place found' : `Leg ${run.legs.length}`, PLACE_NAMES[pendingPlace.zone], pendingPlace.fresh ? 'You can take off from here now' : ''); track('zone_entered', { zone: pendingPlace.zone }) }
+      if (past > 22 && !pendingPlace.shown) { pendingPlace.shown = true; hud.card(pendingPlace.fresh ? 'New place found' : `Leg ${run.legs.length}`, PLACE_NAMES[pendingPlace.zone], pendingPlace.fresh ? 'You can take off from here now' : skyWords(run.legs.at(-1).sky)); track('zone_entered', { zone: pendingPlace.zone }) }
       if (past > 46) { veil.style.opacity = 0; pendingPlace = null }
     }
+    if ((skyT -= dt) <= 0 && !pendingPlace) { skyT = 0.12; if (Math.abs(run.sky().turn - stage.turn) > 0.003) paintSky() }
+    if (stage.sky.weather === 'thunder' && (rolls -= dt) <= 0) { rolls = 4 + Math.random() * 7; stage.flash = Math.max(stage.flash, 0.55); audio.thunder?.(0.15 + Math.random() * 0.3) }
+    { const low = s.y - run.world.ground(s.x, s.z); audio.setSkim?.(low < 4 && s.v > 16 ? 1 - low / 4.4 : 0) }
+    if (friend) race()
     if (hud.best && !bestCalled && s.dist > hud.best && hud.best > 60) { bestCalled = true; audio.newRecord?.(); hud.call('New best!', { rank: 6, tone: 'gold', time: 2 }); show.burst(s.x, s.y, s.z, 34, { gold: true, speed: 14, vz: -s.v }) }
     recorder.push(s.dist, s.x, s.y, s.time)
     const sp = clamp((s.v - 20) / 40, 0, 1)
@@ -402,9 +456,17 @@ function boot() {
     }
     hud.update(run, dt)
   }
+  /** A friend's flight, replayed against the same clock. */
+  function race() {
+    const s = run.s, at = ghostDistanceAtTime(friend.path, s.time) ?? 0, end = friend.distance
+    const down = at >= friend.path.at(-1)[0] - 1
+    run.friendAt = down ? end : at
+    run.raceText = passed ? `You passed ${friend.name}` : down ? `${friend.name} landed at ${end}m` : Math.abs(at - s.dist) < 3 ? `Neck and neck with ${friend.name}` : at > s.dist ? `${friend.name} is ${Math.round(at - s.dist)}m ahead` : `${friend.name} is ${Math.round(s.dist - at)}m behind`
+    if (!passed && s.dist > end) { passed = true; audio.newRecord?.(); hud.call(`You beat ${friend.name}!`, { rank: 8, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 40, { gold: true, speed: 14, vz: -s.v }) }
+  }
   /** Three quiet tips on a pilot's very first flight, then never again. */
-  const firstHints = () => [[12, 95, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [130, 235, 'Green streamers lift you', 'You always sink a little, so ride them when you can.'], [270, 380, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
-  function hintFirst() { const h = firstHints().find(([a, b]) => run.s.dist > a && run.s.dist < b); hud.lesson(h ? h[2] : '', h ? h[3] : ''); if (run.s.dist > 400) firstFlight = false }
+  const firstHints = () => [[10, 82, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [98, 172, 'Green streamers lift you', 'You always sink a little, so ride them when you can.'], [186, 246, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
+  function hintFirst() { const h = firstHints().find(([a, b]) => run.s.dist > a && run.s.dist < b); hud.lesson(h ? h[2] : '', h ? h[3] : ''); if (run.s.dist > 260) firstFlight = false }
   const goalWord = (k) => ({ 'near-miss': 'Close calls', 'star-trail': 'Stars', 'shortcut-gates': 'Arches' })[k] ?? 'Goal'
   const telemetry = (done) => ({ completed: done, nearMisses: run.s.stats.nearMisses, shortcutGatesCleared: run.s.stats.threads, shortcutGatesTotal: 3, formationsCleared: run.s.stats.gauntlets, shieldUsed: !!run.s.usedShield, collectedJourneyStars: run.s.stars, rivalBeaten: done && !!rival && getRivalRaceResult(rival).won })
 
@@ -415,12 +477,18 @@ function boot() {
   }
 
   function draw(dt) {
-    const s = run.s, mode = state === 'ready' ? 'ready' : state === 'falling' ? 'fall' : 'fly'
+    const s = run.s, mode = state === 'ready' ? 'ready' : state === 'falling' || state === 'over' && !isCleanFlightEnd(endReason) ? 'fall' : state === 'arriving' || state === 'over' ? 'home' : 'fly'
     show.camera(s, dt, mode, resizeW / Math.max(1, resizeH))
     show.world(run, dt, clock); show.plane(s, dt, mode, clock)
     const g = ghost && state === 'flying' ? ghostPoseAt(ghost.path, s.dist + 9) : null
     stage.ghost.visible = !!g && !g.done
     if (stage.ghost.visible) { stage.ghost.position.set(g.x, g.y, s.z - 9); stage.ghost.scale.setScalar(1.1) }
+    if (friend && state !== 'over') {
+      const at = ghostDistanceAtTime(friend.path, state === 'ready' ? 0 : s.time) ?? 0, p = ghostPoseAt(friend.path, at), same = run.legs.every((q, i) => !friend.legs[i] || friend.legs[i] === q.zone)
+      const f = stage.friend; f.visible = !p.done && same && at - s.dist > -3.5 && at - s.dist < 240 && Math.hypot(p.x - s.x, p.y - s.y, at - s.dist) > 2.2
+      if (f.visible) { const q = ghostPoseAt(friend.path, at + 6); f.position.set(p.x + (state === 'ready' ? 3.4 : 0), p.y, -at); f.rotation.set(clamp((q.y - p.y) / 6, -0.7, 0.7), clamp((p.x - q.x) / 9, -0.5, 0.5), clamp((p.x - q.x) / 5, -1, 1), 'YXZ'); f.scale.setScalar(1.2 * clamp((at - s.dist + 3.5) / 3, 0.05, 1)) }
+      show.tag(f.visible ? f.position : null)
+    } else { stage.friend.visible = false; show.tag(null) }
     if (rival && state !== 'ready') { const at = getRivalRaceResult(rival).rivalDistance, p = sampleRivalPosition(rival, at); stage.rival.visible = Math.abs(at - s.dist) < 260; const x = p.x * 2, y = Math.max(run.world.ground(x, -at) + 6, p.y * 1.8 + 3); stage.rival.rotation.set(0, 0, -Math.cos(at * 0.027) * 0.6); stage.rival.position.set(x, y, -at); stage.rival.scale.setScalar(1.5) } else stage.rival.visible = false
     stage.render(dt, s)
   }
@@ -438,7 +506,7 @@ function boot() {
     const record = ['classic', 'daily', 'weekly'].includes(kind)
     const d = Math.floor(s.dist), shown = kind === 'layout' ? Math.floor(Math.min(s.dist, run.length) / LAYOUT_SCALE) : d
     draw(0.016); takePhoto(d, stars)
-    lastRun = { d, s: stars, m: diff.id, seed, kind, foldId: fold?.id || '', path: recorder.toJSON() }
+    lastRun = { d, s: stars, m: diff.id, seed, kind, foldId: fold?.id || '', path: recorder.toJSON(), legs: run.legs.map((q) => q.zone), skin: Math.max(0, SKINS.findIndex((q) => q.id === getEquippedSkinId())), route: ROUTE_VERSION }
     const previous = readBest(diff.id), best = record && d > previous && d > 0
     if (best) { safeSetItem(BEST + diff.id, String(d)); if (!bestCalled) audio.newRecord?.() }
     $('new-best-badge')?.classList.toggle('hidden', !best)
@@ -457,7 +525,7 @@ function boot() {
     const shop = listUpgrades()
     const summary = buildRunSummary({ stars, journeyBonus: bonus, weeklyBonus: weekly, distance: d, previousBest: previous, maxCombo: s.maxCombo, reason, recordEligible: record, walletAfterRun: getWallet(), affordableUpgrades: shop.filter((u) => u.canAfford).map((u) => ({ id: u.id, name: u.name, cost: u.cost })), remainingUpgrades: shop.filter((u) => !u.maxed) })
     refreshUnlocks(season().id)
-    updateMissionsFromRun({ stars, distance: d, maxCombo: s.maxCombo, powers: s.stats.powers, winds: s.stats.winds, popped: s.stats.popped, fevers: s.fevers, gauntlets: s.stats.gauntlets, threads: s.stats.threads, updrafts: s.stats.updrafts, flares: s.stats.flares, mode: diff.id, daily: kind === 'daily' })
+    updateMissionsFromRun({ stars, distance: d, maxCombo: s.maxCombo, powers: s.stats.powers, winds: s.stats.winds, popped: s.stats.popped, fevers: s.fevers, gauntlets: s.stats.gauntlets, threads: s.stats.threads, updrafts: s.stats.updrafts, flares: s.stats.flares, chases: s.stats.chases, mode: diff.id, daily: kind === 'daily' })
     const name = normalizeLeaderboardName($('pilot-name')?.value)
     const sync = $('score-sync-status'); sync?.classList.add('hidden')
     if (record) {
@@ -465,7 +533,7 @@ function boot() {
       if (remote && canPublishOnlineScore()) {
         const mine = generation
         if (sync) { sync.textContent = 'Saving online score…'; sync.classList.remove('hidden') }
-        void Promise.resolve(remote).then((runId) => submitRemoteScore({ runId, name, distance: d, stars })).then((r) => { if (sync && mine === generation) sync.textContent = r?.ok ? 'Online score submitted.' : 'Online score unavailable. Saved on this device.' })
+        void Promise.resolve(remote).then((runId) => (runId ? submitRemoteScore({ runId, name, distance: d, stars }) : null)).then((r) => { if (r === null) { if (mine === generation) sync?.classList.add('hidden'); return } if (sync && mine === generation) sync.textContent = r?.ok ? 'Online score submitted.' : 'Online score unavailable. Saved on this device.' })
       }
     }
     $('gameover-title').textContent = arrived ? (journey.status === 'complete' ? 'Journey complete!' : 'Route complete!') : won ? reason : best ? 'What a flight!' : 'Down you come'
@@ -479,8 +547,11 @@ function boot() {
     if (journeyResult?.unlockedCosmetic) notes.show(`Mastery unlocked · ${cosmeticLabel(journeyResult.unlockedCosmetic)}`, { duration: 3000 })
     if (arrived && journey.status === 'complete' && journey.postcard) requestAnimationFrame(() => shell?.showPostcardReveal?.(journey.postcard))
     const cr = $('challenge-result')
-    if (challenge && challengeMode === diff.id) { cr.classList.remove('hidden'); const who = challenge.name ? `${challenge.name}'s ` : ''; cr.textContent = d > challenge.distance ? `You beat ${who}${challenge.distance}m ghost with ${d}m!` : `${who || 'The '}ghost flew ${challenge.distance}m · ${challenge.stars}★. You flew ${d}m · ${stars}★` } else cr?.classList.add('hidden')
-    $('share-btn').textContent = 'Share flight'
+    if (challenge && challengeMode === diff.id) { cr.classList.remove('hidden'); const gap = Math.abs(d - challenge.distance); cr.textContent = d > challenge.distance ? `You beat ${challenge.name} by ${gap}m!` : d === challenge.distance ? `A dead heat with ${challenge.name} at ${d}m!` : `${challenge.name} wins by ${gap}m. They flew ${challenge.distance}m.` } else cr?.classList.add('hidden')
+    const raceable = ['classic', 'daily', 'weekly'].includes(kind)
+    $('share-btn').classList.toggle('hidden', !raceable)
+    $('share-btn').textContent = challenge && challengeMode === diff.id ? `Send ${challenge.name} your flight` : 'Race a friend'
+    if (challenge && raceable) $('retry-btn').textContent = 'Race again'
     const badge = $('streak-badge'); if (badge) { badge.textContent = `🔥 ${getPlayStreak()}-day streak${weekly > 0 ? ` · +${weekly}★ bonus!` : ''}`; badge.classList.toggle('hidden', getPlayStreak() < 2) }
     $('share-status').textContent = ''
     onboard(reason, summary)
@@ -518,6 +589,7 @@ function boot() {
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
     if (s.stats.threads) rows.push(['Arches', String(s.stats.threads)])
+    if (s.stats.chases) rows.push(['Giants matched', String(s.stats.chases)])
     if (s.stats.letters) rows.push(['Letters', `+${s.stats.letters}`])
     rows.push(['Next', sum.nextAction, 'run-summary-next'])
     for (const [k, v, c] of rows) { const r = document.createElement('div'); if (c) r.className = c; const a = document.createElement('span'), b = document.createElement('strong'); a.textContent = k; b.textContent = v; r.append(a, b); box.append(r) }
@@ -552,17 +624,17 @@ function boot() {
   }
   function shareUrl() {
     const u = new URL(shareBaseUrl()); u.search = ''; u.hash = ''
-    const code = encodeChallenge({ kind: lastRun.kind, mode: lastRun.m, seed: lastRun.seed, distance: lastRun.d, stars: lastRun.s, name: normalizeLeaderboardName($('pilot-name')?.value), foldId: lastRun.foldId, path: lastRun.path })
+    const code = encodeChallenge({ kind: lastRun.kind, mode: lastRun.m, seed: lastRun.seed, distance: lastRun.d, stars: lastRun.s, name: normalizeLeaderboardName($('pilot-name')?.value), foldId: lastRun.foldId, path: lastRun.path, legs: lastRun.legs, skin: lastRun.skin, route: lastRun.route })
     if (code) u.searchParams.set('c', code); else { u.searchParams.set('d', lastRun.d); u.searchParams.set('s', lastRun.s); u.searchParams.set('m', lastRun.m) }
     return u.toString()
   }
   async function shareFlight() {
     if (!lastRun) return
     const say = (t) => { $('share-status').textContent = t }, url = shareUrl()
-    const text = `I flew ${lastRun.d}m · ${lastRun.s}★ on ${MODES[lastRun.m].label}${lastRun.kind === 'daily' ? ` · Daily ${dailyKey()}` : lastRun.kind === 'weekly' ? ` · Weekly ${weeklyKey()}` : ''} in Paper Plane Run. Race my ghost!`
+    const text = `I flew ${lastRun.d}m · ${lastRun.s}★ on ${MODES[lastRun.m].label}${lastRun.kind === 'daily' ? ` · Daily ${dailyKey()}` : lastRun.kind === 'weekly' ? ` · Weekly ${weeklyKey()}` : ''} in Paper Plane Run. Race me!`
     if (shareNative({ text, url })) return say('Share sheet opened!')
     try { if (navigator.share) { await navigator.share({ title: 'Paper Plane Run', text, url }); return say('Shared!') } } catch (e) { if (e?.name === 'AbortError') return undefined }
-    try { if (!copyNative(`${text}\n${url}`)) await navigator.clipboard.writeText(`${text}\n${url}`); say('Link copied!') } catch { say(url) }
+    try { if (!copyNative(`${text}\n${url}`)) await navigator.clipboard.writeText(`${text}\n${url}`); say('Race link copied. Send it to a friend.') } catch { say(url) }
     return undefined
   }
 
@@ -584,7 +656,8 @@ function boot() {
     return void startMode(kind, kind === 'classic' ? { zone: run?.legs[0].zone } : {})
   }
   function toMenu(home = true) {
-    launcher.hide(); paused = false; state = 'menu'; challenge = null
+    notes.clear?.()
+    launcher.hide(); paused = false; state = 'menu'; challenge = friend = null; audio.setWeather?.('clear'); audio.setSkim?.(0); audio.setChase?.(false)
     $('pause-overlay')?.classList.add('hidden'); $('gameover')?.classList.add('hidden')
     veil.style.opacity = 0; audio.setPaused?.(false); audio.setFlightWind?.(0); audio.stopMusic?.(); setScreenAwake(false)
     syncChrome(); if (home) shell?.showMenu?.()

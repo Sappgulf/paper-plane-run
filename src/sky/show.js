@@ -8,6 +8,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const lerp = (a, b, t) => a + (b - a) * t
 const PAPER = [0xfdf4e3, 0xd9694a, 0x4e8f9c, 0xf0b429, 0x8aa565, 0xe58fa0].map(lin)
 const MINT = lin(0xc9f7cf)
+const WET = [0xffffff, 0xbfe6f2, 0x86cbe0].map(lin)
+const DUST = { city: [0xe8d3aa, 0xb4c27c], harbor: [0xf6e6bd, 0xa6c67f], storm: [0xb9a5c8, 0x8069a0], sunset: [0xf0a24a, 0xc9502f], aurora: [0xffffff, 0xdcedf7], midnight: [0xb892e0, 0x66639c], dawn: [0xffffff, 0xfbd0d6] }
+for (const k in DUST) DUST[k] = DUST[k].map(lin)
 const GOLD = [0xffd25a, 0xfff1c0, 0xf0a23a].map(lin)
 
 export function createShow(stage) {
@@ -34,8 +37,27 @@ export function createShow(stage) {
     return new Mesh(new PlaneGeometry(20, 5), mat)
   }
 
+  // a friend's name, floating over their plane
+  let tag = null, tagName = ''
+  show.nameTag = (name) => {
+    if (name === tagName) return
+    tagName = name
+    if (tag) { scene.remove(tag); tag.material.uniforms.uMap.value.dispose(); tag.material.dispose(); tag.geometry.dispose(); tag = null }
+    if (!name) return
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64
+    const g = c.getContext('2d'); g.font = '800 34px Nunito, system-ui, sans-serif'
+    const w = Math.min(240, g.measureText(name).width + 34)
+    g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(128 - w / 2, 6, w, 52, 14); g.fill(); g.fillStyle = '#2b2430'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 128, 33, 212)
+    const map = new CanvasTexture(c)
+    tag = new Mesh(new PlaneGeometry(1, 0.25), new ShaderMaterial({ glslVersion: GLSL3, depthTest: false, transparent: true, uniforms: { uMap: { value: map }, uBend: kit.U.uBend, uCam: kit.U.uCam },
+      vertexShader: 'uniform vec4 uBend; uniform vec3 uCam; out vec2 vT; void main(){ vT=uv; vec4 w=modelMatrix*vec4(0.0,0.0,0.0,1.0); float q=max(uCam.z-w.z,0.0); w.y-=q*q*uBend.y; vec4 v=viewMatrix*w; float k=clamp(-v.z*0.13,1.5,14.0); v.xy+=position.xy*k; gl_Position=projectionMatrix*v; }',
+      fragmentShader: 'precision mediump float; uniform sampler2D uMap; in vec2 vT; layout(location=0) out vec4 o; void main(){ vec4 c=texture(uMap,vT); if(c.a<0.3) discard; o=vec4(c.rgb,0.94); }' }))
+    tag.renderOrder = 9; tag.frustumCulled = false; tag.visible = false; scene.add(tag)
+  }
+  show.tag = (at) => { if (!tag) return; tag.visible = !!at; if (at) tag.position.set(at.x, at.y + 2.4, at.z) }
+
   // two ribbons off the wingtips
-  const N = 8, geo = new BufferGeometry(), pos = new Float32Array(N * 12 * 3)
+  const N = 16, geo = new BufferGeometry(), pos = new Float32Array(N * 12 * 3)
   geo.setAttribute('position', new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage))
   geo.setAttribute('normal', new BufferAttribute(new Int8Array(N * 12 * 4).map((_, i) => (i % 4 === 1 ? 127 : 0)), 4, true))
   const col = new BufferAttribute(new Uint8Array(N * 12 * 4).fill(255), 4, true); geo.setAttribute('aCol', col)
@@ -55,7 +77,14 @@ export function createShow(stage) {
     }
   }
 
-  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0 }); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; stage.plane.visible = true }
+  /** Rings on the water, and anything else that spreads and fades. */
+  const ripples = []
+  show.ripple = (x, y, z, size = 3, life = 0.9) => { if (ripples.length < 38) ripples.push({ x, y, z, size, life, t: 0 }) }
+  /** A quick squeeze of the lens: flares, close calls, great beasts going by. */
+  show.punch = (k) => { cam.punch = Math.max(cam.punch ?? 0, stage.reduced ? 0 : k) }
+  show.splash = (x, y, z, k = 1) => { show.burst(x, y, z, Math.round(26 * k), { up: 9 * k, speed: 7 * k, life: 1.1, colors: WET }); show.ripple(x, y + 0.08, z, 5 * k, 1.1); show.ripple(x, y + 0.1, z, 9 * k, 1.5) }
+
+  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; stage.plane.visible = true }
 
   show.camera = (s, dt, mode, aspect) => {
     const portrait = aspect < 0.8, back = portrait ? 12.5 : 9.6, high = portrait ? 4.4 : 3.1
@@ -64,21 +93,27 @@ export function createShow(stage) {
       const p = show.pull ?? 0
       cam.x = ease(cam.x, s.x + 0.0, 6, dt); cam.y = ease(cam.y, s.y + 2.5 + p * 0.5, 6, dt); cam.z = ease(cam.z, s.z + back + 1.2 + p * 2.2, 6, dt); cam.lx = ease(cam.lx, s.x, 6, dt); cam.ly = ease(cam.ly, s.y + (portrait ? 1.2 : 1.6), 6, dt); cam.fov = ease(cam.fov, (portrait ? 74 : 62) - p * 6, 5, dt); cam.roll = 0
     } else if (mode === 'fall') {
-      cam.x = ease(cam.x, s.x + 5, 1.6, dt); cam.y = ease(cam.y, s.y + 5, 1.6, dt); cam.z = ease(cam.z, s.z + 11, 2, dt); cam.lx = ease(cam.lx, s.x, 5, dt); cam.ly = ease(cam.ly, s.y, 5, dt)
+      cam.x = ease(cam.x, s.x + 3, 1.8, dt); let up = 4.2; while (up < 26 && show.solid?.(cam.x, s.y + up, s.z + 9.5)) up += 1.5; cam.y = ease(cam.y, s.y + up, up > 4.2 ? 5 : 2.2, dt); cam.z = ease(cam.z, s.z + 9.5, 3.4, dt); cam.fov = ease(cam.fov, portrait ? 66 : 54, 1.6, dt); cam.roll = ease(cam.roll, 0, 4, dt); cam.lx = ease(cam.lx, s.x, 5, dt); cam.ly = ease(cam.ly, s.y, 5, dt)
+    } else if (mode === 'home' && show.home > 0.6) {
+      // under the ribbon with it, then let the plane go on ahead and watch it climb away
+      cam.x = ease(cam.x, s.x * 0.7, 2, dt); cam.y = ease(cam.y, s.y + 1.5, 1.6, dt); cam.z = Math.min(cam.z, ease(cam.z, s.z + 24, 1.5, dt)); cam.lx = ease(cam.lx, s.x, 5, dt); cam.ly = ease(cam.ly, s.y + 1, 4, dt); cam.roll = ease(cam.roll, 0, 3, dt); cam.fov = ease(cam.fov, 58, 1.6, dt)
     } else {
       const follow = portrait ? 0.96 : 0.88
       cam.x = ease(cam.x, s.x * follow - s.vx * 0.02, 9, dt)
-      cam.y = ease(cam.y, s.y + high - s.vy * 0.045, 7, dt)
+      cam.y = ease(cam.y, mode === 'home' ? Math.min(18, s.y + high) : s.y + high - s.vy * 0.045, 7, dt)
       cam.z = s.z + back + fast * 2.2 + (s.boost > 0 ? 1.4 : 0)
       cam.lx = ease(cam.lx, s.x * 0.96 + s.vx * 0.13, 8, dt); cam.ly = ease(cam.ly, s.y + 1.1 + s.vy * 0.12, 8, dt)
-      cam.fov = ease(cam.fov, (portrait ? 78 : 64) + fast * 13 + (s.boost > 0 ? 7 : 0), 4, dt)
-      cam.roll = ease(cam.roll, stage.reduced ? 0 : -s.bank * 0.13, 6, dt)
+      cam.punch = Math.max(0, (cam.punch ?? 0) - dt * 2.6)
+      cam.fov = ease(cam.fov, (portrait ? 78 : 64) + fast * 15 + (s.boost > 0 ? 7 : 0) + cam.punch * 9 - s.tuck * 3, 5, dt)
+      cam.roll = ease(cam.roll, stage.reduced ? 0 : -s.bank * 0.17, 6, dt)
     }
     const floor = show.floor?.(cam.x, cam.z) ?? 0
     camera.position.set(cam.x, Math.max(cam.y, floor + 1.4), cam.z)
+    const rough = stage.sky.weather === 'thunder' ? 0.3 : stage.sky.weather === 'wind' ? 0.2 : 0
+    if (rough && !stage.reduced && mode === 'fly') { const k = stage.time; camera.position.x += (Math.sin(k * 1.7) + Math.sin(k * 3.1)) * rough * 0.5; camera.position.y += Math.sin(k * 2.3) * rough * 0.4 }
     if (cam.shake > 0 && !stage.reduced) { cam.shake = Math.max(0, cam.shake - dt * 2.4); const k = cam.shake * cam.shake * 0.7; camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k }
     camera.up.set(0, 1, 0)
-    camera.lookAt(cam.lx, cam.ly, s.z - 20)
+    camera.lookAt(cam.lx, cam.ly, s.z - (mode === 'fall' ? 3 : 20))
     camera.rotateZ(cam.roll)
     if (Math.abs(camera.fov - cam.fov) > 0.02) { camera.fov = cam.fov; camera.updateProjectionMatrix() }
   }
@@ -89,19 +124,26 @@ export function createShow(stage) {
     if (s.loopT > 0) rx += (1 - s.loopT / 1.25) * Math.PI * 2
     if (s.wobble > 0) { rz += Math.sin(t * 34) * s.wobble * 0.5; rx += Math.sin(t * 27) * s.wobble * 0.25 }
     if (mode === 'ready') { rx = 0.08 + Math.sin(t * 1.4) * 0.03 + (show.pull ?? 0) * 0.2; rz = Math.sin(t * 0.9) * 0.05 }
-    if (mode === 'fall') { rx = show.crash * 3.1; rz = show.crash * 4.3 }
+    if (mode === 'home') { rz = Math.sin(Math.min(1, show.home * 1.1) * Math.PI) * -0.3 + (show.home > 0.6 ? Math.min(1, (show.home - 0.6) / 0.75) * Math.PI * 2 : 0) }
     p.position.set(s.x, s.y + (mode === 'ready' ? Math.sin(t * 1.4) * 0.14 : 0), s.z + (mode === 'ready' ? (show.pull ?? 0) * 1.6 : 0))
     p.rotation.set(rx, ry, rz, 'YXZ')
-    const flex = mode === 'fly' ? 1 + Math.sin(t * 9) * 0.02 : 1, k = mode === 'fall' ? Math.max(0.45, 1 - show.crash * 0.5) : 1
+    // the wings take the load: they lift in a climb or a flare, flatten in a dive, and shiver with speed
+    const load = clamp((s.vy - (show.vyWas ?? s.vy)) / Math.max(dt, 0.004) / 60, -1, 1); show.vyWas = s.vy
+    show.load = ease(show.load ?? 0, load + (s.flareGlow > 0 ? 1 : 0) + (s.inDraft ? 0.35 : 0) + Math.abs(s.bank) * 0.25, 7, dt)
+    stage.kit.fold.uniforms.uFlex.value.set(0.012 + show.load * 0.05, stage.reduced ? 0 : 0.004 + clamp((s.v - 22) / 40, 0, 1) * 0.014 + (s.wobble > 0 ? 0.05 : 0), 14 + s.v * 0.35, clamp(-s.bank * 0.12, -0.12, 0.12))
+    const flex = 1, k = 1
+    const dead = mode === 'fall'
+    p.visible = !dead; stage.ball.visible = dead
+    if (dead) { stage.ball.position.set(s.x, s.y, s.z); stage.ball.rotation.set(show.spin?.[0] ?? 0, 0, show.spin?.[1] ?? 0); stage.ball.scale.setScalar(size * (0.62 + 0.3 * Math.max(0, 1 - show.crash * 5))) }
     p.scale.set(size * (1 - 0.5 * s.tuck) * k, size * (1 + 0.55 * s.tuck) * flex * k, size * (1 + 0.12 * s.tuck) * k)
     stage.planeMesh.visible = !(s.safe > 0 && s.alive && mode === 'fly' && Math.floor(t * 14) % 2 === 0)
     // the bubble
-    if (s.shield > 0) stage.rings.add(s.x, s.y, s.z, 0, t * 2, 0, 2.6 + Math.sin(t * 6) * 0.1); if (s.shield > 0) stage.rings.add(s.x, s.y, s.z, Math.PI / 2, 0, t * 2, 2.6)
+    if (s.shield > 0 && (s.shield > 2.5 || Math.sin(t * 22) > -0.2)) for (let i = 0; i < 3; i++) stage.bubble.add(s.x, s.y, s.z, i === 1 ? Math.PI / 2 : 0, t * 1.3 + i * 1.05, i === 2 ? 0.8 : 0, 2.05 + Math.sin(t * 5 + i) * 0.05)
     const mates = s.fx.wingmates ?? 0
     stage.mates.forEach((m, i) => { m.visible = i < mates && mode !== 'fall'; if (!m.visible) return; const q = i ? 1 : -1; m.position.set(ease(m.position.x || s.x, s.x + q * (4.4 + Math.sin(t * 1.3 + i)), 6, dt), ease(m.position.y || s.y, s.y - 0.4 + Math.sin(t * 1.9 + i * 2) * 0.5, 6, dt), s.z + 2.6); m.rotation.set(rx * 0.7, ry, rz * 0.8, 'YXZ'); m.scale.setScalar(size * 0.46) })
 
     // wingtip ribbons
-    const on = mode === 'fly' && s.v > 20 && !stage.reduced
+    const on = (mode === 'fly' || mode === 'home') && s.v > 20 && !stage.reduced
     for (const [i, q] of [[0, -1], [1, 1]]) {
       const c = Math.cos(rz), sn = Math.sin(rz), w = 1.62 * size * (1 - 0.5 * s.tuck)
       const list = tips[i]
@@ -109,7 +151,7 @@ export function createShow(stage) {
       if (list.length > N + 1) list.length = N + 1
     }
     let o = 0
-    const wide = (0.05 + 0.05 * Math.min(1, Math.max(0, (s.v - 24) / 30)) + (show.trail ?? 0) * 0.035) * (s.boost > 0 ? 2 : 1)
+    const wide = (0.024 + 0.05 * Math.min(1, Math.max(0, (s.v - 24) / 30)) + (show.trail ?? 0) * 0.035) * (s.boost > 0 ? 2 : 1)
     for (const list of tips) for (let i = 0; i < N; i++) {
       const a = list[i], b = list[i + 1]
       if (!a || !b) { for (let j = 0; j < 18; j++) pos[o++] = 0; continue }
@@ -118,6 +160,51 @@ export function createShow(stage) {
     }
     geo.attributes.position.needsUpdate = true
     wake.visible = tips[0].length > 1
+  }
+
+  const bolt = (run, f, p, t) => {
+    const y = run.world.ground(p.x, f.z)
+    if (f.stage === 2) { stage.bolts.add(p.x, y, f.z, 0, 0, 0, [1.1, 1, 1]); if (Math.random() < 0.3) show.burst(p.x, y + 1, f.z, 2, { up: 8, colors: [[1, 1, 0.9], [0.75, 0.7, 1]] }) } else if (!f.stage || f.stage === 1) {
+      const w = f.stage ? 1.5 + Math.sin(t * 26) * 0.5 : 0.45 + Math.sin(t * 5 + f.seed) * 0.15
+      stage.boltWarnings.add(p.x, y, f.z, 0, t * 0.6, 0, [w, 1, w]); stage.rings.add(p.x, y + 0.4, f.z, Math.PI / 2, 0, t, 2.2 + w)
+    }
+  }
+  /** Spray off the water, dust and petals off the land. */
+  let skimT = 0
+  const skim = (run, dt) => {
+    const s = run.s; if (!s.alive || stage.reduced) return
+    const g = run.world.ground(s.x, s.z), low = s.y - g
+    if (low > 4.2 || s.v < 16 || (skimT -= dt) > 0) return
+    skimT = 0.045
+    const wet = run.world.water(s.x, s.z), near = 1 - clamp((low - 1) / 3.2, 0, 1)
+    if (wet) { for (const q of [-1, 1]) show.burst(s.x + q * 1.1, g + 0.2, s.z + 2.4, near > 0.4 ? 2 : 1, { speed: 2.2, vx: q * 3.5, up: 3 + near * 4, life: 0.55, size: 0.55, colors: WET }); if (Math.random() < 0.5) show.ripple(s.x, g + 0.08, s.z + 2, 2 + near * 2, 0.8) } else show.burst(s.x + (Math.random() - 0.5) * 3, g + 0.3, s.z + 2.5, near > 0.4 ? 2 : 1, { speed: 3, up: 3 + near * 3, life: 0.8, size: 0.6, colors: DUST[stage.place] })
+  }
+  /** Angles that point a model's nose from b to a. */
+  const face = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2], l = Math.hypot(x, y, z) || 1; return [Math.asin(y / l), Math.atan2(-x, -z)] }
+  const chase = (run, t) => {
+    const c = run.chase, s = run.s, kind = c?.kind
+    if (kind === 'dragon' && c.segs.length > 3) {
+      const g = c.segs, n = g.length
+      if (n >= 24) stage.dragon.lay(g); else stage.dragon.lay([])
+      if (show.lit !== stage.night > 0.5) { show.lit = stage.night > 0.5; stage.dragon.setGlow(show.lit ? 105 : 0) }
+      const [hx, hy] = face(g[0], g[1]); stage.dragonHeads.add(g[0][0], g[0][1], g[0][2], hx, hy, 0, 1.9)
+      for (let i = 2; i < n - 2; i++) { const [rx, ry] = face(g[i], g[i + 1]), k = Math.min(1, (25 - i) / 13); stage.dragonFins.add(g[i][0], g[i][1], g[i][2], rx, ry, 0, k * 1.55); if (i === 5 || i === 13) stage.dragonLegs.add(g[i][0], g[i][1], g[i][2], rx, ry, Math.sin(t * 3 + i) * 0.12, k * 1.55) }
+      const [rx, ry] = face(g[n - 2], g[n - 1]), e = g[n - 1]; stage.dragonTails.add(e[0], e[1], e[2], rx, ry, Math.sin(t * 4) * 0.4, 0.95)
+      if (!c.ok) stage.pearls.add(e[0], e[1], e[2] + 4.2, 0, t * 2, 0, 0.62 + Math.sin(t * 6) * 0.05)
+      if (Math.random() < 0.25) show.burst(e[0], e[1], e[2] + 2, 1, { gold: true, speed: 3, life: 1.3, size: 0.8 })
+      if (c.wake) for (let i = 0; i < 7; i++) { const u = (i / 7 + t * 0.9) % 1, a = i * 2.4 + t * 2, d = s.z - 2 - u * c.gap, [x, y] = c.line(-d - c.from); stage.curls.add(x, y, d, Math.PI / 2, 0, a, [2.6 - u, 1, 2.6 - u]) }
+    } else stage.dragon.lay([])
+    if (kind === 'whale' && c.segs.length > 8) {
+      const g = c.segs; stage.whale.lay(g)
+      const [ax, ay] = face(g[0], g[2]); stage.whaleFaces.add(...g[1], ax, ay, 0, 1.12)
+      const [bx, by] = face(g[2], g[4]); stage.whaleFins.add(...g[3], bx, by, Math.sin(t * 2.4) * 0.12, 1.1)
+      const [dx, dy] = face(g[7], g[8]); stage.whaleFlukes.add(...g[8], dx + Math.sin(t * 5) * 0.35, dy, 0, 1.25)
+    } else stage.whale.lay([])
+    if (c?.kind === 'whale') for (const r of c.rings) if (r.up && !r.done) { stage.sprays.add(r.x, r.y, r.z, 0, 0, t * 0.8, r.r + Math.sin(t * 5) * 0.12); if (Math.random() < 0.4) { const a = Math.random() * 6.28; show.burst(r.x + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r, r.z, 1, { speed: 1.5, up: 0, life: 0.9, colors: WET }) } }
+    if (kind === 'cranes') {
+      c.segs.forEach((p, i) => { const q = i === 0 ? 0.64 : 0.46, beat = Math.sin(t * 5.2 - i * 0.5) * 0.55 + 0.1, tint = i === 0 ? [1, 0.82, 0.5] : i % 4 === 2 ? [0.98, 0.7, 0.68] : null; stage.craneBodies.add(p[0], p[1] - beat * 0.25, p[2], 0, 0, 0, q, tint); stage.craneLeft.add(p[0], p[1], p[2], 0, 0, -beat, q, tint); stage.craneRight.add(p[0], p[1], p[2], 0, 0, beat, q, tint) })
+      if (c.stage === 'on') stage.rings.add(c.slot[0], c.slot[1], s.z - 5, 0, 0, t, (c.wake ? 4.4 : 5) + Math.sin(t * 5) * 0.15)
+    }
   }
 
   show.world = (run, dt, t) => {
@@ -134,12 +221,19 @@ export function createShow(stage) {
         for (let j = 0; j < 7; j++) { const v = (j / 7 + t * 0.34 + d.seed) % 1, a = j * 2.4 + t * 1.2, q = d.r * 0.55; stage.scraps.add(d.x + Math.cos(a) * q, d.y + v * (d.top - d.y), d.z + Math.sin(a) * q * 1.4, t * 3 + j, a, 0, 1.1 * Math.sin(v * Math.PI), MINT) } }
     }
     for (const w of run.gusts) if (seen(w.z, 200, 60)) for (let i = 0; i < 26; i++) { const u = ((i * 0.381 + t * 0.9) % 1), x = w.dir * (u * 96 - 48); stage.streaks.add(x, 5 + ((i * 7.3) % 34), w.z - ((i * 13.7) % w.len), 0, w.dir > 0 ? 0 : Math.PI, 0, [2.4, 2.6, 1]) }
-    if (s.boost > 0 || s.v > 48) for (let i = 0; i < 16; i++) { const u = (i * 0.618 + t * 2.4) % 1, a = i * 2.4; stage.streaks.add(s.x + Math.cos(a) * (7 + (i % 5) * 2), s.y + Math.sin(a) * (5 + (i % 4) * 2), s.z - 46 + u * 60, 0, Math.PI / 2, 0, [2.2, 1, 1]) }
+    // speed you can see: strips of air, more of them the faster you go
+    const rush = stage.reduced ? 0 : Math.round(clamp((s.v - 31) / 20, 0, 1) * 13) + (s.boost > 0 ? 5 : 0)
+    for (let i = 0; i < rush; i++) { const u = (i * 0.618 + t * 2.4) % 1, a = i * 2.4; stage.streaks.add(s.x + Math.cos(a) * (7 + (i % 5) * 2), s.y + Math.sin(a) * (5 + (i % 4) * 2), s.z - 46 + u * 60, 0, Math.PI / 2, 0, [2.2, 1, 1]) }
+
+    chase(run, t)
+    skim(run, dt)
+    for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; if (r.t > r.life) { ripples.splice(i, 1); continue } const k = r.t / r.life; stage.ripples.add(r.x, r.y, r.z, 0, r.x, 0, [r.size * (0.2 + k * 0.8), 1, r.size * (0.2 + k * 0.8)]) }
 
     for (const f of run.foes) {
       if (f.done || !seen(f.pz ?? f.z, 320, 34)) continue
       for (const p of f.parts) {
         if (!p.alive) continue
+        if (f.kind === 'bolt') { bolt(run, f, p, t); continue }
         // whatever has gone past folds away before it can fill the lens
         const near = clamp((Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) - (f.kind === 'flock' ? 1.5 : 4)) / 4, 0, 1)
         if (!near) continue

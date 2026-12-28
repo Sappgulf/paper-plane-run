@@ -24,6 +24,7 @@ export function buildFlightDebrief({ reason = '', tucking = false, stats = {} } 
   const highlights = [
     ['threads', 'Arch flown', 'Arches flown'],
     ['flares', 'Clean flare', 'Clean flares'],
+    ['chases', 'Giant matched', 'Giants matched'],
     ['updrafts', 'Updraft ridden', 'Updrafts ridden'],
     ['fevers', 'Star rush', 'Star rushes'],
     ['weaponPops', 'Ink pop', 'Ink pops'],

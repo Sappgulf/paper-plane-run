@@ -2,6 +2,15 @@
 
 Original prompt: “1-3! Use skills needed, imagegen, computer! Build, test and polish! When finished push and commit! Then deploy to vercel!” Direction approved: “Balanced hybrid!” Final authorization: “I approve get it done!”
 
+## 2026-12-28 — Giants, weather and races
+
+- Every place now builds to a big moment: a dragon to catch, a whale to follow or a flock of cranes to join. Legs are 800 m so there is room for it, which changed every seeded route (`ROUTE_VERSION` 2); ghosts from older routes are not raced.
+- Light turns as you fly and every place can have rain, thunder, snow, wind or mist, all from the seed.
+- Race links now carry the clock, the turns taken and the friend's plane. Older links still open and still give a distance to beat. Links open on an invitation instead of starting a flight.
+- The band was rewritten to keep time, effects share its scale, and a limiter sits at the end. Measured only; nobody has listened to it yet.
+- Fixed: losing window focus now pauses; resizing no longer blanks a paused or finished flight; a better plane no longer changes a shared route; the tutorial's nine folds no longer run under the pause button on phones; the results picture and race button are visible without scrolling on wide screens, and Fly Again is on a phone held sideways.
+- 450 unit tests pass, 7 skipped. Played in Chrome at 1280×683, 390×844 and 844×390. 60 frames a second at full resolution over 75 seconds in rain and at night. The browser specs in `e2e/` were not run.
+
 ## 2026-12-25 — Leaderboard recovery
 
 - Upstash archived the free Redis database on Dec 23 (US Central) after weeks without requests, so every online read and submission answered 503. Play and device scores were unaffected.

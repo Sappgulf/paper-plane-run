@@ -232,6 +232,7 @@ const STORM = {
   stacks(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [x, z, i] of [[s * 6, -14, 2], [-s * 11, -34, 3], [s * 14, -50, 4], [-s * 3, -70, 2]]) { S.hold(x, z, 6); st(S, 'ream', x, 0, z, S.r() * 6, 1.05, i) } stormYard(S) },
   tape(S) { const x = S.rnd(-7, 7); S.hold(x, -40, 14); S.k.at(x, -1.5, -40, S.rnd(-0.12, 0.12), 1.15, () => K.tapeRoll(S.k)); stormYard(S) },
   pencils(S) { for (let i = 0; i < 9; i++) { const x = S.rnd(-24, 24), z = -8 - i * 8; if (!S.free(x, z, 5)) continue; S.hold(x, z, 5); st(S, 'pencil', x, S.foot(x, z, 1.5), z, S.r() * 6, 1.1) } stormYard(S) },
+  clearing(S) { S.scatter(4, 22, 40, 4, (k, x, y, z) => st(S, 'heap', x, y, z, S.r() * 6, 1.1), {}); stormYard(S, { reams: 12, heaps: 8 }) },
   ruler(S) { for (const x of [-29, 0, 29]) S.hold(x, -36, 7); S.k.at(0, 0, -36, S.rnd(-0.14, 0.14), 1, () => K.rulerBridge(S.k, 76, 17)); stormYard(S) },
   gears(S) {
     const s = S.r() < 0.5 ? -1 : 1
@@ -312,6 +313,7 @@ function cloudSea(S, o = {}) {
 const DAWN = {
   islands(S) { cloudSea(S, { near: 5 }) },
   rainbow(S) { const x = S.rnd(-7, 7); S.hold(x - 18, -40, 6); S.hold(x + 18, -40, 6); S.k.at(x, 0, -40, 0, 1, () => K.rainbow(S.k, 18)); cloudSea(S) },
+  open(S) { cloudSea(S, { near: 0 }) },
   castle(S) { const s = S.r() < 0.5 ? -1 : 1; S.hold(s * 15, -40, 14); K.floatIsland(S.k, s * 15, 10, -40, 1.7, { top: (k) => k.at(0, 0.6, 0, -k.g.m[1] * 2, 0.75, () => K.castle(k)) }); cloudSea(S) },
   chain(S) { for (let i = 0; i < 5; i++) { const x = Math.sin(i * 1.4 + S.z0) * 18, y = 8 + i * 4.5, z = -8 - i * 16; S.hold(x, z, 8); K.floatIsland(S.k, x, y, z, 0.85, { top: (k) => K.roundTree(k, 0, 0.6, 0, 1.2, 0xf0a7b8, 0xfbd0d6) }) } cloudSea(S, { near: 0 }) },
   balloons(S) { for (let i = 0; i < 6; i++) S.k.mover('balloon', S.rnd(-34, 34), S.rnd(10, 34), -6 - i * 13, { i, s: 1.1 }); cloudSea(S) },
@@ -319,6 +321,8 @@ const DAWN = {
 
 export const SCENES = { city: CITY, harbor: HARBOR, storm: STORM, sunset: SUNSET, aurora: AURORA, midnight: MIDNIGHT, dawn: DAWN }
 export const OPENERS = { city: 'quay', harbor: 'open', storm: 'stacks', sunset: 'fields', aurora: 'forest', midnight: 'lake', dawn: 'islands' }
+/** Room to move: laid under the big moments. */
+export const ROOM = { city: 'quay', harbor: 'open', storm: 'clearing', sunset: 'fields', aurora: 'forest', midnight: 'lake', dawn: 'open' }
 /** The scene every place is remembered by; it is always dealt. */
 export const LANDMARKS = { city: 'aqueduct', harbor: 'galleon', storm: 'tape', sunset: 'arch', aurora: 'viaduct', midnight: 'moongate', dawn: 'rainbow' }
 

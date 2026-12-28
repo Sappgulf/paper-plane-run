@@ -17,6 +17,7 @@ const TEMPLATES = [
   { id: 'gap_threader', label: (n) => `Fly through ${n} arches in one flight`, type: 'threads', min: 3, max: 7 },
   { id: 'updraft_rider', label: (n) => `Ride ${n} columns of rising air in one flight`, type: 'updrafts', min: 2, max: 5 },
   { id: 'flare_master', label: (n) => `Tuck and flare ${n} times in one flight`, type: 'flares', min: 2, max: 6 },
+  { id: 'giant_friend', label: () => 'Match a giant: the dragon, the whale or the cranes', type: 'chases', min: 1, max: 1 },
 ]
 
 function loadState() {
@@ -117,6 +118,9 @@ export function updateMissionsFromRun(stats) {
         break
       case 'gauntlets':
         val = stats.gauntlets ?? 0
+        break
+      case 'chases':
+        val = stats.chases || 0
         break
       case 'updrafts':
         val = stats.updrafts || 0

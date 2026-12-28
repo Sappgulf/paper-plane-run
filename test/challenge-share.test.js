@@ -35,9 +35,18 @@ describe('challenge share codec', () => {
       foldId: 'harbor-week',
     })
     expect(decoded.path.length).toBeGreaterThan(10)
-    expect(Math.abs(decoded.path[3][1])).toBeLessThanOrEqual(16)
-    expect(describeChallenge(decoded)).toMatch(/Race Milo's 480m ghost/)
+    expect(Math.abs(decoded.path[3][1])).toBeLessThanOrEqual(42)
+    expect(describeChallenge(decoded)).toMatch(/Race Milo: 480m to beat/)
     expect(describeChallenge(decoded)).toMatch(/Harbor Week/)
+  })
+
+  test('a race link keeps the clock, the turns taken and the plane', () => {
+    const path = []
+    for (let d = 0, t = 0; d <= 2400; d += 2) { path.push([d, 38 * Math.sin(d / 90), 23 + 21 * Math.sin(d / 130), +t.toFixed(2)]); t += 2 / (24 + 12 * Math.sin(d / 200)) }
+    const code = encodeChallenge({ kind: 'classic', mode: 'normal', seed: 5, distance: 2400, stars: 9, name: 'Zoë', legs: ['harbor', 'storm', 'dawn'], skin: 4, route: 2, path })
+    const back = decodeChallenge(code)
+    expect(back).toMatchObject({ name: 'Zoë', legs: ['harbor', 'storm', 'dawn'], skin: 4, route: 2 })
+    for (const [d, x, y, t] of back.path) { const at = path.find((p) => p[0] >= d); expect(Math.abs(at[1] - x)).toBeLessThan(1); expect(Math.abs(at[2] - y)).toBeLessThan(0.8); expect(Math.abs(at[3] - t)).toBeLessThan(0.05) }
   })
 
   test('rejects garbage and unknown kinds', () => {

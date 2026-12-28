@@ -66,6 +66,10 @@ vec3 finish(vec3 c){
 const PAPER_VERT = /* glsl */ `
 in vec4 aCol; in vec4 aUv; in vec4 aFx;
 uniform vec4 uBend; uniform float uTime; uniform mat4 uShadowM; uniform vec3 uCam;
+flat out float vStill;
+#ifdef FLEX
+uniform vec4 uFlex;
+#endif
 out vec3 vN; out vec4 vCol; out vec4 vUv; flat out vec4 vFx; out vec3 vW; out vec4 vSh; out float vD;
 #ifdef USE_INSTANCING
 in vec3 aTint;
@@ -73,9 +77,21 @@ in vec3 aTint;
 void main(){
   vec3 p = position;
   mat4 M = modelMatrix;
+  vStill = 1.0;
+#ifdef BODY
+  vStill = 0.0;
+#endif
+#ifdef FLEX
+  // the wings bend with the load on them, and the tips shiver
+  float reach = p.x*p.x;
+  p.y += reach*uFlex.x + reach*sin(uTime*uFlex.z + sign(p.x)*0.9 - p.z*1.7)*uFlex.y;
+  p.y += p.x*uFlex.w*max(p.z, 0.0)*0.5;
+  vStill = 0.0;
+#endif
   vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a);
 #ifdef USE_INSTANCING
   M = modelMatrix * instanceMatrix;
+  vStill = 0.0;
   vCol.rgb *= aTint;
 #endif
   vec4 w = M * vec4(p, 1.0);
@@ -99,7 +115,8 @@ const PAPER_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec4 vCol; in vec4 vUv; flat in vec4 vFx; in vec3 vW; in vec4 vSh; in float vD;
 uniform sampler2D uGrain; uniform sampler2DShadow uShadow;
-uniform float uShadowOn, uTime, uNight, uFogK, uOpacity, uEdge, uSnow;
+flat in float vStill;
+uniform float uShadowOn, uTime, uNight, uFogK, uOpacity, uEdge, uSnow, uWet;
 uniform vec3 uCam, uSun, uSunCol, uAmbSky, uAmbGround, uWaterA, uWaterB, uFlash;
 ${SKY_FN}
 layout(location=0) out vec4 outColor;
@@ -177,6 +194,13 @@ void main(){
     vec2 gq = p*vec2(1.7, 0.95); gq.x += 0.5*mod(floor(gq.y),2.0); vec2 g = floor(gq); vec2 gf = abs(fract(gq)-0.5); float tw = hash(g); float gem = step(gf.x+gf.y, 0.18+0.3*tw);
     float fleck = step(0.62, fract(tw*7.0 + uTime*(0.25+tw*0.3)))*step(0.3, tw)*gem;
     spec = path*(0.18 + 1.5*fleck);
+    if (uWet > 0.5) {
+      // every drop leaves a ring
+      vec2 rq = p*0.55; vec2 rid = floor(rq); vec2 rf = fract(rq)-0.5; float rh = hash(rid); rf -= (vec2(hash(rid+2.3), hash(rid+5.1))-0.5)*0.5;
+      float rt = fract(uTime*(0.9+rh*0.5)+rh*9.0), rr = length(rf);
+      base += (1.0-smoothstep(0.02, 0.05, abs(rr-rt*0.42)))*(1.0-rt)*0.16*(1.0-smoothstep(40.0, 110.0, vD));
+      spec *= 0.4;
+    }
     glow = 0.0;
   } else if (pat == 7) {
     vec2 q = vW.xz*0.9; vec2 id = floor(q); vec2 f = fract(q)-0.5; float r = hash(id);
@@ -196,6 +220,14 @@ void main(){
     base += 0.10*step(0.93, hash(floor(vW.xz*3.0)))*near;
   } else if (pat == 12) {
     base = mix(base, base*1.45+0.03, step(0.5, fract(uv.x*0.55)));
+  }
+  // snow settles on whatever faces up; rain darkens it
+  if (vStill > 0.5 && pat != 6) {
+    if (uSnow > 0.0) {
+      float lie = smoothstep(0.42, 0.62, N.y + (texture(uGrain, vW.xz*0.05).g-0.5)*0.35)*uSnow*(1.0-glow);
+      base = mix(base, vec3(0.86,0.91,0.98)*(0.93+0.14*texture(uGrain, vW.xz*0.021).g), lie*0.94);
+    }
+    if (uWet > 0.5) { base *= mix(1.0, 0.74, max(N.y, 0.0)*0.8+0.2); base += uSkyLow*pow(1.0-abs(dot(V,N)), 4.0)*max(N.y,0.0)*0.35; }
   }
   // sheet: fibres, wash, and the pale cut edge
   vec3 aN = abs(N);
@@ -356,7 +388,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const target = new WebGLRenderTarget(shadowSize, shadowSize, { depthTexture, minFilter: NearestFilter, magFilter: NearestFilter })
   const U = {
     uGrain: { value: grain }, uShadow: { value: depthTexture }, uShadowOn: f1(1), uShadowM: { value: new Matrix4() },
-    uTime: f1(), uNight: f1(), uFogK: f1(0.0034), uEdge: f1(1), uSnow: f1(),
+    uTime: f1(), uNight: f1(), uFogK: f1(0.0034), uEdge: f1(1), uSnow: f1(), uWet: f1(),
     uBend: { value: new Vector4(0, 0.0004, 0, 0) }, uCam: v3(), uSun: v3(), uSunView: v3(),
     uSunCol: v3(), uAmbSky: v3(), uAmbGround: v3(), uSkyTop: v3(), uSkyMid: v3(), uSkyLow: v3(), uSunGlow: v3(),
     uWaterA: v3(), uWaterB: v3(), uFlash: v3(), uFloorLight: v3(),
@@ -365,6 +397,12 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
     uScroll: { value: new Vector2() },
   }
   const paper = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: PAPER_VERT, fragmentShader: PAPER_FRAG, uniforms: { ...U, uOpacity: f1(1) } })
+  const fold = paper.clone()
+  fold.uniforms = { ...U, uOpacity: f1(1), uFlex: { value: new Vector4(0.03, 0.01, 11, 0) } }
+  fold.defines = { FLEX: 1 }
+  const body = paper.clone()
+  body.uniforms = { ...U, uOpacity: f1(1) }
+  body.defines = { BODY: 1 }
   const sheet = paper.clone()
   sheet.uniforms = { ...U, uOpacity: f1(1) }
   sheet.side = 2
@@ -381,7 +419,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const cam = new OrthographicCamera(-62, 62, 62, -62, 1, 320)
   // The shader always holds the shadow map, so it must exist on the card even when nothing is cast into it.
   const prime = (renderer) => { renderer.setRenderTarget(target); renderer.clear(true, true, false); renderer.setRenderTarget(null) }
-  return { U, grain, paper, sheet, veil, depth, sky, prime, shadow: { target, cam, size: shadowSize } }
+  return { U, grain, paper, fold, body, sheet, veil, depth, sky, prime, shadow: { target, cam, size: shadowSize } }
 }
 
 /** Point the shadow camera at the stretch of world in front of the plane, snapped to whole texels so edges do not crawl. */

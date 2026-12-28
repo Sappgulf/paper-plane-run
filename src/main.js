@@ -7,8 +7,8 @@ import { Haptic } from './haptics.js'
 import { copyNative, isNativeShell, shareNative } from './native-shell.js'
 import { shareBaseUrl } from './share-url.js'
 import { createEngineLoader } from './engine-contract.js'
-import { chooseStart, lettersFound, loadAtlas } from './sky/atlas.js'
-import { PLACE_NAMES, PLACE_ORDER } from './sky/names.js'
+import { chooseStart, giantsMet, lettersFound, loadAtlas } from './sky/atlas.js'
+import { PLACE_NAMES, PLACE_ORDER, ROUTE_VERSION } from './sky/names.js'
 import { EDITOR_PALETTE, editorPlacement, emptyLayout, layoutToShareCode, parseCompact } from './editor.js'
 import { getFunnelSummary, track } from './analytics.js'
 import {
@@ -202,6 +202,7 @@ let installHintFocusReturn = null
 
 bindDialogFocus($('pause-overlay'), { onEscape: () => $('pause-resume')?.click(), returnFocus: () => $('slingshot')?.classList.contains('hidden') === false ? $('slingshot-plane') : $('c') })
 bindDialogFocus(installHint, { onEscape: () => closeInstallHint() })
+bindDialogFocus($('race-invite'), { onEscape: () => $('race-invite').classList.add('hidden') })
 bindDialogFocus($('flight-guide'), { onEscape: () => $('flight-guide').classList.add('hidden') })
 bindDialogFocus($('postcard-detail'), { restoreFocus: false, onEscape: () => closePostcardOverlay($('postcard-detail')) })
 bindDialogFocus($('postcard-reveal'), { restoreFocus: false, onEscape: () => closePostcardOverlay($('postcard-reveal')) })
@@ -1396,6 +1397,11 @@ function renderStats() {
         <span class="logbook-label">Star rushes</span>
       </div>
       <div class="logbook-card">
+        <span class="logbook-icon">🐉</span>
+        <strong class="logbook-num">${giantsMet().toLocaleString()}</strong>
+        <span class="logbook-label">Giants matched</span>
+      </div>
+      <div class="logbook-card">
         <span class="logbook-icon">🎯</span>
         <strong class="logbook-num">${totalGauntlets.toLocaleString()}</strong>
         <span class="logbook-label">Gauntlets Cleared</span>
@@ -2082,6 +2088,20 @@ if (import.meta.env.DEV && location.hash === '#test-postcard') {
   })
 }
 
+// A friend's link opens on who sent it and what they flew, then starts on a tap,
+// so nobody is thrown into the air while the page is still loading.
+function inviteToRace(challenge) {
+  const box = $('race-invite'), from = challenge.legs[0]
+  $('race-title').textContent = `${challenge.name} wants to race you`
+  $('race-line').textContent = `${challenge.distance}m · ${challenge.stars}★`
+  const mode = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[challenge.mode]
+  $('race-note').textContent = `${from ? `${PLACE_NAMES[from]}, ` : ''}${mode}. Same route, same sky. ${challenge.route === ROUTE_VERSION && challenge.path.length > 1 ? 'Their plane flies beside you. ' : ''}Fly further to win.`
+  $('race-go').textContent = `Race ${challenge.name}`
+  $('race-go').onclick = () => { box.classList.add('hidden'); void startMode(challenge.kind, { challenge }) }
+  $('race-later').onclick = () => box.classList.add('hidden')
+  box.classList.remove('hidden')
+}
+
 // PWA shortcuts / shared links: /?mode=classic|daily|journey|...
 function consumeLaunchMode() {
   try {
@@ -2092,7 +2112,7 @@ function consumeLaunchMode() {
       params.delete('challenge')
       const next = `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`
       history.replaceState(null, '', next)
-      queueMicrotask(() => startMode(challenge.kind, { challenge }))
+      queueMicrotask(() => inviteToRace(challenge))
       return true
     }
     const mode = (params.get('mode') || '').toLowerCase()

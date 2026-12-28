@@ -1,5 +1,5 @@
 /** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
-import { PLACE_NAMES } from './course.js'
+import { LEG, PLACE_NAMES } from './course.js'
 
 const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
 export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
@@ -17,7 +17,8 @@ export function createHud(root) {
 
   const mid = h('div', 'fh-mid')
   el.place = h('div', 'fh-place', '<span class="fh-name"></span><span class="fh-track"><i></i><em></em></span><span class="fh-next"></span>')
-  mid.append(el.place)
+  el.chase = h('div', 'fh-chase', '<span></span><i><u></u></i>'); el.race = h('div', 'fh-race')
+  mid.append(el.place, el.chase, el.race)
   el.name = el.place.querySelector('.fh-name'); el.fill = el.place.querySelector('i'); el.rival = el.place.querySelector('em'); el.next = el.place.querySelector('.fh-next')
 
   el.ruler = h('div', 'fh-ruler', '<span class="fh-air"></span><span class="fh-ground"></span><span class="fh-me"></span>')
@@ -45,6 +46,8 @@ export function createHud(root) {
     card(small, big, line, time = 2.6) { const [a, b, c] = el.card.children; a.textContent = small; b.textContent = big; c.textContent = line; cardT = time; bump(el.card, 'on') },
     warn(text, side = 0, time = 1.6) { el.warn.textContent = text; el.warn.className = `fh-warn on ${side < 0 ? 'from-left' : side > 0 ? 'from-right' : ''}`; warnT = time },
     lesson(title, text) { const [a, b] = el.lesson.children; a.textContent = title; b.textContent = text; el.lesson.classList.toggle('on', !!title) },
+    /** Clear the middle of the screen for whatever just happened. */
+    hush() { el.card.classList.remove('on'); el.warn.classList.remove('on'); el.lesson.classList.remove('on'); el.chase.classList.remove('on'); cardT = warnT = 0 },
     starPop() { bump(el.stars, 'pop') },
     foldPop() { bump(el.folds, 'pop') },
     update(run, dt) {
@@ -54,11 +57,15 @@ export function createHud(root) {
       set('f', `${s.folds}/${s.maxFolds}`, () => { el.folds.innerHTML = Array.from({ length: Math.min(9, s.maxFolds) }, (_, i) => `<span class="${i < s.folds ? '' : 'gone'}">${FOLD_SVG}</span>`).join(''); el.folds.setAttribute('aria-label', `${s.folds} of ${s.maxFolds} folds left`); el.folds.classList.toggle('last', s.folds === 1) })
       const zone = run.zoneAt(s.z)
       set('z', zone, (v) => { el.name.textContent = PLACE_NAMES[v] })
-      const leg = run.length ? 0 : run.legs.length - 1, from = run.length ? 0 : run.legs[leg].from, span = run.length || 640
+      const leg = run.length ? 0 : run.legs.length - 1, from = run.length ? 0 : run.legs[leg].from, span = run.length || LEG
       const t = Math.max(0, Math.min(1, (s.dist - from) / span)), left_ = Math.max(0, Math.ceil((from + span - s.dist) / 10) * 10)
       el.fill.style.transform = `scaleX(${t.toFixed(3)})`
       set('n', run.goalText ?? (run.length ? `${left_}m to land` : `Crossroads in ${left_}m`), (v) => { el.next.textContent = v })
-      if (run.rivalAt !== undefined) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, (run.rivalAt / span) * 100)}%` } else el.rival.style.display = 'none'
+      if (run.rivalAt !== undefined) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.rivalAt - from) / span) * 100)}%` } else if (run.friendAt !== undefined && run.friendAt > from) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.friendAt - from) / span) * 100)}%` } else el.rival.style.display = 'none'
+      set('race', run.raceText ?? '', (v) => { el.race.textContent = v; el.race.classList.toggle('on', !!v) })
+      const c = run.chase, live = c && c.stage === 'on'
+      set('chase', live ? c.kind : '', (v) => { el.chase.classList.toggle('on', !!v); if (v) el.chase.firstChild.textContent = { dragon: 'Catch the dragon', whale: 'Three rings of four', cranes: 'Stay in the flock' }[v] })
+      if (live) { el.chase.lastChild.firstChild.style.transform = `scaleX(${Math.max(0.02, Math.min(1, c.fill)).toFixed(3)})`; set('wake', c.wake, (v) => el.chase.classList.toggle('wake', v)) }
       const g = run.world.ground(s.x, s.z)
       el.me.style.bottom = `${Math.min(100, (s.y / 46) * 100)}%`; el.ground.style.height = `${Math.min(80, (g / 46) * 100)}%`
       set('low', s.y - g < 6 ? 'low' : s.inDraft ? 'rise' : '', (v) => { el.ruler.dataset.state = v })
