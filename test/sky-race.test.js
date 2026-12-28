@@ -62,4 +62,15 @@ describe('medals kept', () => {
     expect(Object.keys(entries)).toEqual(expect.arrayContaining(['paper-plane-run-atlas-v1', 'paper-plane-run-ghost-race-r40-dawn']))
     const g = loadGhost('race-r40-dawn'); expect(g.time).toBe(25.5); expect(ghostTimeAt(g.path, 200)).toBeCloseTo(5.5); expect(ghostTimeAt(g.path, 9999)).toBe(25.5)
   })
+  test('a new layout can keep its own fastest ghost alongside an earlier record', () => {
+    const key = `race-r${raceSeed('dawn')}-dawn`
+    const path = [[0, 0, 17, 0], [880, 1, 18, 26]]
+    markRace('dawn', 24)
+    saveRaceGhost('race-r40-dawn', 24, 880, path)
+    saveRaceGhost(key, 26, 880, path)
+    saveRaceGhost(key, 27, 880, path)
+    expect(loadGhost(key).time).toBe(26)
+    expect(loadGhost('race-r40-dawn').time).toBe(24)
+    expect(loadAtlas().races.dawn).toBe(24)
+  })
 })

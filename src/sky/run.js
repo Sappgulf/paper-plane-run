@@ -49,7 +49,7 @@ export function createRun(o = {}) {
   const sceneFor = (index) => {
     if (!fork) {
       const key = 'route'
-      if (!deals.has(key)) deals.set(key, run.kind === 'tutorial' || run.kind === 'layout' ? Array(total).fill('quay') : dealLeg(run.seed, 0, run.legs[0].zone, total, false))
+      if (!deals.has(key)) deals.set(key, run.kind === 'tutorial' || run.kind === 'layout' ? Array(total).fill('quay') : dealLeg(run.seed, 0, run.legs[0].zone, total, false, false, { medalCourse: run.kind === 'race' }))
       return deals.get(key)[index]
     }
     const leg = legOf(index)

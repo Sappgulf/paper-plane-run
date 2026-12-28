@@ -5,15 +5,15 @@ export const PAY = Object.freeze({ gold: 40, silver: 20, bronze: 10 })
 
 /** Each place's course: its name, its deal, and the times to beat in seconds. */
 export const COURSES = Object.freeze({
-  city: { name: 'Rooftop Run', seed: 2, times: [24.0, 28.0, 37] },
+  city: { name: 'Rooftop Run', seed: 103, times: [24.0, 28.0, 37] },
   harbor: { name: 'Lighthouse Loop', seed: 44, times: [22.5, 26.0, 34] },
-  reef: { name: 'Bone Run', seed: 69, times: [23.0, 27.0, 35] },
-  storm: { name: 'Scrap Dash', seed: 39, times: [22.5, 26.0, 34] },
-  sunset: { name: 'Golden Mile', seed: 18, times: [23.5, 27.5, 36] },
-  desk: { name: 'Paper Trail', seed: 2, times: [24.0, 28.0, 36] },
-  aurora: { name: 'Ice Ribbon', seed: 32, times: [23.0, 27.0, 35] },
+  reef: { name: 'Bone Run', seed: 118, times: [23.0, 27.0, 35] },
+  storm: { name: 'Scrap Dash', seed: 102, times: [22.5, 26.0, 34] },
+  sunset: { name: 'Golden Mile', seed: 114, times: [23.5, 27.5, 36] },
+  desk: { name: 'Paper Trail', seed: 104, times: [24.0, 28.0, 36] },
+  aurora: { name: 'Ice Ribbon', seed: 110, times: [23.0, 27.0, 35] },
   midnight: { name: 'Lantern Line', seed: 41, times: [23.0, 27.0, 35] },
-  dawn: { name: 'Cloud Steps', seed: 40, times: [23.5, 27.0, 35] },
+  dawn: { name: 'Cloud Steps', seed: 101, times: [23.5, 27.0, 35] },
 })
 
 export const medalFor = (zone, seconds) => { const i = COURSES[zone]?.times.findIndex((t) => seconds <= t) ?? -1; return i < 0 ? null : MEDALS[i] }

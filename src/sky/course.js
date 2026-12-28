@@ -25,7 +25,7 @@ export function waysOn(seed, leg, zone) {
 }
 
 /** Scene names for one leg. The last chunk is the crossroads (null). */
-export function dealLeg(seed, leg, zone, chunks = LEG_CHUNKS, fork = true, chase = false) {
+export function dealLeg(seed, leg, zone, chunks = LEG_CHUNKS, fork = true, chase = false, { medalCourse = false } = {}) {
   const r = rngFor(seed, 'leg', leg, zone)
   const all = Object.keys(SCENES[zone]), mark = LANDMARKS[zone]
   const body = chunks - (fork ? 1 : 0), out = [OPENERS[zone]]
@@ -35,7 +35,18 @@ export function dealLeg(seed, leg, zone, chunks = LEG_CHUNKS, fork = true, chase
   while (out.length < body) {
     if (out.length === markAt) { out.push(mark); continue }
     if (chase && out.length > markAt && out.length < 7) { out.push(ROOM[zone]); continue }
-    if (!bag.length) bag = all.filter((s) => s !== mark).sort(() => r() - 0.5)
+    if (!bag.length) {
+      bag = all.filter((s) => s !== mark)
+      if (medalCourse) {
+        // A race seed must deal the same scenery in WebKit and Chromium.
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(r() * (i + 1))
+          const scene = bag[i]
+          bag[i] = bag[j]
+          bag[j] = scene
+        }
+      } else bag.sort(() => r() - 0.5)
+    }
     const pick = bag.findIndex((s) => s !== out[out.length - 1])
     out.push(bag.splice(Math.max(0, pick), 1)[0])
   }

@@ -51,6 +51,8 @@ export function saveGhostIfBest(mode, distance, path, stars) {
 
 /** A medal course keeps the fastest flight instead of the longest. */
 export function saveRaceGhost(mode, seconds, distance, path) {
+  const previous = loadGhost(mode)
+  if (previous?.time != null && previous.time <= seconds) return
   safeSetItem(PREFIX + mode, JSON.stringify({ distance: Math.floor(distance), stars: 0, time: seconds, path, at: Date.now() }))
 }
 

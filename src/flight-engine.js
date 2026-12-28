@@ -325,7 +325,7 @@ function boot() {
     veil.style.opacity = 0; pendingPlace = null; pace.fresh(); wake = 0
     firstFlight = kind === 'classic' && bestAtStart === 0 && safeGetItem(TAUGHT) !== '1'
   }
-  const ghostKey = () => kind === 'race' ? `race-r${COURSES[run?.legs[0].zone ?? place].seed}-${place}` : `sky-r${ROUTE_VERSION}-${kind === 'daily' ? `daily-${period}-` : kind === 'weekly' ? `weekly-${period}-` : ''}${diff.id}`
+  const ghostKey = () => kind === 'race' ? `race-r${seed}-${place}` : `sky-r${ROUTE_VERSION}-${kind === 'daily' ? `daily-${period}-` : kind === 'weekly' ? `weekly-${period}-` : ''}${diff.id}`
 
   function feedStage() {
     for (const c of run.added.splice(0)) c.view = stage.addChunk(c)
@@ -542,7 +542,7 @@ function boot() {
     const record = ['classic', 'daily', 'weekly'].includes(kind)
     const d = Math.floor(s.dist), shown = kind === 'layout' ? Math.floor(Math.min(s.dist, run.length) / LAYOUT_SCALE) : d
     const raced = kind === 'race' && won ? markRace(place, run.clock()) : null
-    if (raced?.best) saveRaceGhost(ghostKey(), raced.time, s.dist, recorder.toJSON())
+    if (raced) saveRaceGhost(ghostKey(), raced.time, s.dist, recorder.toJSON())
     draw(0.016); takePhoto(d, stars, raced ? `${clockText(raced.time)} s` : `${d}m`)
     lastRun = { d, s: stars, m: diff.id, seed, kind, foldId: fold?.id || '', path: recorder.toJSON(), legs: run.legs.map((q) => q.zone), skin: Math.max(0, SKINS.findIndex((q) => q.id === getEquippedSkinId())), route: ROUTE_VERSION }
     const previous = readBest(diff.id), best = record && d > previous && d > 0

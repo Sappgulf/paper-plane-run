@@ -11,6 +11,8 @@ import { TUTORIAL_LENGTH } from '../src/game/tutorial-lessons.js'
 import { pilot } from './sky-pilot.js'
 
 const geo = new Geo(60000)
+// These cases generate dozens of complete routes and can outlast the default on shared runners.
+const routeSimulationTimeout = 25_000
 
 describe('places', () => {
   test('all seven have light, a name, an opener and a landmark', () => {
@@ -41,7 +43,7 @@ describe('routes', () => {
     const facts = (r) => JSON.stringify([r.stars.length, r.stars[3], r.foes.map((f) => [f.kind, f.x, f.z]), r.drafts.map((d) => d.x)])
     expect(facts(createRun({ seed: 5 }))).toBe(facts(createRun({ seed: 5 }))); expect(facts(createRun({ seed: 5 }))).not.toBe(facts(createRun({ seed: 6 })))
   })
-  test('stars never sit inside anything solid', () => { for (let seed = 0; seed < 12; seed++) for (const zone of PLACE_ORDER) { const r = createRun({ seed, zone }); for (const p of r.stars) expect(p.y).toBeGreaterThan(groundAt(zone, p.x, p.z) + 1) } })
+  test('stars never sit inside anything solid', { timeout: routeSimulationTimeout }, () => { for (let seed = 0; seed < 12; seed++) for (const zone of PLACE_ORDER) { const r = createRun({ seed, zone }); for (const p of r.stars) expect(p.y).toBeGreaterThan(groundAt(zone, p.x, p.z) + 1) } })
 })
 
 const play = (o, limit = 240) => {
@@ -51,7 +53,7 @@ const play = (o, limit = 240) => {
   return { run, seen }
 }
 describe('whole flights', () => {
-  test('a middling pilot crosses into new places, and forks lead where they say', () => {
+  test('a middling pilot crosses into new places, and forks lead where they say', { timeout: routeSimulationTimeout }, () => {
     let crossed = 0, flown = 0
     for (let seed = 1; seed <= 6; seed++) { const { run, seen } = play({ seed, diff: 'easy', zone: PLACE_ORDER[seed] }); for (const e of seen) if (e.t === 'place') { crossed++; expect(waysOn(seed, e.leg - 1, run.legs[e.leg - 1].zone)).toContain(e.zone) } flown += run.s.dist }
     expect(flown / 6).toBeGreaterThan(700)
@@ -64,7 +66,7 @@ describe('whole flights', () => {
     const run = createRun({ kind: 'layout', layout, length: 480, seed: 3 })
     expect(run.stars).toHaveLength(1); expect(run.stars[0].x).toBeCloseTo(12); expect(run.foes).toHaveLength(1); expect(run.gifts).toHaveLength(1); expect(run.hits.some((h) => h.kind === 'tower' && Math.abs(h.x + 12) < 1 && Math.abs(h.z + 216) < 1)).toBe(true)
   })
-  test('wingmates and a magnet gather more stars', () => { let plain = 0, helped = 0; for (let seed = 1; seed < 9; seed++) { plain += play({ seed, diff: 'easy' }, 25).run.s.stars; helped += play({ seed, diff: 'easy', fx: { wingmates: 2, magnetBonus: 1.6 } }, 25).run.s.stars } expect(helped).toBeGreaterThan(plain) })
+  test('wingmates and a magnet gather more stars', { timeout: routeSimulationTimeout }, () => { let plain = 0, helped = 0; for (let seed = 1; seed < 9; seed++) { plain += play({ seed, diff: 'easy' }, 25).run.s.stars; helped += play({ seed, diff: 'easy', fx: { wingmates: 2, magnetBonus: 1.6 } }, 25).run.s.stars } expect(helped).toBeGreaterThan(plain) })
 })
 
 describe('nothing holds the plane', () => {
@@ -84,7 +86,7 @@ describe('nothing holds the plane', () => {
     for (let i = 0; i < 300; i++) stepFlight(s, { x: 0, y: 0 }, 0.01, { ground: () => -50, water: () => false, hits: [wall], drafts: [], gusts: [] }, ev)
     expect(s.stats.hits).toBe(1); expect(s.z).toBeLessThan(-46)
   })
-  test('a lost letter is never inside a wall', () => {
+  test('a lost letter is never inside a wall', { timeout: routeSimulationTimeout }, () => {
     for (const zone of PLACE_ORDER) for (let seed = 1; seed <= 6; seed++) {
       const run = createRun({ seed: seed * 131, zone, letters: {}, ahead: 9 })
       for (const p of run.letters) expect(clearAt(run.chunks.find((c) => c.letters.includes(p)).hits, p.x, p.y, p.z, 1.5)).toBe(true)
