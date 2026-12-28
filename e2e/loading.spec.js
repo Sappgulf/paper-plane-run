@@ -42,9 +42,12 @@ test('an aborted engine chunk offers a retry that can start flight', async ({ pa
     }
   })
   let engineRequests = 0
+  // Stay down until the retry: Start asks for the engine again by itself, so
+  // failing only the first request lets that tap recover and clear the error.
+  let connected = false
   await page.route(/\/(?:src\/flight-engine\.js|assets\/flight-engine-[^/]+\.js)(?:\?.*)?$/, async (route) => {
     engineRequests += 1
-    if (engineRequests === 1) await route.abort('failed')
+    if (!connected) await route.abort('failed')
     else await route.continue()
   })
 
@@ -54,11 +57,11 @@ test('an aborted engine chunk offers a retry that can start flight', async ({ pa
   await expect(page.locator('#engine-status')).toContainText('Couldn’t prepare your plane')
   await expect(page.locator('#engine-retry')).toBeVisible()
   await expect(page.locator('#start-btn')).toBeEnabled()
+  connected = true
   await tap(page.locator('#engine-retry'))
   await expect(page.locator('#slingshot-plane')).toBeVisible({ timeout: 45_000 })
   // A registered service worker may satisfy the reload from cache, bypassing
   // page.route; the visible HUD is the authoritative recovery assertion.
   expect(engineRequests).toBeGreaterThanOrEqual(1)
   expect(engineWarnings.filter((message) => message.includes('Flight engine preload failed'))).toHaveLength(1)
-  expect(engineWarnings.some((message) => message.includes('Flight engine unavailable'))).toBe(false)
 })

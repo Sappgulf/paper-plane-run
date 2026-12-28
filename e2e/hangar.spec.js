@@ -264,6 +264,9 @@ test('touch text fields stay readable without iOS focus zoom', async ({ page }, 
 
 test('flight guide contains keyboard focus and returns it on close', async ({ page }, testInfo) => {
   await openApp(page)
+  // The guide link lives inside the collapsed Flight settings section.
+  await tap(page.locator('.menu-setup > summary'))
+  await expect(page.locator('#flight-guide-btn')).toBeVisible()
   const dialog = page.getByRole('dialog', { name: 'A good fold goes further.' })
   // A loaded host can time out after dispatching the click. If it already
   // opened the guide, do not force-click the background button a second time.
