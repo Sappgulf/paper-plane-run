@@ -251,8 +251,15 @@ function hitWorld(s, hits, ev) {
     const [gap, nx, ny, nz] = probe(h, s.x, s.y, s.z)
     if (gap < r) {
       const push = r - gap + 0.05
+      // One wall costs one fold. While the paper flashes, or a tailwind carries it, the plane brushes past
+      // and is never held back, or it could be pinned between a wall and the edge of the valley.
+      const fast = s.boost > 0 || s.grace > 0
+      if (fast || s.safe > 0) {
+        s.x += nx * push * 0.25; s.y += ny * push * 0.25; s.safe = Math.max(s.safe, 0.15); h.met = true
+        if (fast && !h.hot) { h.hot = 1; ev.push({ t: 'glance' }) }
+        continue
+      }
       s.x += nx * push; s.y += ny * push; s.z += nz * push
-      if (s.boost > 0 || s.grace > 0) { if (!h.hot) { h.hot = 1; ev.push({ t: 'glance' }) } continue }
       // A face-on wall must never hold the plane: slide it past on the nearer side.
       if (Math.abs(nz) > 0.7) {
         const lx = h.c * (s.x - h.x) - h.s * (s.z - h.z), sgn = Math.abs(h.x) < 1 && h.a > 14 ? 0 : Math.sign(lx) || 1
@@ -261,7 +268,6 @@ function hitWorld(s, hits, ev) {
       } else if (ny > 0) { s.vy = Math.max(s.vy, 9); s.pitch = Math.max(0.15, s.pitch) } else if (ny < 0) s.vy = Math.min(s.vy, -5)
       else s.vx = nx * 15
       const word = { house: 'Folded into a rooftop', tower: 'Met a tower head on', leaf: 'Tangled in the treetops', rock: 'Creased on the rocks', boat: 'Ran into a ship', sail: 'Caught in the sails', scrap: 'Lost in the scrap', ice: 'Clipped the ice' }[h.kind] ?? 'Clipped a wall'
-      if (s.safe > 0 && Math.abs(nz) > 0.7) s.z -= s.v * 0.016 // slip through while the paper flashes
       if (hurt(s, word, ev, h.kind)) h.met = true
       if (!s.alive) return
     } else if (gap < near && !h.met && s.safe <= 0) { h.close = Math.min(h.close ?? 9, gap) }

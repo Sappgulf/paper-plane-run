@@ -546,7 +546,7 @@ function closePostcardOverlay(root) {
 // Escape closes the shell overlays that otherwise only dismiss via pointer,
 // matching the click-outside/close-button paths (and their focus restore).
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape') return
+  if (event.key !== 'Escape' || event.defaultPrevented) return
   if (installHint && !installHint.classList.contains('hidden')) {
     event.preventDefault()
     closeInstallHint()
@@ -556,7 +556,12 @@ document.addEventListener('keydown', (event) => {
   if (detail && !detail.classList.contains('hidden')) {
     event.preventDefault()
     closePostcardOverlay(detail)
+    return
   }
+  // Esc also steps back from Courses, Journey and the Hangar, unless it is clearing a search or a list
+  if (event.repeat || event.target?.matches?.('select, input[type="search"], textarea')) return
+  const panel = ['courses-panel', 'journey-panel', 'hangar-panel'].map($).find((node) => node && !node.classList.contains('hidden'))
+  if (panel) { event.preventDefault(); showMenu() }
 })
 
 async function sharePostcard(card, root) {

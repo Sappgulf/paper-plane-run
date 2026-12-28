@@ -238,6 +238,7 @@ function boot() {
     const box = $('pause-overlay')
     box?.classList.toggle('hidden', !v)
     $('pause-btn')?.setAttribute('aria-pressed', String(v))
+    if (!v && state === 'flying') wake = 0.9
     if (v) { letGo(); $('pause-distance').textContent = `${Math.floor(run?.s.dist ?? 0)}m`; $('pause-stars').textContent = `${run?.s.stars ?? 0}★`; syncMute(); $('pause-resume')?.focus() } else if (state === 'flying') canvas.focus({ preventScroll: true })
     if (state === 'ready') launcher.setPaused(v)
   }
@@ -314,12 +315,14 @@ function boot() {
     passed = false; landed = 0; rolls = 6
     if (friend) stage.setFriend(SKINS[friend.skin] ?? SKINS[0])
     show.nameTag(friend ? friend.name : '')
+    // where the last good flight came down, hung across the valley for the next one to pass
+    if (friend && kind !== 'race') show.finishLine(`${friend.name} · ${friend.distance}m`, friend.distance, '#4e8f9c'); else if (['classic', 'daily', 'weekly'].includes(kind) && bestAtStart > 120) show.finishLine(`Your best · ${bestAtStart}m`, bestAtStart); else show.finishLine('')
     ghost = friend ? null : ['classic', 'layout', 'tutorial', 'journey', 'race'].includes(kind) ? null : loadGhost(ghostKey())
     rival = kind === 'journey' && route.rival ? createRivalState({ seed: route.seed, targetDistance: length, chase: true, speed: { easy: 21, normal: 26, hard: 32 }[diff.id] }) : null
     remote = ['classic', 'daily', 'weekly'].includes(kind) && canPublishOnlineScore() ? startRemoteRun({ mode: diff.id, kind, seed }) : null
     generation++
     mastery = loadMastery(safeStorage).mastery
-    veil.style.opacity = 0; pendingPlace = null; pace.fresh()
+    veil.style.opacity = 0; pendingPlace = null; pace.fresh(); wake = 0
     firstFlight = kind === 'classic' && bestAtStart === 0 && safeGetItem(TAUGHT) !== '1'
   }
   const ghostKey = () => kind === 'race' ? `race-r${COURSES[run?.legs[0].zone ?? place].seed}-${place}` : `sky-r${ROUTE_VERSION}-${kind === 'daily' ? `daily-${period}-` : kind === 'weekly' ? `weekly-${period}-` : ''}${diff.id}`
@@ -360,7 +363,7 @@ function boot() {
       case 'skim': audio.gateClear?.(); hud.call(`Skimming  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
       case 'roll': audio.whoosh?.(); break
       case 'loop': audio.whoosh?.(1.4); hud.call(`Loop the loop  +${e.pay ?? 4}★`, { rank: 3, tone: 'gold' }); break
-      case 'gift': audio.powerUp?.(e.kind); hud.call({ shield: 'Shield up', boost: 'Tailwind!', magnet: 'Star magnet', tape: s.folds < s.maxFolds ? 'Taped up, one fold back' : 'Patched and ready' }[e.kind], { rank: 3 }); if (e.kind === 'boost') audio.boostRoar?.(); if (e.kind === 'tape') hud.foldPop(); show.burst(s.x, s.y, s.z, 14, { vz: -s.v * 0.7 }); if (settings.haptics) Haptic.power(); break
+      case 'gift': audio.powerUp?.(e.kind); hud.call({ shield: 'Shield up', boost: 'Tailwind!', magnet: 'Star magnet', tape: e.mended ? 'Taped up, one fold back' : 'Spare tape  +5★' }[e.kind], { rank: 3 }); if (e.kind === 'boost') audio.boostRoar?.(); if (e.kind === 'tape') hud.foldPop(); show.burst(s.x, s.y, s.z, 14, { vz: -s.v * 0.7 }); if (settings.haptics) Haptic.power(); break
       case 'letter': { const n = markLetter(e.zone); audio.missionComplete?.(); hud.call(n >= 3 ? `All three ${PLACE_NAMES[e.zone]} letters found!  +10★` : `Lost letter ${n} of 3  +10★`, { rank: 6, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 26, { gold: true, vz: -s.v * 0.7 }); break }
       case 'warn': audio.incoming?.(); hud.warn(e.kind === 'bolt' ? 'Lightning ahead, steer clear' : e.kind === 'hawk' ? 'Hawk above! Swerve when it dives' : 'Biplane ahead', 0); break
       case 'bolt': { const far = Math.min(1, Math.abs(e.f.x - s.x) / 26); stage.flash = 1; audio.thunder?.(1 - far * 0.35); show.cam.shake = Math.max(show.cam.shake, 0.9 - far * 0.5); if (settings.haptics && far < 0.5) Haptic.wind(); break }
@@ -406,7 +409,7 @@ function boot() {
 
   /* ---------------- the clock ---------------- */
   const pace = createPace()
-  let last = 0, ceiling = 1, raf = 0
+  let last = 0, ceiling = 1, raf = 0, wake = 0
   function frame(now) {
     raf = requestAnimationFrame(frame)
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); const raw = now - last; last = now
@@ -428,8 +431,9 @@ function boot() {
       const c = readStick(), b = c.g
       if (b) { if (b.roll) { if (!pad.roll) doRoll(Math.sign(Math.round(c.x * 2)), c.y > 0.4); pad.roll = true } else pad.roll = false; if (b.pause) { if (!pad.pause) { pad.pause = true; setPaused(true); return } } else pad.pause = false }
       const input = { x: c.x, y: c.y, tuck: held.tuck || held.mouse || keys.has('Space') || !!b?.tuck }
-      let slowMo = 1
-      if (s.safe > 1.45 && s.stats.hits) slowMo = 0.45 // a beat to read a hit
+      // after a pause the flight picks up speed again, so there is time to find the stick
+      let slowMo = wake > 0 ? 1 - 0.8 * (wake / 0.9) : 1; wake = Math.max(0, wake - dt)
+      if (s.safe > 1.45 && s.stats.hits) slowMo = Math.min(slowMo, 0.45) // a beat to read a hit
       const n = Math.max(1, Math.ceil((dt * slowMo) / (1 / 100)))
       for (let i = 0; i < n && state === 'flying'; i++) { run.step(input, (dt * slowMo) / n); while (run.events.length) { const list = run.events.splice(0); for (const e of list) tell(e) } }
       if (state === 'flying' || state === 'arriving') after(dt)
@@ -542,6 +546,7 @@ function boot() {
     draw(0.016); takePhoto(d, stars, raced ? `${clockText(raced.time)} s` : `${d}m`)
     lastRun = { d, s: stars, m: diff.id, seed, kind, foldId: fold?.id || '', path: recorder.toJSON(), legs: run.legs.map((q) => q.zone), skin: Math.max(0, SKINS.findIndex((q) => q.id === getEquippedSkinId())), route: ROUTE_VERSION }
     const previous = readBest(diff.id), best = record && d > previous && d > 0
+    const close = record && !best && previous > 200 && d >= previous * 0.88
     if (best) { safeSetItem(BEST + diff.id, String(d)); if (!bestCalled) audio.newRecord?.() }
     $('new-best-badge')?.classList.toggle('hidden', !best)
     if (record) saveGhostIfBest(ghostKey(), d, recorder.toJSON(), stars)
@@ -571,10 +576,10 @@ function boot() {
         void Promise.resolve(remote).then((runId) => (runId ? submitRemoteScore({ runId, name, distance: d, stars }) : null)).then((r) => { if (r === null) { if (mine === generation) sync?.classList.add('hidden'); return } if (sync && mine === generation) sync.textContent = r?.ok ? 'Online score submitted.' : 'Online score unavailable. Saved on this device.' })
       }
     }
-    $('gameover-title').textContent = arrived ? (journey.status === 'complete' ? 'Journey complete!' : 'Route complete!') : won ? reason : best ? 'What a flight!' : 'Down you come'
+    $('gameover-title').textContent = arrived ? (journey.status === 'complete' ? 'Journey complete!' : 'Route complete!') : won ? reason : best ? 'What a flight!' : close ? 'So close!' : 'Down you come'
     // a course writes its own time there, and a running count would write over it
     if (kind !== 'race') countUp($('final-score'), shown, `m · ${stars}★ · ${diff.label}${kind === 'daily' ? ' · Daily' : kind === 'weekly' ? ' · Weekly' : ''}`)
-    $('final-detail').textContent = arrived ? `Stamp earned${bonus ? ` · +${bonus}★ route bonus` : ''}` : reason === 'Tutorial complete!' ? 'You have the controls. Now take them into a real flight.' : `${reason}${record && run.legs.length > 1 ? ` · ${run.legs.length} places crossed` : ''}`
+    $('final-detail').textContent = arrived ? `Stamp earned${bonus ? ` · +${bonus}★ route bonus` : ''}` : reason === 'Tutorial complete!' ? 'You have the controls. Now take them into a real flight.' : `${reason}${record && run.legs.length > 1 ? ` · ${run.legs.length} places crossed` : ''}${close ? ` · ${previous - d + 1}m from a new best` : ''}`
     $('retry-btn').textContent = kind === 'journey' ? (arrived ? (journey.status === 'complete' ? 'View Journey' : 'Continue Journey') : 'Retry Route') : reason === 'Tutorial complete!' ? 'Fly Classic' : 'Fly Again'
     $('practice-again-btn')?.classList.toggle('hidden', reason !== 'Tutorial complete!')
     if (kind === 'race') paintCourse(raced)
@@ -665,10 +670,12 @@ function boot() {
       const c = document.createElement('canvas'), W = Math.min(1280, canvas.width), H = Math.round((W * canvas.height) / canvas.width)
       c.width = W; c.height = H
       const g = c.getContext('2d'); g.drawImage(canvas, 0, 0, W, H)
-      const u = Math.min(W, H * 1.4) / 100, bh = u * 13
-      g.fillStyle = 'rgba(255,250,240,.95)'; g.beginPath(); g.roundRect(u * 3, H - bh - u * 3, u * 52, bh, u * 1.6); g.fill()
-      g.fillStyle = '#2b2430'; g.textBaseline = 'middle'; g.font = `800 ${u * 6}px Georgia, "Times New Roman", serif`; g.fillText(headline, u * 6, H - bh / 2 - u * 3)
-      const w = g.measureText(headline).width; g.fillStyle = '#c0563a'; g.font = `800 ${u * 3}px Nunito, system-ui, sans-serif`; g.fillText(`${stars}★ · ${PLACE_NAMES[place]}`, u * 9 + w, H - bh / 2 - u * 4.6); g.fillStyle = '#6b6170'; g.fillText('Paper Plane Run', u * 9 + w, H - bh / 2 - u * 0.6)
+      // the label is cut to fit whatever is written on it
+      const u = Math.min(W, H * 1.4) / 100, bh = u * 13, big = `800 ${u * 6}px Georgia, "Times New Roman", serif`, small = `800 ${u * 3}px Nunito, system-ui, sans-serif`, about = `${stars}★ · ${PLACE_NAMES[place]}`
+      g.font = big; const w = g.measureText(headline).width; g.font = small; const bw = Math.min(W - u * 6, u * 9 + w + Math.max(g.measureText(about).width, g.measureText('Paper Plane Run').width))
+      g.fillStyle = 'rgba(255,250,240,.95)'; g.beginPath(); g.roundRect(u * 3, H - bh - u * 3, bw, bh, u * 1.6); g.fill()
+      g.fillStyle = '#2b2430'; g.textBaseline = 'middle'; g.font = big; g.fillText(headline, u * 6, H - bh / 2 - u * 3)
+      g.fillStyle = '#c0563a'; g.font = small; g.fillText(about, u * 9 + w, H - bh / 2 - u * 4.6); g.fillStyle = '#6b6170'; g.fillText('Paper Plane Run', u * 9 + w, H - bh / 2 - u * 0.6)
       photo = c.toDataURL('image/jpeg', 0.88)
       const img = $('photo-img'); if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.src = pictureUrl(photo); $('photo-caption').textContent = `${headline} · ${stars}★ · ${PLACE_NAMES[place]}`
       wrap?.classList.remove('hidden')

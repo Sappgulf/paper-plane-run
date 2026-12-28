@@ -6,7 +6,7 @@ import { hashString, mulberry32 } from '../rng.js'
 import { Geo } from './geo.js'
 import { CHUNK, cutChunk, groundAt, isWater } from './places.js'
 import { DIFFS, createFlight, crossGates, gainStar, hurt, scoreOf, stepFlight, trimSpeed, tryRoll } from './flight.js'
-import { LEG_CHUNKS, dealLeg, dressChunk, waysOn } from './course.js'
+import { LEG_CHUNKS, clearAt, dealLeg, dressChunk, waysOn } from './course.js'
 import { meetFoe, moveFoe, popFoe, wakeFoe } from './foes.js'
 import { CHASE_FROM, CHASE_SPAN, chaseFor, createChase, stepChase } from './chase.js'
 import { AIR, skyFor, turnOfLight } from './weather.js'
@@ -80,7 +80,9 @@ export function createRun(o = {}) {
     c.letters = []
     // One lost letter hides in each place, in the third or fourth scene.
     if (fork && run.lost && index % LEG_CHUNKS === 3 + (leg % 3) && (run.lost[zone] ?? 0) < 3 && !choices) {
-      const r = mulberry32(hashString(`${run.seed}|letter|${leg}`)), z = c.z0 - 12 - r() * 50, x = (r() < 0.5 ? -1 : 1) * (22 + r() * 12)
+      const r = mulberry32(hashString(`${run.seed}|letter|${leg}`)), spot = () => [(r() < 0.5 ? -1 : 1) * (22 + r() * 12), c.z0 - 12 - r() * 50], open = ([x, z]) => clearAt(c.hits, x, groundAt(zone, x, z) + 3.6, z, 2.2)
+      let at = spot(); for (let i = 0; i < 24 && !open(at); i++) at = spot() // lost, but never inside a wall
+      const [x, z] = at
       c.letters.push({ x, y: groundAt(zone, x, z) + 3.6, z, zone })
     }
     if (run.kind === 'tutorial') c.rings = tutorialRings(index); else c.rings ??= []
@@ -232,11 +234,12 @@ function ringLine(path, z) {
 
 export function gift(s, kind, ev) {
   s.stats.powers++
-  if (kind === 'tape') { if (s.folds < s.maxFolds) s.folds++; else { s.stars += 5 } }
+  let mended = false
+  if (kind === 'tape') { if (s.folds < s.maxFolds) { s.folds++; mended = true } else s.stars += 5 }
   if (kind === 'shield') { s.shield = 14 * s.fx.shieldDurationMul; s.usedShield = true }
   if (kind === 'boost') { s.boost = 3.6; s.v += 10; s.pitch = Math.max(s.pitch, 0) }
   if (kind === 'magnet') s.magnet = 10
-  ev.push({ t: 'gift', kind })
+  ev.push({ t: 'gift', kind, mended })
 }
 
 const TUTORIAL_PATH = [[-50, 0, 17], [-84, 10, 16], [-118, -9, 15], [-152, 0, 12], [-188, 0, 26], [-226, 9, 27], [-262, -4, 24], [-306, 0, 10], [-350, 0, 20], [-394, -12, 20], [-438, 12, 15], [-486, 0, 26], [-534, 0, 18], [-580, 0, 14]]

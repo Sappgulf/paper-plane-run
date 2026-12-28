@@ -788,3 +788,12 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 - A course's medal time on the results screen was being written over by the running distance count. Fixed.
 - Layout: Fly Again stays in view on short laptop windows; the sound button no longer covers Fly, and the height ruler no longer touches Tuck, on a phone held sideways; the fold row and place card no longer overlap on an iPad mini; support and restore links are big enough to tap.
 - Checked in Chrome with simulated touch at 360x640, 844x390, 744x1133, 820x1180 and 1180x820, and with mouse layouts at 1024x600, 1440x723 and 1920x1080. Not run on a real iPhone or iPad, not compiled in Xcode, and the browser specs in `e2e/` were not run.
+
+## 2026-12-28 — One wall, one fold (build 26)
+- Fixed a trap: a wall near the edge of the valley could push the plane out while the edge pushed it back, holding it there until every fold was gone. After a knock, or on a tailwind, the plane now brushes past solids and is never held back.
+- Lost letters are never placed inside a wall, and kites and biplanes no longer start inside one. Spare tape with every fold whole now says that it paid 5 stars.
+- A paper banner hangs across the valley at your best distance, or where a friend's flight ended. A flight that ends close to your best says how close.
+- A device drawing only a few frames a second gets a lighter picture within three seconds instead of eighteen.
+- After a pause the flight eases back up to speed. Power bars start full whatever their length, and blink before they run out.
+- The results give advice about what actually ended the flight. The photo label grows to fit long place names. Esc steps back from Courses, Journey and the Hangar. Reduced motion stops the plane from flashing after a knock.
+- Checked: random flights in all nine places and every mode in Node (350 four-second stalls before, none after), then Tutorial, Journey, Daily, Weekly, a medal course and an editor route in Chrome. Not run on a real iPhone or iPad, not compiled in Xcode, `e2e/` not run.

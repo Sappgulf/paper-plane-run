@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { mulberry32 } from '../src/rng.js'
-import { LEG_CHUNKS, dealLeg, waysOn } from '../src/sky/course.js'
+import { LEG_CHUNKS, clearAt, dealLeg, waysOn } from '../src/sky/course.js'
 import { Geo } from '../src/sky/geo.js'
 import { PLACE_NAMES, PLACE_ORDER } from '../src/sky/names.js'
 import { PALETTES } from '../src/sky/palettes.js'
 import { CHUNK, LANDMARKS, OPENERS, SCENES, cutChunk, groundAt } from '../src/sky/places.js'
 import { createRun } from '../src/sky/run.js'
+import { createFlight, stepFlight } from '../src/sky/flight.js'
 import { TUTORIAL_LENGTH } from '../src/game/tutorial-lessons.js'
 import { pilot } from './sky-pilot.js'
 
@@ -64,4 +65,29 @@ describe('whole flights', () => {
     expect(run.stars).toHaveLength(1); expect(run.stars[0].x).toBeCloseTo(12); expect(run.foes).toHaveLength(1); expect(run.gifts).toHaveLength(1); expect(run.hits.some((h) => h.kind === 'tower' && Math.abs(h.x + 12) < 1 && Math.abs(h.z + 216) < 1)).toBe(true)
   })
   test('wingmates and a magnet gather more stars', () => { let plain = 0, helped = 0; for (let seed = 1; seed < 9; seed++) { plain += play({ seed, diff: 'easy' }, 25).run.s.stars; helped += play({ seed, diff: 'easy', fx: { wingmates: 2, magnetBonus: 1.6 } }, 25).run.s.stars } expect(helped).toBeGreaterThan(plain) })
+})
+
+describe('nothing holds the plane', () => {
+  // A wall used to push the plane out to the edge of the valley, and the edge pushed it back onto the wall.
+  test.each([['desk', 2, 'hard'], ['harbor', 5, 'hard'], ['reef', 7, 'normal'], ['storm', 8, 'hard']])('%s: a careless pilot always gets past', (zone, seed, diff) => {
+    const run = createRun({ kind: 'classic', seed: seed * 977, diff, zone, letters: {}, ahead: 5 }), s = run.s, r = mulberry32(seed * 31 + zone.length)
+    run.launch(0.8, 0, false)
+    let input = { x: 0, y: 0, tuck: false }, from = 0
+    for (let i = 1; i <= 5000; i++) {
+      if (r() < 0.03) input = { x: r() * 2 - 1, y: r() * 2 - 1, tuck: r() < 0.2 }
+      s.folds = 5; run.step(input, 0.01); run.tend(1); run.events.length = 0
+      if (i % 400 === 0) { expect(s.dist - from).toBeGreaterThan(22); from = s.dist }
+    }
+  })
+  test('one wall costs one fold', () => {
+    const wall = { t: 0, x: 0, z: -40, y0: 0, y1: 40, a: 30, b: 6, c: 1, s: 0, kind: 'tower' }, s = createFlight(), ev = []
+    for (let i = 0; i < 300; i++) stepFlight(s, { x: 0, y: 0 }, 0.01, { ground: () => -50, water: () => false, hits: [wall], drafts: [], gusts: [] }, ev)
+    expect(s.stats.hits).toBe(1); expect(s.z).toBeLessThan(-46)
+  })
+  test('a lost letter is never inside a wall', () => {
+    for (const zone of PLACE_ORDER) for (let seed = 1; seed <= 6; seed++) {
+      const run = createRun({ seed: seed * 131, zone, letters: {}, ahead: 9 })
+      for (const p of run.letters) expect(clearAt(run.chunks.find((c) => c.letters.includes(p)).hits, p.x, p.y, p.z, 1.5)).toBe(true)
+    }
+  })
 })

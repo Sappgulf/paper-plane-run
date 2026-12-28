@@ -32,6 +32,8 @@
 .fh-ruler[data-state='low'] { animation: fhLow .5s steps(2) infinite; } .fh-ruler[data-state='rise'] .fh-me { border-right-color: #3f9a62; }
 .fh-powers { position: absolute; left: max(18px, env(safe-area-inset-left)); top: 112px; display: grid; gap: 6px; }
 .fh-power { width: 118px; padding: 4px 9px 6px; background: var(--c); color: #fffaf0; border-radius: 4px 10px 5px 9px; box-shadow: 0 2px 0 rgba(43,36,48,.3); font-weight: 900; font-size: 13px; animation: fhPop .3s ease-out; }
+.fh-power.ending { animation: fhBlink .32s steps(2) infinite; }
+@keyframes fhBlink { 50% { opacity: .45; } }
 .fh-power i { display: block; height: 4px; margin-top: 3px; border-radius: 3px; background: #fffaf0; transform-origin: left; }
 .fh-combo { position: absolute; right: max(46px, calc(env(safe-area-inset-right) + 44px)); top: 42%; opacity: 0; transform: translateX(20px); transition: opacity .18s, transform .18s; text-align: right; color: var(--hud-paper); text-shadow: 0 2px 0 rgba(43,36,48,.45); }
 .fh-combo.on { opacity: 1; transform: none; } .fh-combo.pop b { animation: fhPop .25s ease-out; }

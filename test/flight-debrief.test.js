@@ -36,3 +36,9 @@ test('custom course completion is a clean ending and gets route-specific advice'
   expect(isCleanFlightEnd('Nosed into the paper ground')).toBe(false)
   expect(buildFlightDebrief({reason:'Custom route complete!'})).toMatchObject({title:'A clean finish'})
 })
+
+test('advice speaks to what ended the flight', () => {
+  const words = ['Singed by lightning', 'Caught by the hawk', 'Met a biplane head on', 'Snipped by the scissors', 'Flew into a flock', 'Tangled with a kite', 'Bumped a balloon basket'].map((reason) => buildFlightDebrief({ reason }).advice)
+  expect(new Set(words).size).toBe(7)
+  expect(words).not.toContain(buildFlightDebrief({ reason: 'Clipped a wall' }).advice)
+})

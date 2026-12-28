@@ -134,7 +134,7 @@ export function dressChunk({ chunk, index, seed, zone, metres, danger = 1, luck 
       if (kind === 'plane') { f.x = lx + fb(-7, 7); f.y = Math.max(g(f.x, z) + 7, ly + fb(-2, 4)) }
       if (kind === 'hawk') { f.x = lx; f.y = 40 }
       if (kind === 'scissors') { f.x = lx + fb(-8, 8); f.y = Math.max(g(f.x, z) + 6, ly) }
-      if (kind === 'balloon' || kind === 'scissors') if (!clearAt(chunk.hits, f.x, f.y, z, 3)) continue
+      if (kind !== 'flock' && kind !== 'hawk' && !clearAt(chunk.hits, f.x, f.y, z, kind === 'kite' || kind === 'plane' ? 2 : 3)) continue
       out.foes.push(f)
     }
     if (gustiness > 0 && rf() < 0.17 * gustiness * air.gust * (0.6 + far)) out.gusts.push({ z: z0 - fb(4, 20), len: 54, dir: rf() < 0.5 ? -1 : 1, push: 15 + far * 9 })

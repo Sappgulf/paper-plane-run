@@ -29,13 +29,33 @@ export function createShow(stage) {
     g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 54px Georgia, "Times New Roman", serif'
     while (g.measureText(PLACE_NAMES[zone]).width > 450) g.font = g.font.replace(/(\d+)px/, (_, n) => `${n - 4}px`)
     g.fillText(PLACE_NAMES[zone], 256, 68)
+    return board(c, 20, 5)
+  }
+  const board = (c, w, h) => {
     const map = new CanvasTexture(c); map.anisotropy = 4
     const mat = new ShaderMaterial({
       glslVersion: GLSL3, side: DoubleSide, uniforms: { uMap: { value: map }, uBend: kit.U.uBend, uCam: kit.U.uCam },
       vertexShader: 'uniform vec4 uBend; uniform vec3 uCam; out vec2 vT; void main(){ vT=uv; vec4 w=modelMatrix*vec4(position,1.0); float q=max(uCam.z-w.z,0.0); w.y-=q*q*uBend.y; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'precision mediump float; uniform sampler2D uMap; in vec2 vT; layout(location=0) out vec4 o; void main(){ vec4 c=texture(uMap,vT); if(c.a<0.5) discard; o=vec4(c.rgb,1.0); }',
     })
-    return new Mesh(new PlaneGeometry(20, 5), mat)
+    return new Mesh(new PlaneGeometry(w, h), mat)
+  }
+
+  // a paper banner across the valley where a flight ended: your best, or a friend's
+  let line = null, lineText = ''
+  show.finishLine = (text, at = 0, color = '#c0563a') => {
+    if (line) { line.position.z = -at; if (text === lineText) return; scene.remove(line); line.material.uniforms.uMap.value.dispose(); line.material.dispose(); line.geometry.dispose(); line = null }
+    lineText = text
+    if (!text) return
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 128
+    const g = c.getContext('2d'), sag = (x) => 12 + Math.sin((x / 1024) * Math.PI) * 22
+    g.strokeStyle = '#6d5148'; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= 1024; x += 16) g.lineTo(x, sag(x)); g.stroke()
+    const cols = [color, '#fdf4e3', '#4e8f9c', '#f0b429']
+    for (let i = 0; i < 20; i++) { const x = 12 + i * 50.6, y = sag(x + 21); g.fillStyle = cols[i % 4]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 42, y); g.lineTo(x + 21, y + 48); g.fill() }
+    g.font = '800 46px Georgia, "Times New Roman", serif'; const w = Math.min(620, g.measureText(text).width + 56)
+    g.fillStyle = color; g.beginPath(); g.roundRect(512 - w / 2, 30, w, 84, 16); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(512 - w / 2 + 7, 37, w - 14, 70, 11); g.fill()
+    g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 74, w - 34)
+    line = board(c, 46, 5.75); line.frustumCulled = false; line.visible = false; line.position.set(0, 0, -at); scene.add(line)
   }
 
   // a friend's name, floating over their plane
@@ -143,7 +163,7 @@ export function createShow(stage) {
     p.visible = !dead; stage.ball.visible = dead
     if (dead) { stage.ball.position.set(s.x, s.y, s.z); stage.ball.rotation.set(show.spin?.[0] ?? 0, 0, show.spin?.[1] ?? 0); stage.ball.scale.setScalar(size * (0.62 + 0.3 * Math.max(0, 1 - show.crash * 5))) }
     p.scale.set(size * (1 - 0.5 * s.tuck) * k, size * (1 + 0.55 * s.tuck) * flex * k, size * (1 + 0.12 * s.tuck) * k)
-    stage.planeMesh.visible = !(s.safe > 0 && s.alive && mode === 'fly' && Math.floor(t * 14) % 2 === 0)
+    stage.planeMesh.visible = !(s.safe > 0 && s.alive && !stage.reduced && mode === 'fly' && Math.floor(t * 14) % 2 === 0)
     // the bubble
     if (s.shield > 0 && (s.shield > 2.5 || Math.sin(t * 22) > -0.2)) for (let i = 0; i < 3; i++) stage.bubble.add(s.x, s.y, s.z, i === 1 ? Math.PI / 2 : 0, t * 1.3 + i * 1.05, i === 2 ? 0.8 : 0, 2.05 + Math.sin(t * 5 + i) * 0.05)
     const mates = s.fx.wingmates ?? 0
@@ -271,6 +291,7 @@ export function createShow(stage) {
   show.world = (run, dt, t) => {
     const s = run.s
     stage.drawMovers(t)
+    if (line) { const far = s.z - line.position.z; line.visible = far > -12 && far < 300; if (line.visible) { line.position.y = 31 + Math.sin(t * 0.8) * 0.25; line.rotation.x = Math.sin(t * 1.3) * 0.05 } }
     const seen = (z, a = 330, b = 14) => z > s.z - a && z < s.z + b
     for (const p of run.stars) if (seen(p.z, 260)) (p.gold ? stage.gold : stage.stars).add(p.x, p.y + (p.pulled ? 0 : Math.sin(t * 2.4 + p.z) * 0.18), p.z, 0, t * 2.2 + p.z * 0.2, 0, p.gold ? 1.7 : 1.02)
     for (const p of run.gifts) if (seen(p.z)) stage[`gift_${p.kind}`].add(p.x, p.y + Math.sin(t * 2 + p.z) * 0.3, p.z, 0, Math.sin(t * 1.4) * 0.5, 0, 1.15)

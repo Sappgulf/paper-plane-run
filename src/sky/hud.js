@@ -1,5 +1,6 @@
 /** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
 import { LEG, PLACE_NAMES } from './course.js'
+import { comboWindow } from './flight.js'
 
 const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
 export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
@@ -34,7 +35,7 @@ export function createHud(root) {
   el.lesson = h('div', 'fh-lesson', '<strong></strong><span></span>')
   root.append(left, mid, el.ruler, el.powers, el.combo, el.call, el.warn, el.card, el.lesson)
 
-  const last = {}
+  const last = {}, most = {}
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v) } }
   let callT = 0, callRank = 0, cardT = 0, warnT = 0
   const bump = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls) }
@@ -71,11 +72,14 @@ export function createHud(root) {
       el.me.style.bottom = `${Math.min(100, (s.y / 46) * 100)}%`; el.ground.style.height = `${Math.min(80, (g / 46) * 100)}%`
       set('low', s.y - g < 6 ? 'low' : s.inDraft ? 'rise' : '', (v) => { el.ruler.dataset.state = v })
       set('c', s.combo, (v) => { el.combo.classList.toggle('on', v > 1); if (v > 1) { el.comboN.textContent = `${v}×`; bump(el.combo, 'pop') } })
-      if (s.combo > 1) el.comboFill.style.transform = `scaleX(${Math.max(0, s.comboT / 4.2).toFixed(2)})`
-      for (const [k, max] of [['fever', 6], ['shield', 14], ['boost', 3.6], ['magnet', 10]]) {
+      if (s.combo > 1) el.comboFill.style.transform = `scaleX(${Math.min(1, Math.max(0, s.comboT / comboWindow(s))).toFixed(2)})`
+      for (const k of ['fever', 'shield', 'boost', 'magnet']) {
         const on = s[k] > 0
         set(`p${k}`, on, (v) => { if (v) { const n = h('div', `fh-power ${k}`, `<span>${POWER[k][0]}</span><i></i>`); n.style.setProperty('--c', POWER[k][1]); el[`p_${k}`] = n; el.powers.append(n) } else el[`p_${k}`]?.remove() })
-        if (on) el[`p_${k}`].lastChild.style.transform = `scaleX(${Math.min(1, s[k] / max).toFixed(2)})`
+        // the bar is full at whatever it started with, and blinks when it is about to run out
+        most[k] = on ? Math.max(most[k] ?? 0, s[k]) : 0
+        if (on) el[`p_${k}`].lastChild.style.transform = `scaleX(${(s[k] / most[k]).toFixed(2)})`
+        set(`e${k}`, on && s[k] < 1.6 && most[k] > 2.5, (v) => el[`p_${k}`]?.classList.toggle('ending', v))
       }
       if (callT > 0 && (callT -= dt) <= 0) el.call.classList.remove('on')
       if (cardT > 0 && (cardT -= dt) <= 0) el.card.classList.remove('on')
