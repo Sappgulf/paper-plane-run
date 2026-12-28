@@ -8,7 +8,7 @@
  * block of effects (pattern, glow, sway, seed).
  */
 export const PAT = Object.freeze({
-  none: 0, windows: 1, tiles: 2, planks: 3, print: 4, brick: 5, water: 6, grass: 7, cobble: 8, dots: 9, checks: 10, snow: 11, rays: 12,
+  none: 0, windows: 1, tiles: 2, planks: 3, print: 4, brick: 5, water: 6, grass: 7, cobble: 8, dots: 9, checks: 10, snow: 11, rays: 12, card: 13, ruled: 14, strata: 15,
 })
 
 const hexCache = new Map()
@@ -114,6 +114,15 @@ export class Geo {
     return this
   }
 
+  /** One flat sheet cut into n slips from a to b, so it can bend; the pattern and the cut edge still run right across. */
+  sheet(a, b, c, color, o = {}, n = 4) {
+    const A = this.point(...a), B = this.point(...b), C = this.point(...c), N = normal(A, B, C), ab = sub(B, A), ac = sub(C, A), L = Math.hypot(...ab) || 1
+    const u = dot(ac, ab) / L, v = Math.sqrt(Math.max(0, dot(ac, ac) - u * u)), dv = o.plain ? 0 : -v, m = (t, w) => [0, 1, 2].map((i) => A[i] + ab[i] * t * w + ac[i] * (1 - w))
+    const V = (t, w) => this._v(m(t, w), N, color, 1, L * t * w + u * (1 - w), v * (1 - w), L, dv, o.pat ?? 0, o.glow ?? 0, 0) // w: 1 on ab, 0 at c
+    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const t0 = i / n, t1 = (i + 1) / n, w0 = 1 - j * 0.5, w1 = 0.5 - j * 0.5; V(t0, w0); V(t1, w0); V(t1, w1); if (!j) { V(t0, w0); V(t1, w1); V(t0, w1) } }
+    return this
+  }
+
   /** Box standing on y. o.top colours the lid. */
   box(x, y, z, w, h, d, color, o = {}) {
     const a = x - w / 2, b = x + w / 2, c = z - d / 2, e = z + d / 2, t = y + h
@@ -168,7 +177,7 @@ export class Geo {
     for (const p of pts) { cx += p[0] / n; cz += p[1] / n }
     for (let i = 0; i < n; i++) {
       const p = pts[i], q = pts[(i + 1) % n]
-      this.quad([p[0], y, p[1]], [q[0], y, q[1]], [q[0], t, q[1]], [p[0], t, p[1]], side, { ao: o.ao ?? 0.7, plain: o.plainSide, strip: true })
+      this.quad([p[0], y, p[1]], [q[0], y, q[1]], [q[0], t, q[1]], [p[0], t, p[1]], side, { ao: o.ao ?? 0.7, plain: o.plainSide, strip: true, pat: o.sidePat })
       this.tri([p[0], t, p[1]], [q[0], t, q[1]], [cx, t, cz], top, { pat: o.pat, glow: o.glow, plain: !o.rim, })
     }
     return this

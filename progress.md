@@ -759,3 +759,9 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 - Replaced the flight engine. The plane now flies through seven modelled cut-paper valleys (80 m wide, 46 m high) with forks between places, folds instead of one-hit deaths, rolls, loops, landmarks, lost letters and five new Moves upgrades. Menus, saves, planes, upgrades, Journey, daily, weekly and the course editor carry over.
 - Removed the old engine's modules, tests, art and browser specs. New unit tests fly whole routes in Node; new browser specs cover menus and flights but have not been run here, because no local browser was available. Checked by hand in Chrome at 1280x683, 390x844 and 844x390: every mode, all seven places, a full Journey chapter, about 60 frames a second over a 70 second flight.
 - The previous version is commit `4dc5de5`.
+
+## 2026-12-28 — Slingshot and a richer world
+- The launch is now a rubber band in the world: drag anywhere to pull and aim, a dotted line shows the way, the gold part of the meter gives a short tailwind, and the release is the first frame of flight. Works by mouse, touch, keyboard, gamepad and a plain button press; each place has its own stand.
+- New models: houses in nine shapes with shutters, doors, balconies, shops, dormers and laundry, plus harbor, farm and cloud-town styles; fanned and layered trees, poplars, palms, star-cut pines; clinker boats with filled sails, two-masters and trawlers; stairs, fences, walls, hedges, crops, flowerbeds, rocks, reeds and lamps. Hillsides show the corrugated edge of the card they are cut from. The plane has a second fold, ruled lines, turned-up tail tabs and wings that bend in a curve.
+- Routes changed with the scenery, so `ROUTE_VERSION` is 3.
+- Checked in Chrome at 1280x739, 390x739 and 844x390: 60 frames a second at full resolution over 44 seconds of flying, 60k to 90k triangles in about 25 draw calls.

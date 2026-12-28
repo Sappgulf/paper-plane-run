@@ -76,9 +76,6 @@ html.a11y-large-stick #stick-base { width: 158px; height: 158px; margin: -79px 0
 html.a11y-reduced-motion #hud * { animation: none !important; }
 
 /* launcher */
-.slingshot { background: linear-gradient(180deg, transparent 62%, rgba(43,36,48,.42)) !important; }
-.launch-heading { background: none !important; top: 13% !important; } .slingshot h2 { font-weight: 700; font-size: clamp(38px, 6.4vw, 72px) !important; letter-spacing: -.02em; color: #fffaf0; text-shadow: 0 3px 0 rgba(43,36,48,.42), 0 0 26px rgba(43,36,48,.45); }
-.launch-dock { text-shadow: 0 2px 0 rgba(43,36,48,.55); }
 /* round paper buttons */
 .icon-btn { display: grid; place-items: center; color: #2b2430; background: #fffaf0; border: 0; border-radius: 6px 14px 8px 12px; box-shadow: 0 3px 0 rgba(43,36,48,.28); }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -109,7 +106,6 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 #menu .action-hangar > span { flex: none; } #menu .action-hangar small { margin-left: auto; }
 
 #game-root:is([data-flight='ready'], [data-flight='flying'], [data-flight='falling'], [data-flight='arriving']) #install-btn { display: none; }
-@media (pointer: coarse) { #slingshot-help span { display: none; } }
 #menu .action-hangar b { display: none; }
 @media (min-width: 701px) and (max-height: 540px) {
   #menu { padding-top: max(18px, env(safe-area-inset-top)); }

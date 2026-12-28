@@ -232,10 +232,6 @@ export class GameAudio {
   startFlight() {
     this.intensity = 0
     this.altitudeTier = 0
-    this.paperRustle(0.24, 0.06)
-    this._tone(392, 0.12, 'triangle', 0.15)
-    this._tone(523, 0.14, 'triangle', 0.12)
-    this._tone(659, 0.2, 'sine', 0.1)
     this.setWind(0.04)
     this.startMusic()
   }
@@ -609,6 +605,28 @@ export class GameAudio {
     this.duck(0.5, 0.6)
     for (const [f, v, d] of [[98, 0.2, 2.2], [147, 0.12, 1.8], [233, 0.07, 1.4], [311, 0.045, 1.1]]) this._tone(f, d, 'sine', v, f * 0.985)
     this._rumble(1.4, 0.12, 900, 120)
+  }
+
+  /** Rubber creaking as it is drawn back, a little higher with every notch. */
+  stretch(charge = 0, out = true, good = false) {
+    this.paperRustle(0.045, 0.025 + charge * 0.03)
+    this._tone(92 + charge * 150, 0.07, 'triangle', 0.05 + charge * 0.05, (92 + charge * 150) * (out ? 1.16 : 0.86))
+    if (good) this._tone(this.scale[2] * 4, 0.12, 'sine', 0.06)
+  }
+
+  /** Letting go: the crack, the band ringing, and the air opening up. */
+  snap(power = 1, sweet = false) {
+    this.duck(0.3, 0.5)
+    this.paperRustle(0.05, 0.3 + power * 0.12)
+    this._tone(210 + power * 120, 0.09, 'square', 0.1, 70)
+    if (this.ctx && !this.muted) { // the twang wobbles as it dies
+      const t = this._now(), o = this.ctx.createOscillator(), w = this.ctx.createOscillator(), d = this.ctx.createGain(), g = this.ctx.createGain()
+      o.type = 'triangle'; o.frequency.setValueAtTime(150 + power * 60, t); o.frequency.exponentialRampToValueAtTime(82, t + 0.5); w.frequency.value = 27; d.gain.value = 26
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55)
+      w.connect(d); d.connect(o.frequency); o.connect(g); g.connect(this.sfx || this.master); o.start(t); w.start(t); o.stop(t + 0.6); w.stop(t + 0.6)
+    }
+    this._rumble(0.8, 0.16 + power * 0.16, 2600, 260)
+    if (sweet) [0, 2, 4].forEach((k, i) => { if (this.ctx && !this.muted) setTimeout(() => this._tone(this.scale[k] * 4, 0.24, 'sine', 0.1), i * 55) })
   }
 
   splash(size = 1) { this.paperRustle(0.42 * size, 0.18); this._rumble(0.5 * size, 0.16, 1800, 240) }

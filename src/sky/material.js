@@ -220,6 +220,26 @@ void main(){
     base += 0.10*step(0.93, hash(floor(vW.xz*3.0)))*near;
   } else if (pat == 12) {
     base = mix(base, base*1.45+0.03, step(0.5, fract(uv.x*0.55)));
+  } else if (pat == 13) {
+    // corrugated card seen from its cut side: a flute running between two liners
+    float y = vW.y*0.92, f = fract(y), s = vW.z*0.9 + vW.x*0.62, fine = 1.0 - smoothstep(26.0, 95.0, vD);
+    float fl = abs(f - (0.53 + 0.33*sin(s*5.2 + floor(y)*2.4)))/(1.0 + 1.1*abs(cos(s*5.2 + floor(y)*2.4)));
+    float line = 1.0 - smoothstep(0.05, 0.10, fl), liner = 1.0 - smoothstep(0.06, 0.10, min(f, 1.0-f));
+    base *= mix(1.0, 0.84 + 0.27*max(line, liner), 0.25 + 0.75*fine);
+    base *= 0.94 + 0.12*hash(vec2(floor(y), 7.0));
+  } else if (pat == 15) {
+    // rock torn from many sheets, one contour behind another
+    float y = vW.y*0.62 + (texture(uGrain, vec2(vW.x*0.011, vW.z*0.011)).g - 0.5)*5.0 + texture(uGrain, vW.xy*0.02).g*1.3, f = fract(y);
+    base *= mix(1.0, (0.86 + 0.26*hash(vec2(floor(y), 11.0)))*(1.0 + 0.3*(1.0-smoothstep(0.03, 0.07, f)))*(1.0 - 0.16*smoothstep(0.86, 1.0, f)), 0.45 + 0.55*near);
+  } else if (pat == 14) {
+    base = mix(base, base*vec3(0.78,0.86,0.97), smoothstep(0.80, 0.90, fract(uv.y*5.2))*0.8);
+  }
+  if ((pat == 7 || pat == 11) && N.y > 0.6) {
+    // meadows are pieced together from offcuts, each with a pale cut edge
+    float q = texture(uGrain, vW.xz*0.0052 + 0.37).g*7.0, k = floor(q), e2 = min(fract(q), 1.0-fract(q));
+    float t = hash(vec2(k, 2.0));
+    base *= mix(vec3(0.84,0.93,0.80), vec3(1.16,1.08,0.92), t);
+    base *= 1.0 + 0.22*(1.0-smoothstep(0.015, 0.05, fract(q)))*near;
   }
   // snow settles on whatever faces up; rain darkens it
   if (vStill > 0.5 && pat != 6) {
@@ -231,7 +251,7 @@ void main(){
   }
   // sheet: fibres, wash, and the pale cut edge
   vec3 aN = abs(N);
-  vec2 gp = aN.y > 0.6 ? vW.xz : (aN.x > aN.z ? vW.zy : vW.xy);
+  vec2 gp = vStill < 0.5 ? uv*1.5 : aN.y > 0.6 ? vW.xz : (aN.x > aN.z ? vW.zy : vW.xy); // on a moving sheet the grain moves with it
   vec4 g1 = texture(uGrain, gp*0.33), g2 = texture(uGrain, gp*0.043);
   base *= 1.0 + (g1.r-0.5)*0.26*near;
   base *= 0.88 + 0.24*g2.g;
@@ -403,6 +423,9 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const body = paper.clone()
   body.uniforms = { ...U, uOpacity: f1(1) }
   body.defines = { BODY: 1 }
+  const body2 = body.clone()
+  body2.uniforms = { ...U, uOpacity: f1(1) }
+  body2.side = 2
   const sheet = paper.clone()
   sheet.uniforms = { ...U, uOpacity: f1(1) }
   sheet.side = 2
@@ -419,7 +442,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const cam = new OrthographicCamera(-62, 62, 62, -62, 1, 320)
   // The shader always holds the shadow map, so it must exist on the card even when nothing is cast into it.
   const prime = (renderer) => { renderer.setRenderTarget(target); renderer.clear(true, true, false); renderer.setRenderTarget(null) }
-  return { U, grain, paper, fold, body, sheet, veil, depth, sky, prime, shadow: { target, cam, size: shadowSize } }
+  return { U, grain, paper, fold, body, body2, sheet, veil, depth, sky, prime, shadow: { target, cam, size: shadowSize } }
 }
 
 /** Point the shadow camera at the stretch of world in front of the plane, snapped to whole texels so edges do not crawl. */

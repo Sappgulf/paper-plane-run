@@ -1,131 +1,132 @@
-/** The launcher owns one pointer at a time; cancelled pulls never start a run. */
-export function createSlingshot({ onRelease, onCharge = () => {}, reducedMotion = () => false }) {
+/**
+ * Pulling the plane back and letting go. One gesture sets everything: how far
+ * back is how hard, and to which side is which way. It owns one pointer at a
+ * time; a cancelled pull never starts a run. The band itself hangs in the
+ * world, see src/sky/launchpad.js.
+ */
+export const SWEET = Object.freeze([0.84, 0.97])
+export const isSweet = (charge) => charge >= SWEET[0] && charge <= SWEET[1]
+const LEAST = 0.16
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const smooth = (t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k) }
+/** Holding a key draws the band back, then it breathes at full stretch, so the good moment comes round again. */
+export const heldCharge = (t) => (t < 0.9 ? smooth(t / 0.9) : 0.86 + 0.14 * Math.cos((t - 0.9) * 3.4))
+/** A drag in pixels to a pull: only backwards counts, sideways turns it. */
+export function pullFrom(dx, dy, reach) {
+  const far = Math.hypot(Math.max(0, dy), dx * 0.55) / reach, back = dy > 4 ? far : 0
+  return { charge: clamp(back, 0, 1), x: clamp(dx / reach, -1, 1), over: Math.max(0, back - 1) }
+}
+
+export function createSlingshot({ onRelease, onStretch = () => {}, reducedMotion = () => false }) {
   const panel = document.createElement('section')
   panel.id = 'slingshot'
   panel.className = 'slingshot hidden'
+  panel.dataset.stretch = ''
   panel.setAttribute('aria-label', 'Launch your plane')
-  panel.innerHTML = `<div class="launch-heading"><h2>Ready to launch</h2></div><div class="slingshot-track"><svg aria-hidden="true"><path class="sling-band"/><circle class="sling-post sling-post-left" r="5"/><circle class="sling-post sling-post-right" r="5"/><path class="sling-trajectory"/></svg><button id="slingshot-plane" type="button" aria-label="Pull plane to launch" aria-describedby="slingshot-help"><span class="launch-grip" aria-hidden="true"></span><span class="launch-pull-label" aria-hidden="true">PULL</span></button></div><div class="launch-dock"><p id="slingshot-status" role="status">Pull the plane down</p><div class="launch-meter" aria-hidden="true"><span></span></div><p id="slingshot-help">Release the plane to fly.<span>Space or Enter also launches.</span></p></div>`
+  panel.innerHTML = `<div class="launch-place"><strong></strong><span></span></div><div class="slingshot-track"><button id="slingshot-plane" type="button" aria-label="Pull the plane back and let go to launch" aria-describedby="slingshot-help"></button></div><div class="launch-dock"><p id="slingshot-status" role="status">Pull back, then let go</p><div class="launch-meter" aria-hidden="true"><i></i><span></span></div><p id="slingshot-help"></p></div>`
   document.getElementById('app')?.append(panel)
   if (!panel.isConnected) document.body.append(panel)
-  const button = panel.querySelector('button')
-  const band = panel.querySelector('.sling-band')
-  const status = panel.querySelector('#slingshot-status')
-  const meter = panel.querySelector('.launch-meter span')
-  const trajectory = panel.querySelector('.sling-trajectory')
-  const posts = panel.querySelectorAll('.sling-post')
-  let ready = false, pointer = null, origin = 0, charge = 0, heldKey = null, touchId = null
-  let anchor = null, recoilFrame = 0
-  function drawBand(x, y) {
-    if (!anchor) return
-    const { baseX, baseY, span } = anchor
-    band.setAttribute('d', `M${baseX-span} ${baseY-12} L${x} ${y} L${baseX+span} ${baseY-12}`)
+  const track = panel.querySelector('.slingshot-track'), button = panel.querySelector('button')
+  const status = panel.querySelector('#slingshot-status'), meter = panel.querySelector('.launch-meter span'), help = panel.querySelector('#slingshot-help')
+  const [place, line] = panel.querySelector('.launch-place').children
+  let ready = false, stopped = false, mode = null, id = null, ox = 0, oy = 0, held = 0, idle = 0, notch = 0, carried = false
+  let charge = 0, x = 0, over = 0, spaceDown = false
+  const steer = { left: false, right: false }
+
+  const say = (text) => { if (status.textContent !== text) status.textContent = text }
+  function set(next, side, extra = 0) {
+    charge = clamp(next, 0, 1); x = clamp(side, -1, 1); over = extra
+    meter.style.transform = `scaleX(${charge.toFixed(3)})`
+    const good = mode && isSweet(charge)
+    panel.dataset.stretch = !mode || charge < LEAST ? '' : good ? 'sweet' : charge > SWEET[1] ? 'full' : 'on'
+    say(!mode || charge < LEAST ? 'Pull back, then let go' : good ? 'Now!' : 'Let go to fly')
+    const at = Math.floor(charge * 9)
+    if (mode && at !== notch) onStretch(charge, at > notch, good)
+    notch = at
   }
-  function stopRecoil() {
-    cancelAnimationFrame(recoilFrame)
-    recoilFrame = 0
-    panel.classList.remove('releasing')
-    band.style.opacity = ''
-  }
-  function setCharge(value) {
-    charge = Math.max(0, Math.min(1, value))
-    meter.style.width = `${charge * 100}%`
-    const charged = charge >= .18
-    panel.dataset.charged = String(charged)
-    const nextStatus = charge >= .8 ? 'Full tension · release to fly' : charged ? 'Release to launch' : 'Pull the plane down'
-    if (status.textContent !== nextStatus) status.textContent = nextStatus
-    onCharge(charge)
-  }
-  function cancel() { touchId = null; pointer = null; heldKey = null; setCharge(0) }
+  function cancel() { mode = null; id = null; held = 0; idle = 0; steer.left = steer.right = false; set(0, 0) }
   function release() {
-    if (!ready || charge < .18) { cancel(); return }
-    ready = false
-    const power = charge
-    const pulled = anchor && { ...anchor }
-    if (reducedMotion() || !pulled) panel.classList.add('hidden')
-    else {
-      panel.classList.add('releasing')
-      const start = performance.now()
-      const recoil = now => {
-        const t = Math.min(1, (now - start) / 260)
-        const travel = Math.exp(-8 * t) * Math.cos(16 * t)
-        drawBand(pulled.baseX + (pulled.x - pulled.baseX) * travel, pulled.baseY + (pulled.y - pulled.baseY) * travel)
-        band.style.opacity = String(1 - t)
-        if (t < 1) recoilFrame = requestAnimationFrame(recoil)
-        else { panel.classList.add('hidden'); stopRecoil() }
-      }
-      recoilFrame = requestAnimationFrame(recoil)
-    }
-    cancel()
-    onRelease(power)
+    if (!ready || charge < LEAST) { cancel(); return }
+    const shot = { power: charge, aim: -x, sweet: isSweet(charge) }
+    ready = false; panel.classList.add('hidden'); cancel()
+    onRelease(shot)
   }
-  button.addEventListener('pointerdown', event => {
-    if (!ready || pointer !== null || (event.pointerType === 'mouse' && event.button !== 0)) return
-    event.preventDefault(); event.stopPropagation()
-    pointer = event.pointerId; origin = event.clientY
-    button.setPointerCapture(pointer)
+  const live = () => ready && !stopped
+  const reach = () => clamp(innerHeight * 0.27, 90, 210)
+  const begin = (kind, key, px, py) => { carried = false; mode = kind; id = key; ox = px; oy = py; held = 0; set(0, 0) }
+  const drag = (px, py) => { const p = pullFrom(px - ox, py - oy, reach()); set(p.charge, p.x * Math.min(1, p.charge * 1.6), p.over) }
+
+  track.addEventListener('pointerdown', (e) => {
+    if (!live() || mode || (e.pointerType === 'mouse' && e.button !== 0)) return
+    e.preventDefault(); begin('pointer', e.pointerId, e.clientX, e.clientY)
+    try { track.setPointerCapture(e.pointerId) } catch { /* synthetic pointer */ }
   })
-  button.addEventListener('pointermove', event => {
-    if (event.pointerId === pointer) { event.preventDefault(); setCharge((event.clientY - origin) / 110) }
-  })
-  button.addEventListener('pointerup', event => {
-    if (event.pointerId !== pointer) return
-    event.preventDefault(); event.stopPropagation(); pointer = null; release()
-  })
-  // WebKit can hand a drag to its touch recognizer after pointer capture.
-  // Follow the original touch identifier as well so release is reliable in WKWebView.
-  button.addEventListener('touchstart', event => {
-    if (!ready || touchId !== null) return
-    const touch = event.changedTouches[0]
-    touchId = touch.identifier; origin = touch.clientY
-    event.preventDefault()
-  }, { passive: false })
-  button.addEventListener('touchmove', event => {
-    const touch = [...event.changedTouches].find(item => item.identifier === touchId)
-    if (!touch || !ready) return
-    event.preventDefault(); setCharge((touch.clientY - origin) / 110)
-  }, { passive: false })
-  button.addEventListener('touchend', event => {
-    if (![...event.changedTouches].some(item => item.identifier === touchId)) return
-    event.preventDefault(); touchId = null; pointer = null; release()
-  }, { passive: false })
-  button.addEventListener('touchcancel', () => { touchId = null; cancel() })
-  button.addEventListener('dragstart', event => event.preventDefault())
-  button.addEventListener('pointercancel', event => { if (event.pointerId === pointer) cancel() })
-  button.addEventListener('lostpointercapture', () => { if (pointer !== null) cancel() })
-  button.addEventListener('keydown', event => {
-    if (!ready || !['Space', 'Enter'].includes(event.code)) return
-    event.preventDefault(); event.stopPropagation()
-    if (!heldKey && pointer === null) { heldKey = event.code; setCharge(.7) }
-  })
-  button.addEventListener('keyup', event => {
-    if (event.code !== heldKey) return
-    event.preventDefault(); event.stopPropagation(); heldKey = null; release()
-  })
-  button.addEventListener('click', event => { if (ready && event.detail === 0 && !heldKey) { setCharge(.7); release() } })
-  button.addEventListener('blur', cancel)
-  window.addEventListener('blur', cancel)
+  track.addEventListener('pointermove', (e) => { if (mode === 'pointer' && e.pointerId === id) { e.preventDefault(); drag(e.clientX, e.clientY) } })
+  track.addEventListener('pointerup', (e) => { if (mode === 'pointer' && e.pointerId === id) { e.preventDefault(); release() } })
+  track.addEventListener('pointercancel', (e) => { if (mode === 'pointer' && e.pointerId === id) cancel() })
+  // WebKit can hand a drag to its touch recognizer after pointer capture, so once
+  // a finger is down its own touch events take over and the release is never lost.
+  const mine = (e) => [...e.changedTouches].find((t) => t.identifier === id)
+  track.addEventListener('touchstart', (e) => { if (!live() || mode === 'touch') return; const t = e.changedTouches[0]; e.preventDefault(); begin('touch', t.identifier, t.clientX, t.clientY) }, { passive: false })
+  track.addEventListener('touchmove', (e) => { const t = mode === 'touch' && mine(e); if (t) { e.preventDefault(); drag(t.clientX, t.clientY) } }, { passive: false })
+  track.addEventListener('touchend', (e) => { if (mode === 'touch' && mine(e)) { e.preventDefault(); release() } }, { passive: false })
+  track.addEventListener('touchcancel', () => { if (mode === 'touch') cancel() })
+  track.addEventListener('dragstart', (e) => e.preventDefault())
+  track.addEventListener('contextmenu', (e) => e.preventDefault())
+
+  const GO = ['Space', 'Enter', 'ArrowDown', 'KeyS'], SIDE = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space') spaceDown = true
+    if (!live() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target !== button && e.target?.closest?.('button, a, input, select, textarea, [role="dialog"]'))) return
+    if (SIDE[e.code]) { e.preventDefault(); steer[SIDE[e.code]] = true; return }
+    if (!GO.includes(e.code) || mode) return
+    e.preventDefault(); e.stopPropagation(); begin('key', e.code, 0, 0)
+  }, true)
+  addEventListener('keyup', (e) => {
+    if (e.code === 'Space') spaceDown = false
+    if (SIDE[e.code]) steer[SIDE[e.code]] = false
+    if (mode !== 'key' || e.code !== id) return
+    e.preventDefault(); e.stopPropagation()
+    if (held >= 0.22) release(); else if (carried) cancel(); else { mode = 'auto'; id = null; held = 0 } // a tap does the whole pull for you
+  }, true)
+  // Assistive technology and switch controls press the button without a pointer.
+  button.addEventListener('click', (e) => { if (live() && !mode && e.detail === 0) { mode = 'auto'; held = 0 } })
+  addEventListener('blur', () => { spaceDown = false; if (mode) cancel() })
+
   return {
-    prepare() { stopRecoil(); ready = true; cancel(); panel.classList.remove('hidden'); button.focus({ preventScroll: true }) },
-    hide() { stopRecoil(); ready = false; cancel(); panel.classList.add('hidden') },
+    prepare({ title = '', text = '', touch = false } = {}) {
+      ready = true; stopped = false; cancel()
+      place.textContent = title; line.textContent = text
+      help.textContent = touch ? 'Drag down anywhere. Drag sideways to aim.' : 'Drag anywhere, or hold Space. Aim with the arrows.'
+      panel.classList.remove('hidden'); button.focus({ preventScroll: true })
+      if (spaceDown) { begin('key', 'Space', 0, 0); carried = true } // still holding from the last screen: the next pull has already begun
+    },
+    hide() { ready = false; cancel(); panel.classList.add('hidden') },
     cancel,
-    setAnchor(x, y, baseX, baseY, width, height) {
-      button.style.left = `${x}px`; button.style.top = `${y}px`
-      const svg = panel.querySelector('.slingshot-track > svg')
-      svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
-      const span = Math.min(125, width * .28)
-      anchor = { x, y, baseX, baseY, span }
-      drawBand(x, y)
-      posts.forEach((post, index) => { post.setAttribute('cx', baseX + (index ? span : -span)); post.setAttribute('cy', baseY - 12) })
-      trajectory.setAttribute('d', `M${baseX} ${baseY-65} Q${baseX} ${baseY-150} ${baseX} ${Math.max(180,baseY-230)}`)
+    /** Once a frame while the plane waits. */
+    tick(dt) {
+      if (!live()) return
+      if (mode === 'key' || mode === 'pad') {
+        held += dt
+        const want = (steer.left ? -1 : 0) + (steer.right ? 1 : 0)
+        // the keys point where you want to go, so the plane is drawn to the other side
+        set(heldCharge(held), mode === 'pad' ? x : x + (-want - x) * Math.min(1, dt * 5))
+      } else if (mode === 'auto') { held += dt; const t = held / 0.34; set(0.9 * smooth(t), x * (1 - dt)); if (t >= 1) release() } else if (!mode && !reducedMotion()) {
+        // nobody has touched it yet: show what it does
+        idle += dt
+        const k = (idle - 1.4) % 2.6, pull = k > 0 && idle > 1.4 ? 0.3 * Math.sin(Math.min(1, k / 1.5) * Math.PI) ** 2 : 0
+        charge = pull; meter.style.transform = `scaleX(${pull.toFixed(3)})`
+      }
     },
-    gamepad(held) {
-      if (held === null) { if (heldKey === 'gamepad') cancel(); return }
-      if (!ready || pointer !== null) return
-      if (held && !heldKey) { heldKey = 'gamepad'; setCharge(.7) }
-      else if (!held && heldKey === 'gamepad') { heldKey = null; release() }
+    gamepad(down, side = 0) {
+      if (down === null) { if (mode === 'pad') cancel(); return }
+      if (!live()) return
+      if (down && !mode) begin('pad', 'pad', 0, 0)
+      if (mode === 'pad') { x = clamp(-side, -1, 1); if (!down) { if (held < 0.22) { mode = 'auto'; held = 0 } else release() } }
     },
-    setPaused(paused) { cancel(); if (ready) { panel.classList.toggle('hidden', paused); if (!paused) button.focus({ preventScroll: true }) } },
+    setPaused(v) { stopped = v; cancel(); if (ready) { panel.classList.toggle('hidden', v); if (!v) button.focus({ preventScroll: true }) } },
     get pending() { return ready },
-    get charge() { return charge },
+    get pulling() { return !!mode },
+    get charge() { return charge }, get x() { return x }, get over() { return over },
   }
 }

@@ -11,6 +11,12 @@ npm install && npm run dev
 
 ## The core loop
 
+**The slingshot.** Every flight starts from a rubber band strung between two posts, a
+different pair in each place. Pull back anywhere on the screen: further is faster, sideways
+aims, and a dotted line shows where you would go. Let go inside the gold part of the meter
+for a short tailwind. The plane is flying on the same frame you release. See
+[`src/game/slingshot.js`](src/game/slingshot.js) and [`src/sky/launchpad.js`](src/sky/launchpad.js).
+
 **Height is fuel.** A paper plane only ever falls. Diving turns height into speed and
 climbing spends that speed again, always at a loss. Green streamers mark rising air,
 the only free height there is. The air close to the ground holds you up for a few
@@ -55,7 +61,9 @@ moment. There is no server and no account. See [`src/game/challenge-share.js`](s
 | `src/sky/chase.js`, `beasts.js` | The giants: how they fly, and how they are folded |
 | `src/sky/weather.js`, `downpour.js` | The light and weather of each stretch, and what falls from the sky |
 | `src/music.js`, `audio.js` | A small band that plays by the bar, and every sound effect |
-| `src/sky/places.js`, `kit.js` | The seven places, cut from a shared kit of houses, arches, ships, books |
+| `src/sky/places.js`, `kit.js` | The seven places, cut from a shared kit of arches, towers, ships, books |
+| `src/sky/houses.js`, `greens.js` | Streets of houses in nine shapes and four styles; trees, boats, stairs, gardens |
+| `src/sky/launchpad.js` | The slingshot stand in each place, and its rubber band |
 | `src/sky/geo.js`, `material.js` | Paper geometry, and the shaders for paper, water, sky and shadow |
 | `src/sky/stage.js`, `show.js`, `hud.js` | Drawing, camera and the flight readout |
 | `src/flight-engine.js` | Joins flight, input, sound, saves and screens |
@@ -90,6 +98,7 @@ Completing a chapter unfolds an illustrated destination postcard. **Hangar → P
 
 | Input | Action |
 |--------|--------|
+| Drag back and let go, or hold **Space** and release | Launch. Drag sideways or use the arrows to aim |
 | Mouse, arrows / WASD, left stick | Steer |
 | Drag anywhere on the sky (touch) | Steer |
 | **Space**, mouse button, or the **Tuck** button | Hold to dive, let go to flare |

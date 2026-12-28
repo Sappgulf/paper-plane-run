@@ -12,10 +12,10 @@ export function planeModel(silhouette, body, accent) {
     const N = [0, 0, f.nose], K = [0, -f.keel, f.tail * 0.86], KF = [0, -f.keel * 0.72, f.nose * 0.2]
     for (const s of [-1, 1]) {
       const root = [s * f.root, 0.03, f.tail], tip = [s * f.span, f.lift, f.tip]
-      const T = (a, b, c, col, o = {}) => (s > 0 ? g.tri(a, b, c, col, o) : g.tri(b, a, c, col, o)) // upper face
-      const U = (a, b, c, col, o = {}) => (s > 0 ? g.tri(b, a, c, col, o) : g.tri(a, b, c, col, o)) // lower face
+      const T = (a, b, c, col, o = {}) => (s > 0 ? g.sheet(a, b, c, col, o, 6) : g.sheet(b, a, c, col, o, 6)) // upper face
+      const U = (a, b, c, col, o = {}) => (s > 0 ? g.sheet(b, a, c, col, o, 6) : g.sheet(a, b, c, col, o, 6)) // lower face
       const lead = f.square ? [s * f.span, f.lift, f.tip - f.square] : null
-      const flex = { sway: 0 }
+      const flex = { pat: PAT.ruled }
       if (lead) { T(root, tip, N, body, flex); T(tip, lead, N, shade(body, 0.05), flex); U(root, tip, N, shade(body, -0.14)); U(tip, lead, N, shade(body, -0.14)) }
       else { T(root, tip, N, body, flex); U(root, tip, N, shade(body, -0.14)) }
       // flap: the sheet folded back over the leading edge
@@ -23,6 +23,13 @@ export function planeModel(silhouette, body, accent) {
       const a = [N[0] + (e[0] - N[0]) * 0.99, N[1] + (e[1] - N[1]) * 0.99 + 0.035, N[2] + (e[2] - N[2]) * 0.99]
       const b = [s * f.root * 0.8, 0.075, f.nose + (f.tail - f.nose) * q]
       T(b, a, [0, 0.035, f.nose + 0.03], accent)
+      // the first fold, tucked under the second: a paler, narrower strip along the leading edge
+      const lerp3 = (p, r, t) => p.map((v, i) => v + (r[i] - v) * t), a2 = lerp3(N, a, 0.62), b2 = lerp3(b, a, 0.3)
+      T([b2[0], b2[1] + 0.03, b2[2]], [a2[0], a2[1] + 0.03, a2[2]], [0, 0.07, f.nose + 0.1], shade(accent, 0.24))
+      // where a wing was opened and pressed flat again there is a line, and the trailing edge is turned up a little
+      const back = (t) => lerp3(root, tip, t), up = (p, dz, dy) => [p[0], p[1] + dy, p[2] + dz]
+      T(lerp3(root, tip, 0.52), lerp3(root, tip, 0.535), up(lerp3(N, root, 0.24), 0, 0.02), shade(body, -0.2), { plain: true })
+      { const p = back(0.16), q = back(0.5), P = [p, q, up(q, 0.2, 0.09), up(p, 0.2, 0.09)], R = s > 0 ? P : [P[1], P[0], P[3], P[2]]; g.quad(R[1], R[0], R[3], R[2], shade(accent, 0.1)); g.quad(...R, shade(accent, -0.12)) }
       // a pencil-thin crease line where the wing turns
       T([s * (f.root + 0.05), 0.062, f.tail - 0.02], [s * (f.root + 0.13), 0.072, f.tail - 0.02], [0, 0.03, f.nose * 0.5], shade(body, -0.32), { plain: true })
       // pinched body
@@ -87,3 +94,5 @@ export const scrapModel = () => cut((g) => { g.tri([-0.3, -0.2, 0], [0.3, -0.25,
 export const dartModel = () => cut((g) => { both(g, [0.18, 0, 0.7], [-0.18, 0, 0.7], [0, 0, -0.9], 0x3a4c74, { glow: 0.3 }) })
 export const ringModel = (c) => cut((g) => { const N = 28; for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832, P = (t, r, z) => [Math.cos(t) * r, Math.sin(t) * r, z], col = i % 2 ? c : 0xfffaf0; g.quad(P(a, 1, 0.05), P(a, 1.14, 0.05), P(b, 1.14, 0.05), P(b, 1, 0.05), col, { plain: true, glow: 0.4 }); g.quad(P(b, 1, -0.05), P(b, 1.14, -0.05), P(a, 1.14, -0.05), P(a, 1, -0.05), col, { plain: true, glow: 0.4 }) } })
 export const gustModel = () => cut((g) => both(g, [-1.6, 0.05, 0], [-1.6, -0.05, 0], [2.4, 0, 0], 0xffffff, { plain: true, glow: 0.6 }))
+/** One bead of the dotted line a launch will follow. */
+export const dotModel = () => cut((g) => { const P = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, -1, 0]].map((p) => p.map((v) => v * 0.2)); for (const [a, b, c] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) g.tri(P[a], P[b], P[c], 0xffffff, { plain: true, glow: 0.7 }) })

@@ -4,6 +4,9 @@
  * placed by the chunk that wants it.
  */
 import { Geo, PAT, blob, mixHex, shade } from './geo.js'
+import { fanTree, layerTree, starPine } from './greens.js'
+
+export { house } from './houses.js'
 
 const pick = (r, list) => list[Math.floor(r() * list.length)]
 const lerp = (a, b, t) => a + (b - a) * t
@@ -64,14 +67,7 @@ export class Cut {
 
 /* ---------- growing things ---------- */
 export function roundTree(k, x, y, z, s, a = 0x7f9b5e, b = 0xa6bb72) {
-  k.at(x, y, z, k.r() * 6, s, () => {
-    const g = k.g
-    g.drum(0, 0, 0, 0.28, 0.2, 2.2, 5, 0x8a6248, { lid: false })
-    g.drum(0, 1.5, 0, 1.2, 1.75, 0.9, 8, shade(a, -0.12), { lid: false, floor: true, sway: 0.1, swayTop: 0.2, ao: 0.6 })
-    g.drum(0, 2.4, 0, 1.75, 1.5, 1.0, 8, a, { lid: false, sway: 0.2, swayTop: 0.32 })
-    g.drum(0, 3.4, 0, 1.5, 0.5, 0.95, 8, b, { sway: 0.32, swayTop: 0.42, spin: 0.3 })
-  })
-  k.post(x, y, z, 1.25 * s, 4 * s, 'leaf')
+  k.at(x, y, z, k.r() * 6, s, () => (k.r() < 0.5 ? fanTree(k, a, b) : layerTree(k, a, b)))
 }
 export function cypress(k, x, y, z, s, a = 0x4f7560) {
   k.at(x, y, z, k.r() * 6, s, () => {
@@ -81,18 +77,7 @@ export function cypress(k, x, y, z, s, a = 0x4f7560) {
   })
   k.post(x, y, z, 0.75 * s, 7 * s, 'leaf')
 }
-export function pine(k, x, y, z, s, a = 0x2f6470, snow = 0xeaf6fb) {
-  k.at(x, y, z, k.r() * 6, s, () => {
-    const g = k.g
-    g.drum(0, 0, 0, 0.3, 0.25, 1.3, 5, 0x6b4f49, { lid: false })
-    for (let i = 0; i < 4; i++) {
-      const r = 2.3 - i * 0.48, h = 1.1 + i * 1.45
-      g.drum(0, h, 0, r, 0, 2.5, 7, i % 2 ? shade(a, 0.08) : a, { floor: true, spin: i * 0.4, sway: i * 0.06, swayTop: 0.1 + i * 0.09, ao: 0.65 })
-      if (snow) g.drum(0, h + 1.2, 0, r * 0.54, 0, 1.36, 7, snow, { spin: i * 0.4, sway: 0.05 + i * 0.07, swayTop: 0.1 + i * 0.09, ao: 0.95 })
-    }
-  })
-  k.post(x, y, z, 1.35 * s, 7.4 * s, 'leaf')
-}
+export const pine = (k, x, y, z, s, a, snow) => k.at(x, y, z, k.r() * 6, s, () => starPine(k, a, snow))
 export function bush(k, x, y, z, s, a = 0x8aa565) {
   k.g.at(x, y, z, k.r() * 6, s, (g) => { g.drum(0, 0, 0, 1, 1.1, 0.5, 7, shade(a, -0.1), { lid: false }); g.drum(0, 0.5, 0, 1.1, 0.4, 0.6, 7, a) })
 }
@@ -107,7 +92,7 @@ export function stack(k, x, y, z, rx, rz, levels, h, colors, o = {}) {
     if (i) { px += (k.r() - 0.5) * rx * 0.08; pz += (k.r() - 0.5) * rz * 0.08 }
     const ring = pts.map(([a, b]) => { const j = 1 + (k.r() - 0.5) * 0.08; return [px + a * rx * sh * j, pz + b * rz * sh * j] })
     const c = colors[Math.min(colors.length - 1, Math.floor((i / Math.max(1, levels - 1)) * (colors.length - 0.01)))]
-    k.g.at(x, y + i * h, z, 0, 1, (g) => g.slab(ring, 0, h, i === levels - 1 ? (o.cap ?? shade(c, 0.12)) : shade(c, 0.08), shade(c, -0.08), { pat: o.topPat ?? 0, ao: 0.6 }))
+    k.g.at(x, y + i * h, z, 0, 1, (g) => g.slab(ring, 0, h, i === levels - 1 ? (o.cap ?? shade(c, 0.12)) : shade(c, 0.08), shade(c, -0.08), { pat: o.topPat ?? 0, ao: 0.6, sidePat: PAT.card }))
     if (o.solid !== false && (i % 2 === 0 || h > 1.6)) k.post(x + px, y + i * h, z + pz, rx * sh * 0.95, h * (h > 1.6 ? 1 : 2), 'rock', rz * sh * 0.95)
   }
   return { x: x + px, z: z + pz, y: y + levels * h, rx: rx * (1 - Math.pow((levels - 1) / levels, 1.15) * 0.8), rz: rz * 0.3 }
@@ -129,24 +114,6 @@ export function cloud(k, x, y, z, s, a = 0xffffff, b = 0xe9ddd6) {
 }
 
 /* ---------- Paper City ---------- */
-const WALLS = [0xf4e4c8, 0xf0d2ae, 0xe9b998, 0xf7ecd8, 0xdfc7a6, 0xe8a98c, 0xd9d2bf, 0xf2c9a0]
-const ROOFS = [0xc75f3c, 0xb94f35, 0xd67a4a, 0xa84a3a, 0xcf6a43]
-export function house(k, o = {}) {
-  const r = k.r, g = k.g
-  const w = o.w ?? lerp(4.6, 7, r()), d = o.d ?? lerp(4.6, 7, r()), h = o.h ?? lerp(4.5, 9, r())
-  const wall = o.wall ?? pick(r, WALLS), roof = o.roof ?? pick(r, ROOFS), rh = lerp(1.7, 2.6, r())
-  g.seed = (r() * 255) | 0
-  g.box(0, 0, 0, w, h, d, wall, { pat: PAT.windows, side: shade(wall, -0.06), lid: false })
-  g.box(0, 0, 0, w + 0.24, 0.7, d + 0.24, shade(wall, -0.25), { top: shade(wall, -0.1) })
-  const turn = r() < 0.5
-  g.gable(0, h, 0, turn ? d : w, rh, turn ? w : d, roof, { turn, end: wall, over: 0.45 })
-  g.box((r() - 0.5) * w * 0.5, h + rh * 0.35, (r() - 0.5) * d * 0.4, 0.7, 1.7, 0.7, shade(wall, -0.18), { top: 0x6d4b41 })
-  if (r() < 0.55) { // awning
-    const c = pick(r, [0xd9694a, 0x4e8294, 0xe2b04f, 0x7c9a62])
-    for (let i = 0; i < 4; i++) { const u = -w * 0.38 + i * w * 0.19; g.quad([u, 2.1, d / 2 + 1.3], [u + w * 0.19, 2.1, d / 2 + 1.3], [u + w * 0.19, 2.8, d / 2], [u, 2.8, d / 2], i % 2 ? 0xfaf0dd : c, { plain: true }) }
-  }
-  k.solid(0, 0, 0, w, h + rh * 0.55, d, 'house')
-}
 export function belltower(k, h = 24) {
   const g = k.g, c = 0xf3dfbe
   g.box(0, 0, 0, 5.4, 1, 5.4, shade(c, -0.2))
@@ -208,11 +175,6 @@ export function bunting(k, x0, y0, z0, x1, y1, z1, n = 12, sag = 2.2) {
     p = q
   }
 }
-export function rowboat(k, c = 0x9c5a40) {
-  const g = k.g, P = [[-0.9, 1.8], [0.9, 1.8], [1, -0.6], [0, -2.6], [-1, -0.6]].reverse()
-  g.slab(P, 0, 0.75, shade(c, -0.35), c, {}); g.box(0, 0.6, 0.4, 1.7, 0.18, 0.4, 0xe9cfa5)
-}
-
 /* ---------- Cloud Harbor ---------- */
 export function lighthouse(k, h = 26) {
   const g = k.g
@@ -233,7 +195,7 @@ export function seaArch(k, o = {}) {
     const z0 = -6 + (i * 12) / L, d = 12 / L - 0.15, mid = 1 - Math.abs(i - 2) / 2, cc = shade(c, [-0.02, 0.06, -0.06, 0.04, 0.14][i])
     const out = (j) => { const t = j / N, a = t * Math.PI, sq = Math.pow(Math.abs(Math.cos(a)), 0.55) * Math.sign(Math.cos(a)), hh = h - 3 + mid * 3 + bumps[(j + i * 3) % (N + 1)] * 2.4; return [-sq * (w / 2 + mid * 1.4 + bumps[(j * 2 + i) % (N + 1)] * 1.2) * (j === 0 || j === N ? 1.08 : 1), j === 0 || j === N ? -1 : -1 + Math.pow(Math.sin(a), 0.5) * (hh + 1)] }
     for (let j = 0; j < N; j++) {
-      const p = hole(j / N, i === 4 ? 0.8 : i * 0.12), q = hole((j + 1) / N, i === 4 ? 0.8 : i * 0.12), a = out(j), b = out(j + 1), f = z0 + d, e = { plain: true, pat: o.pat }
+      const p = hole(j / N, i === 4 ? 0.8 : i * 0.12), q = hole((j + 1) / N, i === 4 ? 0.8 : i * 0.12), a = out(j), b = out(j + 1), f = z0 + d, e = { plain: true, pat: o.pat ?? PAT.strata }
       g.quad([...p, f], [...q, f], [...b, f], [...a, f], cc, e); g.quad([...q, z0], [...p, z0], [...a, z0], [...b, z0], shade(cc, -0.1), e)
       g.quad([...q, f], [...p, f], [...p, z0], [...q, z0], shade(cc, -0.3), { strip: true })
       g.quad([...a, f], [...b, f], [...b, z0], [...a, z0], j > 3 && j < N - 4 && o.green !== false ? (o.leaf ?? 0x8fb573) : shade(cc, 0.1), { strip: true })
@@ -281,13 +243,6 @@ export function pier(k, len = 26) {
   for (let i = 0; i < len / 6; i++) for (const x of [-2.3, 2.3]) g.drum(x, -1, -i * 6, 0.28, 0.28, 3.4, 6, 0x7b5340)
   k.solid(0, 0, -len / 2, 5, 1.7, len)
 }
-export function sailboatT(k, c = 0xf8f0df, h = 0x3f7f98) {
-  const g = k.g
-  rowboat(k, h); g.drum(0, 0.6, 0, 0.1, 0.07, 6.4, 5, 0x7b5340)
-  g.tri([0.12, 1.3, -0.1], [0.12, 1.3, 2.8], [0.12, 6.8, 0], c, { sway: 0.03 }); g.tri([0.12, 1.3, 2.8], [0.12, 1.3, -0.1], [0.12, 6.8, 0], c)
-  g.tri([-0.1, 1.2, -2.3], [-0.1, 1.2, -0.3], [-0.1, 5.6, -0.2], 0xe58a5a); g.tri([-0.1, 1.2, -0.3], [-0.1, 1.2, -2.3], [-0.1, 5.6, -0.2], 0xe58a5a)
-}
-
 /* ---------- Storm Scrapyard ---------- */
 const SCRAP = [0xa2688f, 0xd98a6c, 0x5f86b0, 0xe0b566, 0xb8536a, 0x4f7f8c, 0x7b62a8]
 export function ream(k, h = 14) {
@@ -419,6 +374,13 @@ export function moonGate(k, R = 9.5, c = 0xd8cdea, name = 'moon gate') {
     g.quad([...ia, d + 0.35], [...ra, d + 0.35], [...rb, d + 0.35], [...ib, d + 0.35], 0xf0b45c, { plain: true, glow: 0.5 })
     g.quad([...ia, -d], [...ia, d + 0.35], [...ib, d + 0.35], [...ib, -d], shade(c, -0.35), { plain: true })
   }
+  // timber frame, a stone foot and a latticed window either side
+  for (const s of [1, -1]) {
+    const z = s * (d + 0.12), dark = 0x5a4b80
+    g.box(0, 0, z, W * 2 + 0.3, 1.5, 0.5, 0x7d739f, { pat: PAT.brick, top: 0xa79cc4 }); g.box(0, H - 1.5, z, W * 2 + 0.3, 0.8, 0.4, dark, { floor: true })
+    for (const x of [-W + 0.4, -R - 3.6, R + 3.6, W - 0.4]) g.box(x, 1.5, z, 0.75, H - 3, 0.36, dark)
+    for (const q of [-1, 1]) { const x = q * (R + (W - R + 3.2) / 2), y = cy - 2.6; g.box(x, y, z, 5, 5.2, 0.3, dark, { floor: true }); g.box(x, y + 0.4, z, 4.2, 4.4, 0.42, 0xffd08a, { glow: 0.6 }); for (let i = 0; i < 4; i++) { g.box(x - 1.5 + i, y + 0.4, z, 0.16, 4.4, 0.56, dark); g.box(x, y + 0.9 + i * 1.1, z, 4.2, 0.16, 0.56, dark) } }
+  }
   g.at(0, H, 0, 0, 1, () => { for (const s of [1, -1]) g.quad([-W - 1, -0.4, s * 2.6], [W + 1, -0.4, s * 2.6], [W + 1, 1.7, 0], [-W - 1, 1.7, 0], 0x3b3372, { pat: PAT.tiles }); g.quad([W + 1, -0.4, -2.6], [-W - 1, -0.4, -2.6], [-W - 1, 1.7, 0], [W + 1, 1.7, 0], 0x3b3372, { pat: PAT.tiles }) })
   g.quad([W, 0, d], [W, 0, -d], [W, H, -d], [W, H, d], c); g.quad([-W, 0, -d], [-W, 0, d], [-W, H, d], [-W, H, -d], c)
   const sidew = W - R
@@ -456,7 +418,7 @@ export function floatIsland(k, x, y, z, s, o = {}) {
   k.at(x, y, z, k.r() * 6, s, () => {
     const under = [0xd9a9b4, 0xc592ac, 0xa97fa6, 0x8c70a0]
     const pts = blob(k.r, 1, 1, 10, 0.2)
-    for (let i = 0; i < 4; i++) { const r = 7 * (1 - i * 0.22), h = 1.5; k.g.at(0, -(i + 1) * h, 0, 0, 1, (g) => g.slab(pts.map(([a, b]) => [a * r, b * r]), 0, h, under[i], under[i], { ao: 0.8 })); k.g.at(0, -(i + 1) * h, 0, 0, 1, (g) => { const q = pts.map(([a, b]) => [a * r, b * r]); for (let j = 1; j < q.length - 1; j++) g.tri([q[0][0], 0, q[0][1]], [q[j + 1][0], 0, q[j + 1][1]], [q[j][0], 0, q[j][1]], shade(under[i], -0.12), { plain: true }) }) }
+    for (let i = 0; i < 4; i++) { const r = 7 * (1 - i * 0.22), h = 1.5; k.g.at(0, -(i + 1) * h, 0, 0, 1, (g) => g.slab(pts.map(([a, b]) => [a * r, b * r]), 0, h, under[i], under[i], { ao: 0.8, sidePat: PAT.card })); k.g.at(0, -(i + 1) * h, 0, 0, 1, (g) => { const q = pts.map(([a, b]) => [a * r, b * r]); for (let j = 1; j < q.length - 1; j++) g.tri([q[0][0], 0, q[0][1]], [q[j + 1][0], 0, q[j + 1][1]], [q[j][0], 0, q[j][1]], shade(under[i], -0.12), { plain: true }) }) }
     k.g.slab(pts.map(([a, b]) => [a * 7.3, b * 7.3]), 0, 0.6, 0xb8d6a0, 0x9cc08c, { pat: 0 })
     k.post(0, -5, 0, 6, 5.6, 'rock')
     if (o.top) o.top(k)

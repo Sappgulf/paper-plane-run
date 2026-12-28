@@ -2,6 +2,7 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import { PLACE_NAMES } from './course.js'
 import { SIGN, lin } from './stage.js'
+import { REST, TIP } from './launchpad.js'
 
 const ease = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt))
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -84,14 +85,16 @@ export function createShow(stage) {
   show.punch = (k) => { cam.punch = Math.max(cam.punch ?? 0, stage.reduced ? 0 : k) }
   show.splash = (x, y, z, k = 1) => { show.burst(x, y, z, Math.round(26 * k), { up: 9 * k, speed: 7 * k, life: 1.1, colors: WET }); show.ripple(x, y + 0.08, z, 5 * k, 1.1); show.ripple(x, y + 0.1, z, 9 * k, 1.5) }
 
-  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; stage.plane.visible = true }
+  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.vyWas = undefined; stage.plane.visible = true }
 
   show.camera = (s, dt, mode, aspect) => {
     const portrait = aspect < 0.8, back = portrait ? 12.5 : 9.6, high = portrait ? 4.4 : 3.1
     const fast = Math.max(0, Math.min(1, (s.v - 26) / 34))
     if (mode === 'ready') {
-      const p = show.pull ?? 0
-      cam.x = ease(cam.x, s.x + 0.0, 6, dt); cam.y = ease(cam.y, s.y + 2.5 + p * 0.5, 6, dt); cam.z = ease(cam.z, s.z + back + 1.2 + p * 2.2, 6, dt); cam.lx = ease(cam.lx, s.x, 6, dt); cam.ly = ease(cam.ly, s.y + (portrait ? 1.2 : 1.6), 6, dt); cam.fov = ease(cam.fov, (portrait ? 74 : 62) - p * 6, 5, dt); cam.roll = 0
+      // behind the band, drawn back with it, leaning toward wherever it is aimed
+      const p = show.pull ?? 0, a = show.aim ?? 0
+      cam.x = ease(cam.x, a * p * 1.5, 7, dt); cam.y = ease(cam.y, REST.y + (portrait ? 4 : 3.1) + p * 0.7, 7, dt); cam.z = ease(cam.z, back + 2.6 + p * 6.4, 7, dt); cam.lx = ease(cam.lx, -a * p * 5, 7, dt); cam.ly = ease(cam.ly, REST.y + (portrait ? 1.4 : 1.9) - p * 2.1, 7, dt); cam.fov = ease(cam.fov, (portrait ? 76 : 63) - p * 7, 6, dt); cam.roll = ease(cam.roll, a * p * 0.05, 6, dt)
+      if (show.strain > 0) cam.shake = Math.max(cam.shake, 0.16 + show.strain * 0.2)
     } else if (mode === 'fall') {
       cam.x = ease(cam.x, s.x + 3, 1.8, dt); let up = 4.2; while (up < 26 && show.solid?.(cam.x, s.y + up, s.z + 9.5)) up += 1.5; cam.y = ease(cam.y, s.y + up, up > 4.2 ? 5 : 2.2, dt); cam.z = ease(cam.z, s.z + 9.5, 3.4, dt); cam.fov = ease(cam.fov, portrait ? 66 : 54, 1.6, dt); cam.roll = ease(cam.roll, 0, 4, dt); cam.lx = ease(cam.lx, s.x, 5, dt); cam.ly = ease(cam.ly, s.y, 5, dt)
     } else if (mode === 'home' && show.home > 0.6) {
@@ -101,7 +104,10 @@ export function createShow(stage) {
       const follow = portrait ? 0.96 : 0.88
       cam.x = ease(cam.x, s.x * follow - s.vx * 0.02, 9, dt)
       cam.y = ease(cam.y, mode === 'home' ? Math.min(18, s.y + high) : s.y + high - s.vy * 0.045, 7, dt)
-      cam.z = s.z + back + fast * 2.2 + (s.boost > 0 ? 1.4 : 0)
+      // straight after a launch the plane leaps away and the camera has to catch it
+      let whip = 0; if (show.shot !== undefined && show.shot < 2.2) { const q = show.shot; whip = (q < 0.2 ? q / 0.2 : Math.exp(-(q - 0.2) * 2.9)) * (stage.reduced ? 2 : 9) * (0.4 + 0.6 * show.shotPower) }
+      const want = s.z + back + fast * 2.2 + (s.boost > 0 ? 1.4 : 0) + whip
+      cam.z = show.shot < 0.5 ? Math.min(cam.z, ease(cam.z, want, 26, dt)) : want
       cam.lx = ease(cam.lx, s.x * 0.96 + s.vx * 0.13, 8, dt); cam.ly = ease(cam.ly, s.y + 1.1 + s.vy * 0.12, 8, dt)
       cam.punch = Math.max(0, (cam.punch ?? 0) - dt * 2.6)
       cam.fov = ease(cam.fov, (portrait ? 78 : 64) + fast * 15 + (s.boost > 0 ? 7 : 0) + cam.punch * 9 - s.tuck * 3, 5, dt)
@@ -123,9 +129,10 @@ export function createShow(stage) {
     let rx = s.pitch * 0.85, ry = -s.vx * 0.012, rz = -s.bank - s.roll
     if (s.loopT > 0) rx += (1 - s.loopT / 1.25) * Math.PI * 2
     if (s.wobble > 0) { rz += Math.sin(t * 34) * s.wobble * 0.5; rx += Math.sin(t * 27) * s.wobble * 0.25 }
-    if (mode === 'ready') { rx = 0.08 + Math.sin(t * 1.4) * 0.03 + (show.pull ?? 0) * 0.2; rz = Math.sin(t * 0.9) * 0.05 }
+    const p0 = show.pull ?? 0, a0 = show.aim ?? 0, tense = clamp((p0 - 0.8) / 0.2, 0, 1) * (stage.reduced ? 0 : 1)
+    if (mode === 'ready') { rx = 0.06 + Math.sin(t * 1.4) * 0.02 * (1 - p0) + p0 * 0.24; ry = a0 * p0 * 0.5; rz = Math.sin(t * 0.9) * 0.04 * (1 - p0) - a0 * p0 * 0.22 + Math.sin(t * 71) * tense * 0.03 }
     if (mode === 'home') { rz = Math.sin(Math.min(1, show.home * 1.1) * Math.PI) * -0.3 + (show.home > 0.6 ? Math.min(1, (show.home - 0.6) / 0.75) * Math.PI * 2 : 0) }
-    p.position.set(s.x, s.y + (mode === 'ready' ? Math.sin(t * 1.4) * 0.14 : 0), s.z + (mode === 'ready' ? (show.pull ?? 0) * 1.6 : 0))
+    p.position.set(s.x + (mode === 'ready' ? Math.sin(t * 83) * tense * 0.045 : 0), s.y + (mode === 'ready' ? Math.sin(t * 1.4) * 0.06 * (1 - p0) + Math.sin(t * 77) * tense * 0.04 : 0), s.z)
     p.rotation.set(rx, ry, rz, 'YXZ')
     // the wings take the load: they lift in a climb or a flare, flatten in a dive, and shiver with speed
     const load = clamp((s.vy - (show.vyWas ?? s.vy)) / Math.max(dt, 0.004) / 60, -1, 1); show.vyWas = s.vy
@@ -207,6 +214,26 @@ export function createShow(stage) {
     }
   }
 
+  /** The band: held, let go, and left ringing. */
+  show.release = (power, sweet) => { show.shot = 0; show.shotPower = power; show.from = show.held ? [...show.held] : null; show.punch(1 + power * 0.6); cam.shake = Math.max(cam.shake, 0.55 + power * 0.35); show.sweet = sweet }
+  const rest = [0, TIP.y - 1.5, TIP.z + 0.35]
+  const sling = (run, dt, t) => {
+    const s = run.s, B = stage.sling
+    if (!B.pad) return
+    if (show.shot === undefined) {
+      const c = show.pull ?? 0
+      show.held = [s.x, s.y - 0.42, s.z + 1.05]
+      B.lay(show.held, c, clamp((c - 0.62) / 0.38, 0, 1) ** 2, (1 - c) * 0.25, t)
+      if (show.path) show.path.forEach(([x, y, z], i) => stage.dots.add(x, y, z, t * 2, i + t * 2, 0, (0.8 + i * 0.11) * (0.85 + 0.15 * Math.sin(t * 9 - i)), show.good ? GOLD[0] : null))
+      return
+    }
+    show.shot += dt
+    if (s.z < -70) { B.drop(); return }
+    const q = show.shot, f = show.from ?? rest, snap = Math.min(1, q / 0.07), ring = Math.exp(-q * 3.4)
+    const z = f[2] + (rest[2] - f[2]) * snap - (snap >= 1 ? Math.sin((q - 0.07) * 34) * 3.1 * ring : 0)
+    B.lay([f[0] + (rest[0] - f[0]) * snap, f[1] + (rest[1] - f[1]) * snap + (snap >= 1 ? Math.sin((q - 0.07) * 23) * 0.7 * ring : 0), z], 0.25, ring * 2.4, 0.3 * (1 - ring), t)
+  }
+
   show.world = (run, dt, t) => {
     const s = run.s
     stage.drawMovers(t)
@@ -222,9 +249,10 @@ export function createShow(stage) {
     }
     for (const w of run.gusts) if (seen(w.z, 200, 60)) for (let i = 0; i < 26; i++) { const u = ((i * 0.381 + t * 0.9) % 1), x = w.dir * (u * 96 - 48); stage.streaks.add(x, 5 + ((i * 7.3) % 34), w.z - ((i * 13.7) % w.len), 0, w.dir > 0 ? 0 : Math.PI, 0, [2.4, 2.6, 1]) }
     // speed you can see: strips of air, more of them the faster you go
-    const rush = stage.reduced ? 0 : Math.round(clamp((s.v - 31) / 20, 0, 1) * 13) + (s.boost > 0 ? 5 : 0)
+    const rush = stage.reduced ? 0 : (show.shot < 1.1 ? Math.round((1.1 - show.shot) * 14 * show.shotPower) : 0) + Math.round(clamp((s.v - 31) / 20, 0, 1) * 13) + (s.boost > 0 ? 5 : 0)
     for (let i = 0; i < rush; i++) { const u = (i * 0.618 + t * 2.4) % 1, a = i * 2.4; stage.streaks.add(s.x + Math.cos(a) * (7 + (i % 5) * 2), s.y + Math.sin(a) * (5 + (i % 4) * 2), s.z - 46 + u * 60, 0, Math.PI / 2, 0, [2.2, 1, 1]) }
 
+    sling(run, dt, t)
     chase(run, t)
     skim(run, dt)
     for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; if (r.t > r.life) { ripples.splice(i, 1); continue } const k = r.t / r.life; stage.ripples.add(r.x, r.y, r.z, 0, r.x, 0, [r.size * (0.2 + k * 0.8), 1, r.size * (0.2 + k * 0.8)]) }

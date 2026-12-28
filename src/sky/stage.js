@@ -8,6 +8,7 @@ import { OWN_TIME, paint } from './weather.js'
 import * as M from './models.js'
 import * as B from './beasts.js'
 import { createDownpour } from './downpour.js'
+import { createBand3 } from './launchpad.js'
 import { SIGN } from './places.js'
 
 const V = (x, y, z) => new Vector3(x, y, z)
@@ -90,6 +91,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   const GIRTH = [[0.7, 0.6], [2, 1.8], [2.8, 2.5], [3.05, 2.7], [2.85, 2.5], [2.3, 2], [1.6, 1.45], [0.95, 0.9], [0.45, 0.4]]
   stage.whale = B.createWorm(stage, { rings: 9, sides: 12, ring: (i) => GIRTH[i], paint: (i, j) => { const low = j <= 2 || j >= 9 ? (j === 0 || j === 11 || j === 1 || j === 10 ? 1 : 0.5) : 0; return low === 1 ? (i % 2 ? 0xf7efdc : 0xe6dcc6) : low ? 0x9dbfd0 : i % 2 ? 0x34668d : 0x3f759c } })
   stage.downpour = createDownpour(stage)
+  stage.sling = createBand3(stage); P('dots', M.dotModel(), 20, { cast: false })
 
   // the plane
   stage.plane = new Group()

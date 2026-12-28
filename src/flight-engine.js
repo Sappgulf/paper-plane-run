@@ -25,7 +25,7 @@ import { copyNative, setScreenAwake, sharePhotoNative, shareNative } from './nat
 import { shareBaseUrl } from './share-url.js'
 import { createNotificationQueue } from './game/notification-queue.js'
 import { safeGetItem, safeSetItem, safeStorage } from './game/safe-storage.js'
-import { createSlingshot } from './game/slingshot.js'
+import { SWEET, createSlingshot, isSweet } from './game/slingshot.js'
 import { pollFirstActiveGamepad } from './game/gamepad.js'
 import { isGameShortcut, isUiKeyboardTarget } from './game/input-boundary.js'
 import { buildRunSummary } from './game/run-summary.js'
@@ -50,6 +50,7 @@ import { createRun, LAYOUT_SCALE } from './sky/run.js'
 import { trimSpeed } from './sky/flight.js'
 import { createStage } from './sky/stage.js'
 import { createShow } from './sky/show.js'
+import { pulledTo } from './sky/launchpad.js'
 import { createHud } from './sky/hud.js'
 import { createPlanePreview } from './sky/preview.js'
 
@@ -156,6 +157,8 @@ function boot() {
   addEventListener('keydown', (e) => {
     if (!isGameShortcut(e)) return
     if (e.code === 'Escape') { if (['ready', 'flying'].includes(state) && !e.repeat) { e.preventDefault(); setPaused(!paused) } return }
+    // Fly Again answers the press, not the release, so a held Space runs straight on into the next pull
+    if (state === 'over' && e.code === 'Space' && !e.repeat && e.target?.id === 'retry-btn') { e.preventDefault(); retry(); return }
     if (isUiKeyboardTarget(e.target)) return
     if (e.code === 'KeyM' && !e.repeat) { toggleMute(); return }
     if (paused) return
@@ -192,16 +195,25 @@ function boot() {
   /* ---------------- launch ---------------- */
   const launcher = createSlingshot({
     reducedMotion: () => settings.reducedMotion,
-    onCharge: (v) => { show.pull = v },
-    onRelease: (power) => {
+    onStretch: (charge, out, good) => { audio.stretch?.(charge, out, good); if (settings.haptics && out) (good ? Haptic.collect : Haptic.tap)() },
+    onRelease: ({ power, aim: way, sweet }) => {
       if (state !== 'ready') return
-      state = 'flying'; run.launch(power); show.pull = 0
-      audio.startFlight?.(); audio.boostRoar?.(); if (settings.haptics) Haptic.power()
-      show.burst(run.s.x, run.s.y, run.s.z + 1, 14, { vz: 6 })
+      // from the hand straight into the air: the same frame that lets go is already flying
+      state = 'flying'; show.release(power, sweet); run.launch(power, way, sweet); show.pull = show.strain = 0; show.path = null
+      audio.snap?.(power, sweet); audio.startFlight?.(); if (settings.haptics) Haptic.power()
+      show.burst(run.s.x, run.s.y, run.s.z, 10 + Math.round(power * 16), { vz: -26, speed: 7, gold: sweet })
       syncChrome(); canvas.focus({ preventScroll: true })
-      if (kind !== 'tutorial') hud.card(kind === 'journey' ? route.label ?? 'Journey' : kind === 'daily' ? "Today's route" : kind === 'weekly' ? fold?.name ?? 'Weekly Fold' : 'Now flying over', PLACE_NAMES[place], cardLine())
+      if (sweet) hud.call('Perfect snap!', { rank: 4, tone: 'gold', time: 1.3 })
     },
   })
+  /** The plane sits in the band wherever the pull has put it. */
+  function hang(dt) {
+    launcher.tick(dt)
+    const c = launcher.charge, x = launcher.x, s = run.s
+    ;[s.x, s.y, s.z] = pulledTo(c, x)
+    show.pull = c; show.aim = x; show.strain = launcher.over > 0 || (launcher.pulling && c > SWEET[1]) ? 1 : 0; show.good = launcher.pulling && isSweet(c)
+    show.path = launcher.pulling && c > 0.16 ? run.foresee(c, -x, show.good) : null
+  }
   const cardLine = () => (kind === 'journey' ? route.objective?.label ?? '' : friend ? `${challenge.name} flew ${challenge.distance}m. Your turn!` : twist?.desc || `${skyWords(run.legs[0].sky)} · ${bestAtStart ? `best so far ${bestAtStart}m` : 'fly through the arches for stars'}`)
 
   function hidePanels() { for (const id of ['race-invite', 'menu', 'journey-panel', 'hangar-panel', 'gameover']) $(id)?.classList.add('hidden') }
@@ -256,7 +268,7 @@ function boot() {
     prepare(opts)
     state = 'ready'; paused = false
     $('pause-overlay')?.classList.add('hidden')
-    syncChrome(); launcher.prepare()
+    syncChrome(); launcher.prepare({ title: kind === 'journey' ? route.label ?? PLACE_NAMES[place] : PLACE_NAMES[place], text: cardLine(), touch: usesStick() })
     audio.setPaused?.(false)
     if (settings.haptics) Haptic.tap()
     track('game_start', { kind, mode: diff.id, season: season().id, routeId: route?.routeId })
@@ -286,7 +298,7 @@ function boot() {
     show.setTrail(fx.trailLevel ?? 0, fx.synergyGold, skin.accent)
     stage.fogMul = 1 / Math.max(0.45, (twist?.fogMul ?? 1) * (fx.fogDistanceMul ?? 1))
     if (run.legs[0].sky.weather === 'mist') stage.fogMul = Math.min(1.15, stage.fogMul)
-    paintSky(); feedStage(); show.reset(run.s); show.floor = run.world.ground; show.solid = (x, y, z) => !clearAt(run.hits, x, y, z, 1.6)
+    paintSky(); feedStage(); stage.sling.build(zone, run.world.ground(0, 0)); show.reset(run.s); show.floor = run.world.ground; show.solid = (x, y, z) => !clearAt(run.hits, x, y, z, 1.6)
     audio.setMusicZone?.(zone); audio.setIntensity?.(0)
     bestAtStart = readBest(diff.id); bestCalled = false; lesson = -1; lessonAt = 0; veilT = 0; fallT = 0; endReason = ''; sceneSeen = 0; journeyResult = null
     hud.reset({ best: ['classic', 'daily', 'weekly'].includes(kind) ? bestAtStart : 0 })
@@ -422,7 +434,7 @@ function boot() {
     } else if (state === 'arriving') {
       fallT += dt; show.home = fallT; s.pitch = 0.16; s.bank *= 0.96; s.vx *= 0.96; s.z -= s.v * dt; s.x += s.vx * dt; s.y += (fallT < 0.6 ? 1 : 7) * dt; s.y = Math.max(s.y, run.world.ground(s.x, s.z) + 5)
       if (fallT > 2.1) { finish(); return }
-    } else if (state === 'ready') { const g = navigator.getGamepads ? pollFirstActiveGamepad(navigator.getGamepads()) : null; launcher.gamepad(g ? !!g.tuck : null); anchor() }
+    } else if (state === 'ready') { const g = navigator.getGamepads ? pollFirstActiveGamepad(navigator.getGamepads()) : null; launcher.gamepad(g ? !!g.tuck : null, g?.x ?? 0); if (state === 'ready') hang(dt) }
     draw(dt)
   }
 
@@ -486,17 +498,11 @@ function boot() {
     if (friend && state !== 'over') {
       const at = ghostDistanceAtTime(friend.path, state === 'ready' ? 0 : s.time) ?? 0, p = ghostPoseAt(friend.path, at), same = run.legs.every((q, i) => !friend.legs[i] || friend.legs[i] === q.zone)
       const f = stage.friend; f.visible = !p.done && same && at - s.dist > -3.5 && at - s.dist < 240 && Math.hypot(p.x - s.x, p.y - s.y, at - s.dist) > 2.2
-      if (f.visible) { const q = ghostPoseAt(friend.path, at + 6); f.position.set(p.x + (state === 'ready' ? 3.4 : 0), p.y, -at); f.rotation.set(clamp((q.y - p.y) / 6, -0.7, 0.7), clamp((p.x - q.x) / 9, -0.5, 0.5), clamp((p.x - q.x) / 5, -1, 1), 'YXZ'); f.scale.setScalar(1.2 * clamp((at - s.dist + 3.5) / 3, 0.05, 1)) }
+      if (f.visible) { const q = ghostPoseAt(friend.path, at + 6); f.position.set(p.x + (state === 'ready' ? 6.4 : 0), p.y, -at); f.rotation.set(clamp((q.y - p.y) / 6, -0.7, 0.7), clamp((p.x - q.x) / 9, -0.5, 0.5), clamp((p.x - q.x) / 5, -1, 1), 'YXZ'); f.scale.setScalar(1.2 * clamp((at - s.dist + 3.5) / 3, 0.05, 1)) }
       show.tag(f.visible ? f.position : null)
     } else { stage.friend.visible = false; show.tag(null) }
     if (rival && state !== 'ready') { const at = getRivalRaceResult(rival).rivalDistance, p = sampleRivalPosition(rival, at); stage.rival.visible = Math.abs(at - s.dist) < 260; const x = p.x * 2, y = Math.max(run.world.ground(x, -at) + 6, p.y * 1.8 + 3); stage.rival.rotation.set(0, 0, -Math.cos(at * 0.027) * 0.6); stage.rival.position.set(x, y, -at); stage.rival.scale.setScalar(1.5) } else stage.rival.visible = false
     stage.render(dt, s)
-  }
-
-  function anchor() {
-    const v = stage.plane.position.clone().project(stage.camera)
-    const w = resizeW, hh = resizeH, x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * hh, pull = show.pull ?? 0
-    launcher.setAnchor(x, y + pull * 6, x, y - pull * 18, w, hh)
   }
 
   /* ---------------- landing ---------------- */

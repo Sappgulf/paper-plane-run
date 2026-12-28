@@ -9,6 +9,7 @@
 import { PAT, blob, mixHex, shade } from './geo.js'
 import { mulberry32 } from '../rng.js'
 import * as K from './kit.js'
+import * as N from './greens.js'
 
 export const CHUNK = 80
 export const EDGE = 40 // how far sideways the plane may fly
@@ -60,7 +61,7 @@ export const isWater = (zone, x, z) => zone !== 'dawn' && groundAt(zone, x, z) =
 const bankEdge = (zone, s, z) => edgeAt(zone, T[zone][0], s, z)
 
 function terrain(k, zone, z0) {
-  const g = k.g, list = T[zone], N = 16, step = CHUNK / N, OUT = 136
+  const g = k.g, list = T[zone], rows = 16, step = CHUNK / rows, OUT = 136
   const reach = list.length ? list[0].e + list[0].wob + 12 : OUT
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) for (let a = 0; a < reach; a += 34) {
     const x0 = s > 0 ? a : -a - 34, x1 = x0 + 34
@@ -68,8 +69,8 @@ function terrain(k, zone, z0) {
   }
   for (const s of [-1, 1]) list.forEach((t, j) => {
     const h0 = j ? list[j - 1].h : 0, h = t.h, next = list[j + 1]
-    const lip = shade(t.top, 0.32), top = { pat: t.pat, plain: true }, sd = { ao: 0.6, strip: true }
-    for (let i = 0; i < N; i++) {
+    const lip = shade(t.top, 0.32), top = { pat: t.pat, plain: true }, sd = { ao: 0.6, strip: true, pat: PAT.card }
+    for (let i = 0; i < rows; i++) {
       const za = -i * step, zb = za - step, A = z0 + za, B = z0 + zb
       const ea = s * edgeAt(zone, t, s, A), eb = s * edgeAt(zone, t, s, B)
       const oa = next ? s * (edgeAt(zone, next, s, A) + 0.6) : s * OUT, ob = next ? s * (edgeAt(zone, next, s, B) + 0.6) : s * OUT
@@ -111,24 +112,35 @@ class Set {
   }
 }
 
+const tree = (k, i, a, b, far) => { const p = a[i % a.length], q = b[i % b.length]; return far ? N.fanTree(k, p, q, { fins: 5, steps: 3 }) : i % 3 === 2 ? N.poplar(k, p, q) : i % 2 ? N.layerTree(k, p, q) : N.fanTree(k, p, q) }
 let CACHE = null
 /** Cut each repeated piece a few times up front; chunks stamp copies. */
 function stock(rng) {
   if (CACHE) return CACHE
   const t = (n, f) => K.templates(rng, n, f)
   CACHE = {
-    house: t(9, (k) => K.house(k)),
-    tall: t(4, (k) => K.house(k, { h: 11 + k.r() * 6, w: 5.6, d: 5.6 })),
+    house: t(16, (k, i) => K.house(k, { kind: ['ridge', 'front', 'step', 'hip', 'mansard', 'flat', 'wing', 'ridge'][i % 8] })),
+    cottage: t(7, (k, i) => K.house(k, { town: 'harbor', kind: ['front', 'wing', 'step', 'ridge', 'flat', 'front', 'wing'][i] })),
+    farm: t(5, (k, i) => K.house(k, { town: 'farm', kind: ['barn', 'wing', 'ridge', 'barn', 'front'][i] })),
+    villa: t(4, (k, i) => K.house(k, { town: 'dawn', kind: ['front', 'step', 'hip', 'wing'][i] })),
+    tall: t(6, (k, i) => K.house(k, { h: 11 + k.r() * 6, w: 5.8, d: 5.6, kind: ['mansard', 'step', 'flat', 'hip', 'front', 'mansard'][i] })),
     tower: t(2, (k, i) => K.belltower(k, 23 + i * 6)),
     dome: t(1, (k) => K.dome(k)),
-    round: t(3, (k, i) => K.roundTree(k, 0, 0, 0, 1, [0x7f9b5e, 0x8fa659, 0x6f9468][i], [0xa6bb72, 0xc0c477, 0x93b27a][i])),
-    autumn: t(3, (k, i) => K.roundTree(k, 0, 0, 0, 1, [0xd97b3f, 0xc9573c, 0xe0a045][i], [0xeda55b, 0xe0804e, 0xf3c76a][i])),
-    blossom: t(2, (k, i) => K.roundTree(k, 0, 0, 0, 1, [0xf0a7b8, 0xe58fa9][i], [0xfbd0d6, 0xf7b9c8][i])),
-    violet: t(2, (k, i) => K.roundTree(k, 0, 0, 0, 1, [0x6f5a9c, 0x83569a][i], [0x9a78bd, 0xb07ab8][i])),
+    round: t(6, (k, i) => tree(k, i, [0x7f9b5e, 0x8fa659, 0x6f9468], [0xa6bb72, 0xc0c477, 0x93b27a])),
+    autumn: t(6, (k, i) => tree(k, i, [0xd97b3f, 0xc9573c, 0xe0a045], [0xeda55b, 0xe0804e, 0xf3c76a])),
+    blossom: t(4, (k, i) => tree(k, i, [0xf0a7b8, 0xe58fa9], [0xfbd0d6, 0xf7b9c8])),
+    violet: t(4, (k, i) => tree(k, i, [0x6f5a9c, 0x83569a], [0x9a78bd, 0xb07ab8])),
     cypress: t(2, (k, i) => K.cypress(k, 0, 0, 0, 1, [0x4f7560, 0x5e8263][i])),
-    pine: t(3, (k, i) => K.pine(k, 0, 0, 0, 1, [0x2f6470, 0x3a7480, 0x2a5768][i])),
-    boat: t(2, (k, i) => K.rowboat(k, [0x9c5a40, 0x3f7f98][i])),
-    sail: t(3, (k, i) => K.sailboatT(k, [0xfdf4e3, 0xf6d9a8, 0xf0b9a0][i], [0x3f7f98, 0xb8503a, 0x5c8f6a][i])),
+    pine: t(3, (k, i) => N.starPine(k, [0x2f6470, 0x3a7480, 0x2a5768][i])),
+    houseFar: t(9, (k) => K.house(k, { plain: true })),
+    tallFar: t(3, (k, i) => K.house(k, { plain: true, h: 11 + k.r() * 6, w: 5.8, d: 5.6, kind: ['mansard', 'hip', 'front'][i] })),
+    cottageFar: t(5, (k) => K.house(k, { town: 'harbor', plain: true })),
+    pineFar: t(3, (k, i) => N.starPine(k, [0x2f6470, 0x3a7480, 0x2a5768][i], 0xeaf6fb, 5)),
+    roundFar: t(4, (k, i) => tree(k, i, [0x7f9b5e, 0x8fa659, 0x6f9468], [0xa6bb72, 0xc0c477, 0x93b27a], true)),
+    autumnFar: t(4, (k, i) => tree(k, i, [0xd97b3f, 0xc9573c, 0xe0a045], [0xeda55b, 0xe0804e, 0xf3c76a], true)),
+    palm: t(3, (k, i) => N.palm(k, [0x5f9a5e, 0x74a860, 0x4f8d68][i])),
+    boat: t(3, (k, i) => N.rowboat(k, [0x9c5a40, 0x3f7f98, 0xd2603f][i])),
+    sail: t(6, (k, i) => (i === 5 ? N.trawler(k) : N.sailboat(k, [0xfdf4e3, 0xf6d9a8, 0xfffaf0, 0xf0b9a0, 0xfdf4e3][i], [0x3f7f98, 0xb8503a, 0x3a4c74, 0x5c8f6a, 0x8c4a4a][i], { masts: i === 2 || i === 4 ? 2 : 1, stripe: [0xe58a5a, 0xd9694a, 0x7fb0c4, 0xfaf0dc, 0xe0a840][i] }))),
     light: t(1, (k) => K.lighthouse(k)),
     galleon: t(1, (k) => K.galleon(k)),
     crane: t(1, (k) => K.crane(k)),
@@ -148,14 +160,38 @@ function stock(rng) {
   }
   return CACHE
 }
+/** Stamp a copy. Up the hill, where nobody flies, a plainer cut does. */
 const st = (S, name, x, y, z, ry, s, i) => {
-  const list = CACHE[name], q = list[i ?? Math.floor(S.r() * list.length)]
+  const list = (Math.abs(x) > 50 && CACHE[`${name}Far`]) || CACHE[name], q = list[i ?? Math.floor(S.r() * list.length)]
   S.k.g.seed = (S.r() * 255) | 0
   S.k.at(x, y, z, ry, s, () => S.k.stamp(q))
 }
 
 function skyBits(S, name, n, lo = 26, hi = 44) {
   for (let i = 0; i < n; i++) { const s = S.r() < 0.5 ? -1 : 1; st(S, name, s * S.rnd(46, 92), S.rnd(lo, hi), -S.rnd(4, 76), 0, S.rnd(0.9, 1.7)) }
+}
+
+/* ---------- the small things ---------- */
+/** Stairs cut into the hillside, from the first bank up as many sheets as there are. */
+function stairs(S, z, s, most = 6) {
+  const list = T[S.zone]
+  for (let i = 1; i < Math.min(list.length, most); i++) {
+    const h = list[i].h - list[i - 1].h, run = Math.max(2, Math.round(h / 0.55)) * 0.7, e = edgeAt(S.zone, list[i], s, S.z0 + z)
+    S.k.at(s * (e - run + 0.35), list[i - 1].h, z, (s * Math.PI) / 2, 1, () => N.steps(S.k, h, 2.2, shade(list[i].side, 0.3)))
+  }
+  for (let x = list[0].e; x < 50; x += 3) S.hold(s * x, z, 1.6)
+}
+const some = (S, n, a, b, r, fn, o = {}) => S.scatter(n, a, b, r, (k, x, y, z, s) => k.at(x, y, z, o.turn ? S.rnd(-0.25, 0.25) + (s * Math.PI) / 2 : S.r() * 6, S.rnd(0.85, 1.2), () => fn(k, s)), { land: true, ...o })
+const DRESS = {
+  city(S) {
+    some(S, 12, 18, 62, 2.2, (k) => N.flowerbed(k, 1.6, [[0xe25f6b, 0xf6c445], [0xf08fb0, 0xfff3e0], [0x8a7cc4, 0xfff3e0]][Math.floor(S.r() * 3)])); some(S, 7, 32, 72, 3.4, (k) => N.hedge(k, 5)); some(S, 6, 32, 72, 3.6, (k) => N.fence(k, 4)); some(S, 4, 34, 74, 4.6, (k) => N.plot(k, 8, 6, S.r() < 0.5 ? 'rows' : 'heads', 0x7ba05a, 0x9db968), { turn: true }); some(S, 6, 14, 24, 1.1, (k) => N.lamp(k)); some(S, 4, 30, 72, 3.4, (k) => N.wall(k, 4)); some(S, 8, 0, 18, 1.4, (k) => N.reeds(k), { land: false, water: true })
+  },
+  harbor(S) { some(S, 12, 50, 64, 2, (k) => N.rocks(k, 0xdcc39a)); some(S, 8, 48, 62, 2.4, (k) => k.stamp(CACHE.palm[Math.floor(S.r() * 3)])); some(S, 5, 62, 92, 3.6, (k) => N.fence(k, 4, 0xffffff)); some(S, 6, 62, 92, 2.2, (k) => N.flowerbed(k, 1.8, [0xf6c445, 0xffffff, 0xe25f6b])); some(S, 8, 10, 50, 2, (k) => N.rocks(k, 0xc9b08c), { land: false, water: true }) },
+  storm(S) { some(S, 9, 16, 60, 2, (k) => { const c = [0xe0b566, 0xd98a6c, 0x5f86b0][Math.floor(S.r() * 3)]; for (let i = 0; i < 4; i++) k.at(S.rnd(-1.4, 1.4), i * 0.12, S.rnd(-1, 1), S.r() * 6, 1, () => k.g.slab([[-1.3, 1], [1.3, 1], [1.3, -1], [-1.3, -1]], 0, 0.1, i % 2 ? 0xf3e6cf : c, shade(c, -0.1), { pat: i % 2 ? PAT.print : PAT.checks })) }) },
+  sunset(S) { some(S, 9, 14, 56, 2.2, (k) => N.haystack(k)); some(S, 5, 16, 60, 4.8, (k) => N.plot(k, 9, 6, S.r() < 0.6 ? 'rows' : 'heads', 0xc99a3c, 0xa9b05a), { turn: true }); some(S, 7, 14, 60, 3.8, (k) => N.fence(k, 5, 0xc98a5a)); some(S, 8, 14, 74, 2, (k) => N.rocks(k, 0xb8593f)); some(S, 6, 0, 18, 1.4, (k) => N.reeds(k, 0xb58a48), { land: false, water: true }) },
+  aurora(S) { some(S, 3, 17, 46, 1.4, (k) => N.snowman(k)); some(S, 9, 15, 70, 2, (k) => N.rocks(k, 0xa9c6dc)); some(S, 5, 18, 46, 3.6, (k) => N.fence(k, 4, 0x8c5e4c)); some(S, 5, 16, 40, 1.1, (k) => N.lamp(k, 0x3f4a5c, 0xffc777)) },
+  midnight(S) { some(S, 8, 26, 60, 1.1, (k) => N.lamp(k, 0x2f2850, 0xffb45c)); some(S, 9, 27, 72, 2.1, (k) => N.flowerbed(k, 1.6, [0xf08fc0, 0x9a86ff, 0xf6d0e4])); some(S, 7, 26, 60, 2, (k) => N.rocks(k, 0x6d679c)); some(S, 9, 2, 27, 1.4, (k) => N.reeds(k, 0x4f8f80), { land: false, water: true }) },
+  dawn() {},
 }
 
 /* ---------- Paper City ---------- */
@@ -176,7 +212,7 @@ function cityBanks(S, o = {}) {
   skyBits(S, 'cloud', 2)
 }
 const CITY = {
-  quay(S) { cityBanks(S); for (const z of [-22, -54]) { const h = S.rnd(8.5, 11); K.bunting(S.k, -21, h, z, 21, h + S.rnd(-1, 1), z - 5, 14, 2.4) } },
+  quay(S) { stairs(S, -13, 1); stairs(S, -66, -1); cityBanks(S); for (const z of [-22, -54]) { const h = S.rnd(8.5, 11); K.bunting(S.k, -21, h, z, 21, h + S.rnd(-1, 1), z - 5, 14, 2.4) } },
   bridges(S) {
     for (const [z, h, c] of [[-24, 9, 0xe4c49b], [-62, 11, 0xdab08a]]) { const m = S.mid(z); S.k.at(m, 0, z, 0, 1, () => K.bridge(S.k, 34, h, c)); S.hold(m - 14, z, 6); S.hold(m + 14, z, 6) }
     cityBanks(S)
@@ -195,7 +231,7 @@ const CITY = {
 }
 
 /* ---------- Cloud Harbor ---------- */
-function isle(S, x, z, r, h = 3, tops = 'round') {
+function isle(S, x, z, r, h = 3, tops = S.r() < 0.6 ? 'palm' : 'round') {
   const top = K.stack(S.k, x, -0.6, z, r, r * S.rnd(0.8, 1.15), h, 1.5, [0xf3e1b6, 0xe2c48e, 0xa9c47f, 0x8fb573], { taper: 0.5, cap: 0x9fc07e, topPat: PAT.grass })
   S.hold(x, z, r + 2)
   if (tops) for (let i = 0; i < 4; i++) { const a = S.r() * TAU, d = S.r() * top.rx * 0.6; st(S, tops, top.x + Math.cos(a) * d, top.y - 0.1, top.z + Math.sin(a) * d, a, S.rnd(0.7, 1.1)) }
@@ -204,13 +240,13 @@ function isle(S, x, z, r, h = 3, tops = 'round') {
 function harborSea(S, o = {}) {
   S.scatter(o.isles ?? 3, 24, 48, 7, (k, x, y, z) => { S.taken.pop(); isle(S, x, z, S.rnd(4.5, 7.5), 3) }, { water: true })
   S.scatter(o.sails ?? 5, 4, 46, 3.4, (k, x, y, z) => { st(S, 'sail', x, 0, z, S.r() * 6, S.rnd(1, 1.7)); k.solid(x, 0, z, 2, 8, 3, 'boat') }, { water: true })
-  S.scatter(20, 56, 104, 4.2, (k, x, y, z, s) => st(S, S.r() < 0.4 ? 'house' : 'round', x, y, z, -s * 1.57, S.rnd(0.9, 1.4)), { land: true })
+  S.scatter(20, 56, 104, 4.2, (k, x, y, z, s) => st(S, S.r() < 0.4 ? 'cottage' : S.r() < 0.4 ? 'palm' : 'round', x, y, z, -s * 1.57, S.rnd(0.9, 1.4)), { land: true })
   skyBits(S, 'cloud', 5, 20, 44)
 }
 const HARBOR = {
   open(S) { harborSea(S, { isles: 4, sails: 7 }) },
   arch(S) { const x = S.rnd(-8, 8); S.hold(x - 14, -40, 9); S.hold(x + 14, -40, 9); S.k.at(x, 0, -40, 0, 1, () => K.seaArch(S.k)); harborSea(S) },
-  lighthouse(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [a, z] of [[s, -26], [-s, -60]]) { const t = isle(S, a * 13, z, 9, 4, null); if (a === s) { st(S, 'light', t.x, t.y, t.z, 0, 1) } else { for (let i = 0; i < 3; i++) st(S, 'house', t.x - 4 + i * 4, t.y, t.z + (i % 2) * 2, S.r() * 6, 0.66) } } harborSea(S, { isles: 2 }) },
+  lighthouse(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [a, z] of [[s, -26], [-s, -60]]) { const t = isle(S, a * 13, z, 9, 4, null); if (a === s) { st(S, 'light', t.x, t.y, t.z, 0, 1) } else { for (let i = 0; i < 3; i++) st(S, 'cottage', t.x - 4 + i * 4, t.y, t.z + (i % 2) * 2, S.r() * 6, 0.66) } } harborSea(S, { isles: 2 }) },
   galleon(S) { const x = S.rnd(-10, 10); S.hold(x, -40, 16); S.k.at(x, 0, -40, Math.PI / 2, 1.15, () => S.k.stamp(CACHE.galleon[0])); harborSea(S, { sails: 7 }) },
   docks(S) {
     const s = S.r() < 0.5 ? -1 : 1
@@ -245,13 +281,13 @@ const STORM = {
 function goldenLand(S, o = {}) {
   S.scatter(o.trees ?? 26, 14, 74, 2, (k, x, y, z) => st(S, S.r() < 0.7 ? 'autumn' : 'cypress', x, y, z, S.r() * 6, S.rnd(0.8, 1.4)), { land: true })
   S.scatter(7, 18, 46, 6, (k, x, y, z) => K.wheat(k, x, y, z, 11, 9), { land: true })
-  S.scatter(5, 18, 46, 4, (k, x, y, z, s) => st(S, 'house', x, y, z, -s * 1.57, 0.95), { land: true })
+  S.scatter(5, 18, 46, 4, (k, x, y, z, s) => st(S, 'farm', x, y, z, -s * 1.57, 0.95), { land: true })
   S.scatter(2, 34, 62, 4, (k, x, y, z, s) => st(S, 'mill', x, y, z, -s * 0.5, 1.2), { land: true })
   S.scatter(5, 0, 16, 2, (k, x, y, z) => st(S, 'boat', x, 0, z, S.rnd(-0.5, 0.5), 1.1), { water: true })
   skyBits(S, 'dusk', 3)
 }
 const SUNSET = {
-  fields(S) { goldenLand(S); const s = S.r() < 0.5 ? -1 : 1, x = s * 19; st(S, 'mill', x, S.foot(x, -34, 3), -34, -s * 0.4, 1.35) },
+  fields(S) { stairs(S, -58, 1); goldenLand(S); const s = S.r() < 0.5 ? -1 : 1, x = s * 19; st(S, 'mill', x, S.foot(x, -34, 3), -34, -s * 0.4, 1.35) },
   mesas(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [x, z, r, h] of [[s * 15, -16, 7, 20], [-s * 17, -40, 9, 27], [s * 11, -66, 7, 24]]) { S.hold(x, z, r + 2); K.mesa(S.k, x, z, r, r * 1.2, h) } goldenLand(S) },
   arch(S) { const x = S.rnd(-6, 6); S.hold(x - 16, -40, 10); S.hold(x + 16, -40, 10); S.k.at(x, 0, -40, 0, 1.1, () => K.seaArch(S.k, { color: 0xc96a48, name: 'redrock arch', leaf: 0xe0a045, iw: 19, w: 38 })); goldenLand(S) },
   canyon(S) {
@@ -268,7 +304,7 @@ function snowLand(S, o = {}) {
   for (let i = 0; i < 5; i++) { const z = -S.rnd(4, 76), x = S.mid(z) + S.rnd(-10, 10); S.k.g.at(x, 0, z, S.r() * 6, 1, (g) => g.slab(blob(S.r, S.rnd(2, 4.4), S.rnd(1.6, 3), 7, 0.4), 0, 0.35, 0xeaf6fc, 0x8fc4dc)) }
 }
 const AURORA = {
-  forest(S) { snowLand(S, { pines: 80 }) },
+  forest(S) { stairs(S, -30, -1); snowLand(S, { pines: 80 }) },
   ice(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [x, z, i] of [[s * 7, -14, 2], [-s * 9, -34, 1], [s * 13, -52, 2], [-s * 4, -70, 1]]) { S.hold(x, z, 6); st(S, 'ice', x, -0.4, z, S.r() * 6, 1.35, i) } snowLand(S) },
   arch(S) { const x = S.rnd(-6, 6); S.hold(x - 15, -40, 9); S.hold(x + 15, -40, 9); S.k.at(x, 0, -40, 0, 1.05, () => K.seaArch(S.k, { color: 0x9fd2e6, name: 'ice arch', leaf: 0xf2f9fd, iw: 19, w: 36 })); snowLand(S) },
   viaduct(S) { for (let x = -45; x <= 45; x += 15) S.hold(x, -40, 6); S.k.at(0, 0, -40, 0, 1, () => K.aqueduct(S.k, { span: 15, count: 9, h: 29, open: 22, color: 0x9db4cf, name: 'snow viaduct', water: false })); S.k.mover('train', 0, 28.4, -40, {}); snowLand(S) },
@@ -284,7 +320,7 @@ function nightGarden(S, o = {}) {
   for (let i = 0; i < 9; i++) S.k.mover('lantern', S.rnd(-40, 40), S.rnd(9, 40), -S.rnd(2, 78), { s: S.rnd(0.8, 1.3), c: i % 4 })
 }
 const MIDNIGHT = {
-  lake(S) { K.lanternString(S.k, -28, 17, -24, 28, 16, -30, 14, 4); K.lanternString(S.k, -28, 13, -58, 28, 15, -52, 14, 4); nightGarden(S) },
+  lake(S) { stairs(S, -40, 1); stairs(S, -12, -1); K.lanternString(S.k, -28, 17, -24, 28, 16, -30, 14, 4); K.lanternString(S.k, -28, 13, -58, 28, 15, -52, 14, 4); nightGarden(S) },
   moongate(S) { const x = S.rnd(-5, 5); S.hold(x, -40, 22); S.k.at(x, 0, -40, 0, 1.1, () => K.moonGate(S.k)); nightGarden(S) },
   pagodas(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [x, z, i] of [[s * 10, -20, 1], [-s * 13, -56, 1]]) { const t = K.stack(S.k, x, -0.4, z, 9, 9, 2, 0.9, [0x3a3564, 0x5d5a8c]); S.hold(x, z, 10); st(S, 'pagoda', t.x, t.y, t.z, 0, 1.1, i) } nightGarden(S, { pagodas: false }) },
   bridges(S) { { const m = S.mid(-26); S.k.at(m, 0, -26, 0, 1, () => K.bridge(S.k, 60, 16, 0xb34a4f)); S.hold(m - 28, -26, 6); S.hold(m + 28, -26, 6) } const x = S.rnd(-12, 12); S.k.at(x, 0, -60, 0, 1, () => torii(S.k)); S.hold(x, -60, 12); nightGarden(S) },
@@ -303,7 +339,7 @@ function cloudSea(S, o = {}) {
   S.scatter(o.puffs ?? 26, 0, 110, 3, (k, x, y, z) => st(S, 'cloud', x, -1.6, z, 0, S.rnd(1.2, 2.6)), {})
   const tops = [
     (k) => { for (let i = 0; i < 4; i++) K.roundTree(k, (k.r() - 0.5) * 8, 0.6, (k.r() - 0.5) * 8, 0.9, 0xf0a7b8, 0xfbd0d6) },
-    (k) => { k.at(0, 0.6, 0, k.r() * 6, 0.9, () => K.house(k)); K.roundTree(k, 4, 0.6, 2, 0.8, 0xf0a7b8, 0xfbd0d6) },
+    (k) => { k.at(0, 0.6, 0, k.r() * 6, 0.9, () => k.stamp(CACHE.villa[Math.floor(k.r() * 4)])); K.roundTree(k, 4, 0.6, 2, 0.8, 0xf0a7b8, 0xfbd0d6) },
     (k) => { k.at(0, 0.6, 0, 0, 0.6, () => K.castle(k)) },
   ]
   S.scatter(o.far ?? 5, 44, 100, 9, (k, x, y, z) => K.floatIsland(k, x, S.rnd(10, 36), z, S.rnd(1, 1.7), { top: tops[Math.floor(S.r() * 3)] }), {})
@@ -371,6 +407,7 @@ export function cutChunk({ zone, scene, index, rng, geo, choices = null, finish 
     if (extras) for (const e of extras) { const z = e.z - z0; S.hold(e.x, z, 7); K.stack(k, e.x, -0.3, z, 5, 5, 2, 0.8, [0xcfae84, 0xe5cfa6]); st(S, 'tower', e.x, 1.2, z, 0, 0.9, 0) }
     if (choices) { S.hold(-17, -46, 14); S.hold(17, -46, 14); S.hold(0, -46, 14); crossroads(S, choices); SCENES[zone][OPENERS[zone]](S) }
     else SCENES[zone][scene](S)
+    DRESS[zone](S)
     if (finish !== null) { S.hold(-15, -finish, 5); S.hold(15, -finish, 5); k.at(S.mid(-finish), 0, -finish, 0, 1, () => finishLine(k)) }
   })
   return { arrays: k.g, hits: k.hits, gates: k.gates, movers: k.movers, lights: k.lights, z0, zone, scene }

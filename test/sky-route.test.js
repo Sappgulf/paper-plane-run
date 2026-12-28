@@ -19,7 +19,7 @@ describe('places', () => {
   test.each(all)('%s %s is cut cleanly and can be flown through', (zone, scene) => {
     for (const seed of [1, 7, 42, 99]) {
       const c = cutChunk({ zone, scene, index: 2, rng: mulberry32(seed), geo })
-      expect(geo.n).toBeGreaterThan(3000); expect(geo.n).toBeLessThan(48000)
+      expect(geo.n).toBeGreaterThan(3000); expect(geo.n).toBeLessThan(60000)
       for (let i = 0; i < geo.n * 3; i++) if (!Number.isFinite(geo.pos[i])) throw new Error('hole in the paper')
       for (const h of c.hits) for (const k of ['x', 'z', 'y0', 'y1', 'a', 'b']) expect(Number.isFinite(h[k])).toBe(true)
     }

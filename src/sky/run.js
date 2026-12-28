@@ -12,6 +12,7 @@ import { CHASE_FROM, CHASE_SPAN, chaseFor, createChase, stepChase } from './chas
 import { AIR, skyFor, turnOfLight } from './weather.js'
 
 const scratch = new Geo(60000)
+const NOTHING = Object.freeze({ x: 0, y: 0, tuck: false })
 const ARRIVED = { tutorial: 'Tutorial complete!', journey: 'Journey route complete!', layout: 'Custom route complete!' }
 export const LAYOUT_SCALE = 2.4
 
@@ -110,7 +111,17 @@ export function createRun(o = {}) {
   const ev = run.events
   run.roll = (dir, up) => tryRoll(s, dir, up, ev)
 
-  run.launch = (power) => { run.started = true; s.v = trimSpeed(s) * (0.9 + 0.55 * power); s.vy = 3 + power * 6; s.pitch = 0.14 + 0.1 * power; ev.push({ t: 'launch', power }) }
+  /** Let go of the band. aim: -1 left to 1 right. A sweet release carries a short tailwind with it. */
+  const fling = (q, power, aim, sweet) => { q.v = trimSpeed(q) * (0.95 + 0.72 * power); q.vy = 3 + power * 7; q.pitch = 0.12 + 0.15 * power; q.vx = aim * power * 23; q.bank = aim * power * 0.8; if (sweet) q.boost = 0.85 }
+  run.launch = (power, aim = 0, sweet = false) => { run.started = true; fling(s, power, aim, sweet); ev.push({ t: 'launch', power, sweet }) }
+  /** Where a release from here would carry the plane, for the dotted line. */
+  run.foresee = (power, aim, sweet, seconds = 1.5, dots = 14) => {
+    const q = { ...s, stats: { ...s.stats } }, air = { ground: world.ground, water: world.water, hits: [], drafts: [], gusts: [] }, out = []
+    fling(q, power, aim, sweet)
+    const per = 4, dt = seconds / dots / per
+    for (let i = 0; i < dots; i++) { for (let j = 0; j < per; j++) stepFlight(q, NOTHING, dt, air, []); out.push([q.x, q.y, q.z]) }
+    return out
+  }
 
   const arrive = () => { if (run.ended) return; run.ended = true; s.done = true; ev.push({ t: 'arrive', reason: ARRIVED[run.kind] ?? ARRIVED.journey }) }
 
