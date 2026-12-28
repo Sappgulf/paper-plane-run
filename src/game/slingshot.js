@@ -111,7 +111,7 @@ export function createSlingshot({ onRelease, onStretch = () => {}, reducedMotion
         const want = (steer.left ? -1 : 0) + (steer.right ? 1 : 0)
         // the keys point where you want to go, so the plane is drawn to the other side
         set(heldCharge(held), mode === 'pad' ? x : x + (-want - x) * Math.min(1, dt * 5))
-      } else if (mode === 'auto') { held += dt; const t = held / 0.34; set(0.9 * smooth(t), x * (1 - dt)); if (t >= 1) release() } else if (!mode && !reducedMotion()) {
+      } else if (mode === 'auto') { held += dt; const t = held / 0.34; set(0.78 * smooth(t), x * (1 - dt)) /* a fair launch; the sweet one is for whoever times it */; if (t >= 1) release() } else if (!mode && !reducedMotion()) {
         // nobody has touched it yet: show what it does
         idle += dt
         const k = (idle - 1.4) % 2.6, pull = k > 0 && idle > 1.4 ? 0.3 * Math.sin(Math.min(1, k / 1.5) * Math.PI) ** 2 : 0

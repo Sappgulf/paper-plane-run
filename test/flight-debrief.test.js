@@ -4,6 +4,7 @@ import { buildFlightDebrief, isCleanFlightEnd } from '../src/game/flight-debrief
 describe('flight debrief', () => {
   test('distinguishes a held tuck from an ordinary loss of height', () => {
     expect(buildFlightDebrief({ reason: 'Nosed into the paper ground', tucking: true }).advice).toContain('Release Tuck')
+    expect(buildFlightDebrief({ reason: 'Came down in the water', tucking: false }).advice).toContain('Green streamers mark rising air')
     expect(buildFlightDebrief({ reason: 'Nosed into the paper ground', tucking: false }).advice).toContain('Green streamers mark rising air')
   })
   test('clean endings celebrate the actual mode', () => {

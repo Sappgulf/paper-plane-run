@@ -15,7 +15,7 @@ export function buildFlightDebrief({ reason = '', tucking = false, stats = {} } 
   } else if (reason === 'Custom route complete!') {
     title = 'A clean finish'
     advice = 'Your custom course is complete. Replay it, or return to the Hangar to change the route.'
-  } else if (reason === 'Nosed into the paper ground') {
+  } else if (reason === 'Nosed into the paper ground' || reason === 'Came down in the water') {
     title = tucking ? 'Give the flare some sky' : 'Height is your fuel'
     advice = tucking
       ? 'Release Tuck while you still have height. Start with short holds, then build a deeper flare.'

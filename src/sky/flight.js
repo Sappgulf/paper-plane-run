@@ -187,7 +187,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
     } else {
       s.y = h + 0.8
       if (s.springs > 0) { s.springs--; s.stats.bounces++; s.vy = 17; s.pitch = 0.42; s.safe = Math.max(s.safe, 0.7); ev.push({ t: 'spring', water: world.water(s.x, s.z) }) }
-      else { hurt(s, 'Nosed into the paper ground', ev, world.water(s.x, s.z) ? 'splash' : 'ground'); s.vy = 13.5; s.pitch = 0.3 }
+      else { const wet = world.water(s.x, s.z); hurt(s, wet ? 'Came down in the water' : 'Nosed into the paper ground', ev, wet ? 'splash' : 'ground'); s.vy = 13.5; s.pitch = 0.3 }
     }
     s.tucking = false; s.tuckTime = 0
   }
