@@ -1,0 +1,64 @@
+import { describe, expect, test } from 'vitest'
+import { DIFFS, createFlight, hurt, probe, scoreOf, stepFlight, trimSpeed, tryRoll } from '../src/sky/flight.js'
+
+const open = (o = {}) => ({ ground: () => 0, water: () => true, hits: [], drafts: [], gusts: [], ...o })
+const fly = (s, input, seconds, world = open(), ev = []) => { for (let t = 0; t < seconds; t += 1 / 60) stepFlight(s, input, 1 / 60, world, ev); return ev }
+
+describe('a paper plane only ever falls', () => {
+  test('level flight, gentle climbing and hard climbing all lose height in the end', () => {
+    for (const y of [0, 0.15, 0.3, 0.6, 1]) for (const id of ['easy', 'normal', 'hard']) {
+      const s = createFlight({ diff: DIFFS[id] }); s.y = 40; s.folds = 99
+      let landed = false
+      for (let i = 0; i < 60 * 90 && !landed; i++) { const ev = []; stepFlight(s, { x: 0, y }, 1 / 60, open(), ev); landed = ev.some((e) => e.t === 'hurt') }
+      expect(landed, `${id} at stick ${y}`).toBe(true)
+    }
+  })
+  test('diving buys speed and climbing spends it, at a loss', () => {
+    const s = createFlight(); s.y = 40
+    fly(s, { x: 0, y: -1 }, 1.4); const fast = s.v, low = s.y
+    expect(fast).toBeGreaterThan(trimSpeed(s) + 8)
+    let top = low; for (let i = 0; i < 240; i++) { stepFlight(s, { x: 0, y: 1 }, 1 / 60, open()); top = Math.max(top, s.y) }
+    expect(top).toBeGreaterThan(low + 6); expect(top).toBeLessThan(40); expect(s.v).toBeLessThan(fast)
+  })
+  test('rising air is the free gift', () => {
+    const a = createFlight(), b = createFlight(); a.y = b.y = 12
+    fly(a, { x: 0, y: 0 }, 1.5); fly(b, { x: 0, y: 0 }, 1.5, open({ drafts: [{ x: 0, z: -24, r: 9, top: 41 }] }))
+    expect(b.y).toBeGreaterThan(a.y + 9)
+  })
+  test('the result barely depends on frame rate', () => {
+    const a = createFlight(), b = createFlight()
+    for (let i = 0; i < 120; i++) stepFlight(a, { x: 0.6, y: -0.3 }, 1 / 60, open())
+    for (let i = 0; i < 60; i++) stepFlight(b, { x: 0.6, y: -0.3 }, 1 / 30, open())
+    expect(Math.abs(a.x - b.x)).toBeLessThan(1.6); expect(Math.abs(a.z - b.z)).toBeLessThan(2.5)
+  })
+})
+
+describe('folds', () => {
+  test('a knock costs one fold, flashes, and the last fold ends the flight', () => {
+    const s = createFlight(), ev = []
+    expect(s.folds).toBe(3)
+    hurt(s, 'x', ev); expect(s.folds).toBe(2); hurt(s, 'x', ev); expect(s.folds).toBe(2)
+    s.safe = 0; hurt(s, 'x', ev); s.safe = 0; hurt(s, 'gone', ev)
+    expect(s.alive).toBe(false); expect(s.reason).toBe('gone'); expect(ev.map((e) => e.t)).toEqual(['hurt', 'hurt', 'crash'])
+  })
+  test('a shield takes the knock instead', () => { const s = createFlight(); s.shield = 5; hurt(s, 'x', []); expect(s.folds).toBe(3); expect(s.shield).toBe(0) })
+  test('ground costs a fold but throws the plane back up', () => { const s = createFlight(); s.y = 1; const ev = fly(s, { x: 0, y: -1 }, 0.4); expect(ev.some((e) => e.t === 'hurt')).toBe(true); expect(s.vy).toBeGreaterThan(0) })
+  test('a face-on wall never holds the plane', () => {
+    const wall = { t: 0, x: 0, z: -40, y0: 0, y1: 20, a: 4, b: 2, c: 1, s: 0, kind: 'house' }
+    const s = createFlight(); s.y = 10; s.folds = 9; fly(s, { x: 0, y: 0.2 }, 4, open({ hits: [wall] }))
+    expect(s.z).toBeLessThan(-60)
+  })
+  test('probe measures boxes and drums', () => {
+    expect(probe({ t: 0, x: 0, z: 0, y0: 0, y1: 4, a: 2, b: 2, c: 1, s: 0 }, 5, 2, 0)[0]).toBeCloseTo(3)
+    expect(probe({ t: 1, x: 0, z: 0, y0: 0, y1: 4, a: 2, b: 2, c: 1, s: 0 }, 0, 2, 6)[0]).toBeCloseTo(4)
+    expect(probe({ t: 0, x: 0, z: 0, y0: 0, y1: 4, a: 2, b: 2, c: 1, s: 0 }, 0, 2, 0)[0]).toBeLessThan(0)
+  })
+})
+
+describe('upgrades change the flight', () => {
+  test('a roll dodges sideways and has to recover', () => { const s = createFlight(), ev = []; s.y = 30; expect(tryRoll(s, 1, false, ev)).toBe(true); expect(tryRoll(s, 1, false, ev)).toBe(false); fly(s, { x: 0, y: 0 }, 0.7); expect(s.x).toBeGreaterThan(7) })
+  test('the loop needs its upgrade', () => { const a = createFlight(), b = createFlight({ fx: { loopLevel: 1 } }); tryRoll(a, 0, true, []); tryRoll(b, 0, true, []); expect(a.loopT).toBe(0); expect(b.loopT).toBeGreaterThan(1) })
+  test('a spring fold saves the first landing', () => { const s = createFlight({ fx: { bounceCharges: 1 } }); s.y = 1; const ev = fly(s, { x: 0, y: -1 }, 0.3); expect(ev.some((e) => e.t === 'spring')).toBe(true); expect(s.folds).toBe(3) })
+  test('second wind lifts a slow, low plane', () => { const s = createFlight({ fx: { secondWinds: 1 } }); s.y = 4; s.v = 12; const ev = fly(s, { x: 0, y: 0.3 }, 0.5); expect(ev.some((e) => e.t === 'secondWind')).toBe(true); expect(s.y).toBeGreaterThan(6) })
+  test('guardian adds folds and score counts risk', () => { expect(createFlight({ fx: { guardianCharges: 2 } }).folds).toBe(5); const s = createFlight(); s.dist = 100; s.bonus = 20; expect(scoreOf(s)).toBe(120) })
+})

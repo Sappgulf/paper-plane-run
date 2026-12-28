@@ -34,6 +34,9 @@ export function loadGhost(mode) {
 export function saveGhostIfBest(mode, distance, path, stars) {
   const prev = loadGhost(mode)
   if (prev && prev.distance >= distance) return false
+  // A dated route never comes back, so its older ghosts make way for the new one.
+  const dated = /^sky-(daily|weekly)-(\d{4}-\w+(?:-\d{2})?)-/.exec(mode)
+  if (dated) for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k?.startsWith(`${PREFIX}sky-${dated[1]}-`) && !k.startsWith(`${PREFIX}sky-${dated[1]}-${dated[2]}-`)) localStorage.removeItem(k) }
   safeSetItem(
     PREFIX + mode,
     JSON.stringify({

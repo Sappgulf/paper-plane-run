@@ -31,9 +31,8 @@ export function loadSettings() {
   try {
     const raw = safeGetItem(KEY)
     if (!raw) {
-      // First run: joysticks + low-power rendering on touch devices (phones
-      // are the ones most likely to stutter at full shadow/DPR settings),
-      // mouse + full quality on desktop. Reduced motion starts from the OS
+      // First run: a floating stick on touch, the mouse on desktop. The flight
+      // trims its own picture if a device struggles. Reduced motion starts from the OS
       // preference so vestibular-sensitive players are protected by default.
       const touch =
         typeof navigator !== 'undefined' &&
@@ -42,7 +41,7 @@ export function loadSettings() {
         ...DEFAULTS,
         reducedMotion: prefersReducedMotion(),
         controlMode: touch ? 'joystick' : 'mouse',
-        lowPower: touch,
+        lowPower: false,
       }
     }
     return { ...DEFAULTS, ...JSON.parse(raw) }

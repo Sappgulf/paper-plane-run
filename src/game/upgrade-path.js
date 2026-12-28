@@ -35,6 +35,7 @@ export function nextRecommendedUpgrade(levels = {}, catalog = []) {
 
 export const UPGRADE_TREES = Object.freeze([
   Object.freeze({ id: 'handle', label: 'Handle', ids: Object.freeze(['handling', 'lift', 'glide', 'thermal']) }),
+  Object.freeze({ id: 'moves', label: 'Moves', ids: Object.freeze(['roll', 'loop', 'spring', 'breeze', 'wingman']) }),
   Object.freeze({ id: 'weapons', label: 'Weapons', ids: Object.freeze(['weapon', 'salvo', 'pierce']) }),
   Object.freeze({ id: 'survive', label: 'Survive', ids: Object.freeze(['shield', 'turbo', 'guardian', 'gust', 'reader', 'lens']) }),
   Object.freeze({ id: 'score', label: 'Score', ids: Object.freeze(['magnet', 'luck', 'fever', 'streak', 'wealth', 'flare', 'bounty', 'purse']) }),
@@ -57,7 +58,7 @@ export function describeEarlyPathBanner(recommendation, catalog = []) {
     return Object.freeze({
       visible: false,
       title: 'Early path complete',
-      body: 'Every starter upgrade is maxed — chase the late-tree juice.',
+      body: 'Every starter upgrade is maxed. The Moves are next.',
     })
   }
   const entry = catalog.find((item) => item.id === recommendation.id)

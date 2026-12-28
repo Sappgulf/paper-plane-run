@@ -17,6 +17,8 @@ describe('portable progress', () => {
       [key('journey-mastery-v1')]: JSON.stringify(createMasteryState()),
       [key('settings-v1')]: '{"controlMode":"joystick","reducedMotion":true,"mouseSensitivity":1.4}',
       [key('lb-daily2026-10-02normal')]: '[{"name":"Milo","distance":150,"stars":5}]',
+      [key('atlas-v1')]: '{"places":["city","harbor"],"letters":{"city":2},"last":"harbor"}',
+      [key('ghost-sky-daily-2026-12-28-hard')]: '{"distance":90,"path":[[0,0,8,0],[2,1,7,1]]}',
       [key('ghost-normal-weekly-2026-W40')]: '{"distance":150,"path":[[0,0,8,0],[2,1,7,1]]}',
     }
     for (const [id, value] of Object.entries(entries)) localStorage.setItem(id, value)
@@ -37,7 +39,7 @@ describe('portable progress', () => {
     { [key('upgrades')]: '{"handling":99}' }, { [key('upgrades')]: '[]' },
     { [key('settings-v1')]: '{"reducedMotion":"false"}' },
     { [key('settings-v1')]: '{"arDesk":"false"}' },
-    { [key('skins')]: '["imaginary"]' }, { [key('skin')]: 'imaginary' },
+    { [key('atlas-v1')]: '{"places":["moon"]}' }, { [key('skins')]: '["imaginary"]' }, { [key('skin')]: 'imaginary' },
     { [key('postcards-v1')]: '[{}]' }, { [key('missions')]: '{}' },
     { [key('achievements-claimed')]: '{"distance":-1}' },
     { [key('ghost-normal')]: '{"distance":5,"path":[["x",0,8]]}' },

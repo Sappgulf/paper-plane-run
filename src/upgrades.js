@@ -19,7 +19,7 @@ export const UPGRADES = [
     id: 'handling',
     name: 'Fold Handling',
     icon: '🕹️',
-    blurb: 'Roll into each bank faster — sharper control & wingtip contrail flex',
+    blurb: 'Bank and pitch faster, so tight gaps come easier',
     max: 5,
     costs: FUTURE_PRICE_TABLE.upgrades.handling,
   },
@@ -27,7 +27,7 @@ export const UPGRADES = [
     id: 'lift',
     name: 'Lift Crease',
     icon: '⬆️',
-    blurb: 'Less natural sink — easier altitude, visibly gentler contrail fade',
+    blurb: 'You sink more slowly and keep your height longer',
     max: 5,
     costs: FUTURE_PRICE_TABLE.upgrades.lift,
   },
@@ -35,7 +35,7 @@ export const UPGRADES = [
     id: 'glide',
     name: 'Long Glide',
     icon: '🌬️',
-    blurb: 'Higher cruise speed & score flow — visibly longer contrail',
+    blurb: 'A faster cruise, and every metre scores a little more',
     max: 5,
     costs: FUTURE_PRICE_TABLE.upgrades.glide,
   },
@@ -43,7 +43,7 @@ export const UPGRADES = [
     id: 'magnet',
     name: 'Star Magnet',
     icon: '🧲',
-    blurb: 'A violet halo pulls stars from farther away',
+    blurb: 'Stars drift to you from farther away',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.magnet,
   },
@@ -51,7 +51,7 @@ export const UPGRADES = [
     id: 'shield',
     name: 'Tough Fiber',
     icon: '🛡',
-    blurb: 'Longer shield power-ups',
+    blurb: 'Shields last longer',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.shield,
   },
@@ -59,7 +59,7 @@ export const UPGRADES = [
     id: 'luck',
     name: 'Lucky Scrap',
     icon: '🍀',
-    blurb: 'More stars & power-ups spawn',
+    blurb: 'More stars and more gifts on every route',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.luck,
   },
@@ -67,7 +67,7 @@ export const UPGRADES = [
     id: 'wingspan',
     name: 'Wide Wings',
     icon: '🕊️',
-    blurb: 'Larger paper plane — easier near-misses · Synergy: max with Paper Trail → gold trail',
+    blurb: 'Bigger wings and an easier close call. Max it with Paper Trail for a gold trail',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.wingspan,
   },
@@ -75,7 +75,7 @@ export const UPGRADES = [
     id: 'trail',
     name: 'Paper Trail',
     icon: '✨',
-    blurb: 'A sparkle wake streams behind the plane · Synergy: max with Wide Wings → gold trail',
+    blurb: 'Bolder wingtip ribbons and a bit more score. Max it with Wide Wings for gold',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.trail,
   },
@@ -83,7 +83,7 @@ export const UPGRADES = [
     id: 'turbo',
     name: 'Turbo Fold',
     icon: '🚀',
-    blurb: 'Boosts last longer and shrink your hitbox',
+    blurb: 'Tailwinds end gently and make you harder to hit',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.turbo,
   },
@@ -91,7 +91,7 @@ export const UPGRADES = [
     id: 'guardian',
     name: 'Guardian Crease',
     icon: '🛟',
-    blurb: 'Auto-save from a crash once per run',
+    blurb: 'Start every flight with an extra fold',
     max: 2,
     costs: FUTURE_PRICE_TABLE.upgrades.guardian,
   },
@@ -99,7 +99,7 @@ export const UPGRADES = [
     id: 'weapon',
     name: 'Ink Blast',
     icon: '🖋️',
-    blurb: 'Wing pods auto-fire paper darts at the nearest hazard ahead — pops pay +1★',
+    blurb: 'Paper darts fire by themselves at trouble ahead. Each pop pays +1★',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.weapon,
   },
@@ -107,7 +107,7 @@ export const UPGRADES = [
     id: 'salvo',
     name: 'Wing Salvo',
     icon: '🪶',
-    blurb: 'Extra darts per volley and a wider forward cone · Requires Ink Blast Lv1',
+    blurb: 'More darts in every volley · Needs Ink Blast 1',
     max: 2,
     costs: FUTURE_PRICE_TABLE.upgrades.salvo,
     requires: { id: 'weapon', level: 1 },
@@ -116,7 +116,7 @@ export const UPGRADES = [
     id: 'pierce',
     name: 'Ink Piercer',
     icon: '🎯',
-    blurb: 'Darts punch through extra targets and hit armored flyers harder · Requires Ink Blast Lv2',
+    blurb: 'Darts hit biplanes and hawks harder · Needs Ink Blast 2',
     max: 2,
     costs: FUTURE_PRICE_TABLE.upgrades.pierce,
     requires: { id: 'weapon', level: 2 },
@@ -125,7 +125,7 @@ export const UPGRADES = [
     id: 'flare',
     name: 'Deep Flare',
     icon: '🪁',
-    blurb: 'Charge the Tuck faster and cash a bigger flare out of it',
+    blurb: 'Flares charge sooner and throw you higher',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.flare,
   },
@@ -133,7 +133,7 @@ export const UPGRADES = [
     id: 'fever',
     name: 'Fever Focus',
     icon: '🔥',
-    blurb: 'Trigger Combo Fever sooner and hold it longer · Synergy: max with Steady Hands → +0.35s fever',
+    blurb: 'Fewer close calls start a Star rush, and it lasts longer. Max it with Steady Hands for more',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.fever,
   },
@@ -141,7 +141,7 @@ export const UPGRADES = [
     id: 'streak',
     name: 'Steady Hands',
     icon: '⏳',
-    blurb: 'Longer window to keep a star streak alive · Synergy: max with Fever Focus → +0.35s fever',
+    blurb: 'More time between stars before a streak ends',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.streak,
   },
@@ -149,7 +149,7 @@ export const UPGRADES = [
     id: 'wealth',
     name: 'Gold Rush',
     icon: '💰',
-    blurb: 'More star clusters spawn along the route — Gold Rush 3-star cluster is gold-tinted (stacks with Lucky Scrap)',
+    blurb: 'Longer star trails on every route',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.wealth,
   },
@@ -173,15 +173,15 @@ export const UPGRADES = [
     id: 'reader',
     name: 'Gust Reader',
     icon: '🔭',
-    blurb: 'Gust warnings stay up longer, so you can read the side before the push',
+    blurb: 'Wind warnings come earlier, so you can lean in time',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.reader,
   },
   {
     id: 'bounty',
-    name: 'Formation Bounty',
+    name: 'Arch Bounty',
     icon: '🏅',
-    blurb: 'Clearing a hazard formation pays extra stars',
+    blurb: 'Arches, bridges and rings pay extra stars',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.bounty,
   },
@@ -189,7 +189,7 @@ export const UPGRADES = [
     id: 'lens',
     name: 'Fog Lens',
     icon: '🔦',
-    blurb: 'Thick fog draws back 12% farther per level, so hidden hazards read sooner',
+    blurb: 'See 12% farther through haze and cloud per level',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.lens,
   },
@@ -197,7 +197,7 @@ export const UPGRADES = [
     id: 'purse',
     name: 'Skim Purse',
     icon: '👝',
-    blurb: 'Each skim tier-up banks one extra star per level',
+    blurb: 'Skimming the water or the rooftops pays one more star per level',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.purse,
   },
@@ -205,7 +205,7 @@ export const UPGRADES = [
     id: 'mail',
     name: 'Fan Mail',
     icon: '📮',
-    blurb: 'Every near miss pays +1m extra per level — the crowd loves a close call',
+    blurb: 'Every close call scores one more metre per level',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.mail,
   },
@@ -213,9 +213,49 @@ export const UPGRADES = [
     id: 'patient',
     name: 'Patient Fold',
     icon: '🧘',
-    blurb: 'A near-miss chain holds open +0.25s longer per level',
+    blurb: 'A chain of close calls stays alive 0.25s longer per level',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.patient,
+  },
+  {
+    id: 'roll',
+    name: 'Barrel Roll',
+    icon: '🌀',
+    blurb: 'Your roll knocks birds, kites and scissors out of the sky, and comes back sooner',
+    max: 3,
+    costs: FUTURE_PRICE_TABLE.upgrades.roll,
+  },
+  {
+    id: 'loop',
+    name: 'Loop the Loop',
+    icon: '➰',
+    blurb: 'Climb and roll together to loop. Nothing can touch you, and nearby stars come along',
+    max: 1,
+    costs: FUTURE_PRICE_TABLE.upgrades.loop,
+  },
+  {
+    id: 'spring',
+    name: 'Spring Fold',
+    icon: '🦘',
+    blurb: 'Touch the ground and spring back into the sky instead of losing a fold',
+    max: 2,
+    costs: FUTURE_PRICE_TABLE.upgrades.spring,
+  },
+  {
+    id: 'breeze',
+    name: 'Second Wind',
+    icon: '🍃',
+    blurb: 'Run low and slow, and a breeze lifts you back up',
+    max: 2,
+    costs: FUTURE_PRICE_TABLE.upgrades.breeze,
+  },
+  {
+    id: 'wingman',
+    name: 'Wingmates',
+    icon: '🐤',
+    blurb: 'Little planes fly beside you and gather stars you would miss',
+    max: 2,
+    costs: FUTURE_PRICE_TABLE.upgrades.wingman,
   },
 ]
 
@@ -287,7 +327,7 @@ const UPGRADE_FORMULAS = {
   wingspan(level) {
     const planeScale = roundedEffectValue(1.2 + level * 0.08)
     const nearMissWindow = roundedEffectValue(1.4 + level * 0.15)
-    return effect(`Plane scale ${formatScale(planeScale)} · near-miss window ${formatScale(nearMissWindow)}`, { planeScale, nearMissWindow }, {
+    return effect(`Plane scale ${formatScale(planeScale)} · close-call reach ${formatScale(nearMissWindow)}`, { planeScale, nearMissWindow }, {
       planeScale,
       nearMissBonus: nearMissWindow - 1.4,
     })
@@ -309,7 +349,7 @@ const UPGRADE_FORMULAS = {
   },
   guardian(level) {
     const charges = level
-    return effect(`Crash saves ${charges} per run`, { charges }, {
+    return effect(`Extra folds per flight ${charges}`, { charges }, {
       guardianCharges: charges,
     })
   },
@@ -355,9 +395,9 @@ const UPGRADE_FORMULAS = {
     const thresholdReduction = level
     const durationBonusSeconds = roundedEffectValue(level * 0.75)
     const threshold = Math.max(4, 8 - thresholdReduction)
-    const durationSeconds = roundedEffectValue(4 + durationBonusSeconds)
+    const durationSeconds = roundedEffectValue(6 + durationBonusSeconds)
     return effect(
-      `Fever at ${threshold} near-misses · ${durationSeconds.toFixed(2)}s`,
+      `Star rush at ${threshold} close calls · ${durationSeconds.toFixed(2)}s`,
       { thresholdReduction, durationBonusSeconds, threshold, durationSeconds },
       {
         feverThresholdBonus: thresholdReduction,
@@ -367,7 +407,7 @@ const UPGRADE_FORMULAS = {
   },
   streak(level) {
     const windowBonusSeconds = roundedEffectValue(level * 0.4)
-    const windowSeconds = roundedEffectValue(2.2 + windowBonusSeconds)
+    const windowSeconds = roundedEffectValue(2.6 + windowBonusSeconds)
     return effect(`Star streak window ${windowSeconds.toFixed(2)}s`, { windowBonusSeconds, windowSeconds }, {
       streakWindowBonus: windowBonusSeconds,
     })
@@ -375,7 +415,7 @@ const UPGRADE_FORMULAS = {
   wealth(level) {
     const doubleStarPercent = level * 8
     return effect(
-      `Cluster chance +${doubleStarPercent}% (stacks with Lucky Scrap)`,
+      `Star trails +${doubleStarPercent * 2}% longer`,
       { doubleStarPercent },
       {
         doubleStarBonus: doubleStarPercent / 100,
@@ -404,7 +444,7 @@ const UPGRADE_FORMULAS = {
     const warningBonusSeconds = roundedEffectValue(level * 0.3)
     const label = level === 0
       ? 'Gust warnings at base length'
-      : `Gust warning +${warningBonusSeconds.toFixed(2)}s`
+      : `Wind warning +${warningBonusSeconds.toFixed(2)}s`
     return effect(label, { warningBonusSeconds }, {
       windWarningBonus: warningBonusSeconds,
     })
@@ -412,8 +452,8 @@ const UPGRADE_FORMULAS = {
   bounty(level) {
     const starBonus = level * 2
     const label = level === 0
-      ? 'Formation clears pay base stars'
-      : `Formation clears +${starBonus}★`
+      ? 'Arches pay base stars'
+      : `Arches +${starBonus}★`
     return effect(label, { starBonus }, {
       gateStarBonus: starBonus,
     })
@@ -439,8 +479,8 @@ const UPGRADE_FORMULAS = {
   mail(level) {
     const nearMissMeters = level
     const label = level === 0
-      ? 'Near misses pay base meters'
-      : `Near misses +${nearMissMeters}m`
+      ? 'Close calls pay base metres'
+      : `Close calls +${nearMissMeters}m`
     return effect(label, { nearMissMeters }, {
       nearMissPayBonus: nearMissMeters,
     })
@@ -453,6 +493,22 @@ const UPGRADE_FORMULAS = {
     return effect(label, { holdBonusSeconds }, {
       comboHoldBonus: holdBonusSeconds,
     })
+  },
+  roll(level) {
+    const cooldownSeconds = roundedEffectValue(Math.max(1.1, 2.6 - level * 0.45))
+    return effect(level === 0 ? `Dodges only · every ${cooldownSeconds.toFixed(2)}s` : `Knocks hazards away · every ${cooldownSeconds.toFixed(2)}s`, { cooldownSeconds }, { rollLevel: level })
+  },
+  loop(level) {
+    return effect(level === 0 ? 'Loop locked' : 'Loop pays +4★ · every 7s', { unlocked: level > 0 }, { loopLevel: level })
+  },
+  spring(level) {
+    return effect(level === 0 ? 'No spring' : `${level} free bounce${level === 1 ? '' : 's'} per flight`, { bounces: level }, { bounceCharges: level })
+  },
+  breeze(level) {
+    return effect(level === 0 ? 'No second wind' : `${level} rescue${level === 1 ? '' : 's'} per flight`, { rescues: level }, { secondWinds: level })
+  },
+  wingman(level) {
+    return effect(level === 0 ? 'Flying solo' : `${level} wingmate${level === 1 ? '' : 's'} beside you`, { wingmates: level }, { wingmates: level })
   },
 }
 
@@ -641,6 +697,11 @@ export function getUpgradeEffects() {
     ...purse.runtime,
     ...mail.runtime,
     ...patient.runtime,
+    ...formulas.roll.runtime,
+    ...formulas.loop.runtime,
+    ...formulas.spring.runtime,
+    ...formulas.breeze.runtime,
+    ...formulas.wingman.runtime,
     synergyGold,
     synergyFever,
     // Max fever + streak: a tiny extra fever duration (feel, not a new system).

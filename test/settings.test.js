@@ -12,11 +12,11 @@ describe('first-run settings defaults', () => {
     Object.defineProperty(navigator, 'maxTouchPoints', { value: originalMaxTouchPoints, configurable: true })
   })
 
-  test('defaults to joystick + low-power on a touch device', () => {
+  test('defaults to a floating stick and the full picture on a touch device', () => {
     Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true })
     const s = loadSettings()
     expect(s.controlMode).toBe('joystick')
-    expect(s.lowPower).toBe(true)
+    expect(s.lowPower).toBe(false)
   })
 
   test('defaults to mouse + full quality on a non-touch device', () => {

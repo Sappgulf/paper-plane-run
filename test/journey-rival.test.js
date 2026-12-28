@@ -46,3 +46,20 @@ describe('Red Dart race', () => {
     expect(getRivalRaceResult(race).won).toBe(false)
   })
 })
+
+it('a chase keeps the Red Dart in sight, then lets the last stretch decide it', () => {
+  const race = (pace) => {
+    const state = createRivalState({ seed: 4, targetDistance: 960, speed: 26, chase: true })
+    let me = 0
+    let gap = 0
+    while (!getRivalRaceResult(state).playerFinished) {
+      me += pace / 60
+      advanceRivalRace(state, me, 1 / 60)
+      if (me < 600 && me > 120) gap = Math.max(gap, Math.abs(getRivalRaceResult(state).rivalDistance - me))
+    }
+    return { gap, won: getRivalRaceResult(state).won }
+  }
+  expect(race(27).gap).toBeLessThan(60)
+  expect(race(24).won).toBe(false)
+  expect(race(34).won).toBe(true)
+})

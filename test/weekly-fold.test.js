@@ -1,15 +1,16 @@
 import { describe, expect, test } from 'vitest'
 import { WEEKLY_FOLDS, foldById, thisWeeksFold, weeklyKey, weeklySeed } from '../src/game/weekly-fold.js'
+import { PLACE_ORDER } from '../src/sky/names.js'
 
 describe('weekly fold', () => {
-  test('every fold has a stable id, copy, and a non-negative zone offset', () => {
+  test('every fold has a stable id, copy, and a real opening place', () => {
     const ids = new Set(WEEKLY_FOLDS.map((fold) => fold.id))
     expect(ids.size).toBe(WEEKLY_FOLDS.length)
     for (const fold of WEEKLY_FOLDS) {
       expect(fold.icon).toBeTruthy()
       expect(fold.name).toBeTruthy()
       expect(fold.desc).toBeTruthy()
-      expect(fold.zoneOffset).toBeGreaterThanOrEqual(0)
+      expect(PLACE_ORDER).toContain(fold.zone)
     }
   })
 

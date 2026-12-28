@@ -39,6 +39,12 @@ export const FUTURE_PRICE_TABLE = Object.freeze({
     purse: Object.freeze([14, 26, 44]),
     mail: Object.freeze([10, 20, 36]),
     patient: Object.freeze([12, 24, 42]),
+    // Moves: each one changes how you fly, so the first rank is a couple of runs.
+    roll: Object.freeze([24, 44, 70]),
+    loop: Object.freeze([60]),
+    spring: Object.freeze([36, 72]),
+    breeze: Object.freeze([40, 80]),
+    wingman: Object.freeze([55, 110]),
   }),
   planes: Object.freeze({
     mint: 18,
@@ -59,14 +65,13 @@ export const FUTURE_PRICE_TABLE = Object.freeze({
 })
 
 /**
- * Deterministic normal-flight checkpoints measured without misses or streak
- * bonuses. The 0–1 star novice probes are intentionally excluded from this
- * model because they describe early failure, not a representative completed run.
+ * What a flight of each length banks, taken from the low end of the route
+ * tests' simulated flights so the Hangar never promises too quick a purchase.
  */
 export const NORMAL_RUN_EARNINGS = Object.freeze([
-  Object.freeze({ distance: 100, stars: 3.5 }),
-  Object.freeze({ distance: 200, stars: 7 }),
-  Object.freeze({ distance: 350, stars: 12 }),
+  Object.freeze({ distance: 300, stars: 8 }),
+  Object.freeze({ distance: 600, stars: 14 }),
+  Object.freeze({ distance: 1200, stars: 30 }),
 ])
 
 function nonNegativeNumber(value) {

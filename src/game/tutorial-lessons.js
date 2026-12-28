@@ -1,14 +1,14 @@
 /** Distance selects a lesson; each lesson gets its own readable stretch of sky. */
-export const TUTORIAL_LENGTH = 600
+export const TUTORIAL_LENGTH = 640
 export const TUTORIAL_LESSON_MIN_SECONDS = 3.5
 export const TUTORIAL_LESSONS = Object.freeze([
-  { at: 0, title: 'Find your line', text: 'Bank toward the rings with your mouse or arrow keys. Start turns early.', touchText: 'Drag on the sky to bank toward the rings. Start turns early.', joystickText: 'Drag the stick or use the arrows to bank toward the rings. Start turns early.', touchJoystickText: 'Drag the stick to bank toward the rings. Start turns early.' },
-  { at: 65, title: 'Height is fuel', text: 'Your plane always sinks. Gentle turns keep more height than hard banks.' },
-  { at: 135, title: 'Ride the rising air', text: 'Green arrow columns marked UPDRAFT are updrafts: rising air. Fly through one to regain height.' },
-  { at: 210, title: 'Tuck, then flare', text: 'Hold Space or the Tuck button for a short dive. Release to climb and bank bonus meters.', touchText: 'Hold the Tuck button for a short dive. Release to climb and bank bonus meters.' },
-  { at: 270, title: 'Ride the wind', text: 'In Classic and Journey, gusts shove you sideways. The banner names the side before it lands, so lean the other way early.' },
-  { at: 330, title: 'Release while you have height', text: 'A longer tuck pays more. Release before the ground; watch for the RELEASE cue.' },
-  { at: 390, title: 'Take it into the open sky', text: 'Collect stars for upgrades. In Classic, dodge the ink-edged hazards—even down near the ground.' },
+  { at: 0, title: 'Find your line', text: 'Move the mouse, or use the arrow keys, to steer through the rings.', touchText: 'Drag anywhere on the sky to steer through the rings.', joystickText: 'Drag the stick, or use the arrow keys, to steer through the rings.', touchJoystickText: 'Drag anywhere on the sky to steer through the rings.' },
+  { at: 85, title: 'Height is fuel', text: 'A paper plane always sinks. Dive to gain speed, then spend that speed to climb.' },
+  { at: 150, title: 'Ride the rising air', text: 'The green streamers are rising air. Fly through them to get your height back.' },
+  { at: 250, title: 'Tuck, then flare', text: 'Hold Space or the mouse button to dive. Let go and you swoop back up.', touchText: 'Hold Tuck to dive. Let go and you swoop back up.' },
+  { at: 350, title: 'Roll out of trouble', text: 'Tap an arrow key twice, press Q or E, or right-click to roll. Nothing hits you mid-roll.', touchText: 'Tap Roll to spin sideways. Nothing hits you mid-roll.' },
+  { at: 460, title: 'Read the bank of planes', text: 'The little planes by your score are your folds. Every knock costs one, and tape brings one back.' },
+  { at: 550, title: 'Choose your sky', text: 'Each place ends at two hoops. The one you fly through decides where you go next.' },
 ])
 
 /** Explain the active controls without asking touch players to find a keyboard. */

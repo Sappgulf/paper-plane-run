@@ -1,6 +1,7 @@
 # Paper Plane Run
 
-A handcrafted Three.js paper-flight adventure, endless flyer, and route workshop.
+A handcrafted Three.js paper-flight adventure: seven cut-paper places, an endless
+sky with forks in it, a story to fly through, and a course workshop.
 
 **Live:** https://paper-plane-run.vercel.app
 
@@ -10,204 +11,44 @@ npm install && npm run dev
 
 ## The core loop
 
-Three systems make up the whole of the moment-to-moment game. Everything else
-in the project exists to give them somewhere to happen.
+**Height is fuel.** A paper plane only ever falls. Diving turns height into speed and
+climbing spends that speed again, always at a loss. Green streamers mark rising air,
+the only free height there is. The air close to the ground holds you up for a few
+seconds, then wears out. See [`src/sky/flight.js`](src/sky/flight.js).
 
-**Altitude is the resource.** A paper plane only ever falls. You always sink;
-banking hard and holding the nose up both make you sink faster; diving trades
-height for forward speed and climbing spends that speed back out of the same
-pool. Green arrow columns marked **UPDRAFT · LIFT** restore height as you fly
-through them. Updrafts are the only free height in a run, which is what makes their
-placement a route rather than decoration. Touching the ground ends the run — the
-floor is the fail state, not a wall you bounce off. See
-[`src/game/glide.js`](src/game/glide.js).
+**Tuck and flare.** Hold to fold the wings and drop fast. Let go and the speed comes
+back as a climb and a few stars, more of them the lower you dared to go.
 
-**Steering is a bank, not a nudge.** The stick commands a roll angle, and the
-roll angle is what produces lateral acceleration. Reversing means rolling back
-through wings-level first, so every lateral decision is one you are still paying
-for a moment later, and committing early to a gap beats reacting late to it. A
-hard bank also spills lift, so you turn by spending height. Mouse and stick both
-drive this same model — there is no longer a separate, easier aim-mode plane.
-Releasing the stick now damps sideways drift more quickly while keeping the
-roll-and-reverse model. The camera follows your lane and fits upgraded wings
-on portrait screens. See [`src/game/banking.js`](src/game/banking.js).
+**Rolls and loops.** Every plane can roll out of trouble. The Moves tree in the Hangar
+turns the roll into a shove that knocks hazards away, adds a loop, a spring that
+bounces off the ground, a second wind and wingmates who collect with you.
 
-**The Tuck is the one deep move.** Hold to tuck: the nose drops, drag falls
-away, and you trade height for speed far faster than an ordinary dive. Release
-to flare: the charge comes back at once as a climb, a speed burst, and a
-distance payout. Charge grows superlinearly, so the last quarter-second of a
-deep tuck is worth more than its first second — and the whole time you are
-falling toward the ground that now ends the run. A flare below the floor is a
-*save*: you get the climb, but none of the distance. See
-[`src/game/tuck-flare.js`](src/game/tuck-flare.js).
+**Folds.** A knock costs a fold, not the flight: four on Easy, three on Normal, two on
+Hard. Tape found on the way mends one.
 
-**The deck is contested.** Ground effect cushions the plane hard enough that
-committed low flight can be *held* — which is what makes the skim band flyable
-at all, and which also meant that a plane parked in the cushion flew under the
-entire game: every airborne hazard spawned at y ≥ 4.4, side buildings sit
-outside the flyable corridor, and buildings only shove. A hands-off run reached
-32km. The deck lane puts ordinary lethal hazards inside the skim band, planned
-against the same guaranteed gap as every other wave, so the cushion stays
-flyable and stops being free. It ramps in after 240m, because a player should
-meet the cushion before they meet its price. See
-[`src/game/deck-lane.js`](src/game/deck-lane.js).
+**Places and crossroads.** The valley is 80 m wide and 46 m high. Every 640 m the road
+ends at two signed hoops, and the one you fly through picks the next place. Each place
+has five scenes of its own, a landmark that always turns up, and three lost letters.
+Places you have reached become starting points on the menu.
 
-Regular enemy formations take the place of boss rings in endless and Journey
-flights. A clear lane pays a formation reward, and existing Gate Bounty ranks
-now add their star bonus to that reward.
+## How it is built
 
-### Enemies that read at a glance
+| File | What it does |
+|---|---|
+| `src/sky/flight.js` | The plane: speed, height, banking, tuck, moves, folds. No drawing |
+| `src/sky/course.js` | Deals each stretch of road from a seed: scenes, stars, updrafts, forks |
+| `src/sky/run.js` | One flight from launch to landing, for every mode |
+| `src/sky/foes.js` | Flocks, kites, balloons, biplanes, scissors and the hawk |
+| `src/sky/places.js`, `kit.js` | The seven places, cut from a shared kit of houses, arches, ships, books |
+| `src/sky/geo.js`, `material.js` | Paper geometry, and the shaders for paper, water, sky and shadow |
+| `src/sky/stage.js`, `show.js`, `hud.js` | Drawing, camera and the flight readout |
+| `src/flight-engine.js` | Joins flight, input, sound, saves and screens |
+| `src/main.js` | Menu, Journey, Hangar, board, course editor |
 
-The seven evergreen flyers — bird, runaway balloon, loose kite, toy biplane,
-paper dragonfly, paper wasp and the rare diving hawk — each cut from paper with
-their own silhouette in [`src/game/paper-art.js`](src/game/paper-art.js), so a
-threat is nameable before it is reachable (the roster's movement signatures are
-only worth their tuning if the art names the mover). Every kind still shares
-authored paper stocks, a dark cut edge and open-corner danger markers. The hawk
-uses an illustrated folded-paper sprite with a procedural fallback. Birds and
-insects have hinged wing strips that fold in 3D while retaining the original
-art silhouette and collision envelope; reduced motion holds a still pose. Seasons re-cut the most
-frequent hazard rather than repainting the world — Halloween birds are bats,
-Snowfold flurries, Love Notes hearts — and re-weight the roster: spring sends
-the dragonflies, summer the kites and balloons. See
-[`src/game/flyers.js`](src/game/flyers.js).
-
-A few more things make the sky legible and alive. A flyer below the ceiling
-casts a soft ground shadow that spreads as it climbs, so its height reads from
-the street, and the deck lane is where that matters most
-([`src/game/hazard-shadow.js`](src/game/hazard-shadow.js)). A flyer the plane
-squeezes past flinches — the card jolts and the wings quicken — without its
-hit envelope moving at all. And diving biplanes and hawks drift toward your lane
-during the lower half of each dip, bounded by the same gap clamp as every other
-hazard ([`src/game/dive-lean.js`](src/game/dive-lean.js)). A hawk does something
-sharper. Once it has spotted you from far ahead, it rears up and locks onto the
-lane you are in, and its ground shadow marks that lane on the street before it
-stoops. The stoop can reach a plane that has left the gap, and it cannot close
-the gap you are flying through ([`src/game/hawk-stoop.js`](src/game/hawk-stoop.js)).
-
-### Fairness
-
-Every wave contains at least one continuous horizontal gap wide enough for the
-plane plus a margin, and a moving hazard's motion is clamped so it can never
-swing into that gap. The gap can be anywhere in the corridor and moves by a
-bounded amount from wave to wave — enough that you cannot hold one line forever,
-never more than the roll rate can cover. This replaces the old three-fixed-lane
-reservation, which guaranteed the same thing but taught players to solve each
-wave as a three-way multiple choice. Asserted as a property over many seeds in
-[`test/gap-weave.test.js`](test/gap-weave.test.js).
-
-## Reading the screen
-
-Stars, gold stars (+5), boost rockets, shield cuts and magnets have distinct
-original paper silhouettes. Power pickups carry effect labels and active powers
-show remaining seconds. Boost leaves a tapered paper streamer; reduced motion
-keeps its field of view and horizon steady. All six maps use original paper
-plates and instanced landmarks. City streets have continuous lanes, aligned
-intersections and crosswalks; folded sedans, vans, pickups and sleds carry roof,
-window, wheel and lamp details in one draw per vehicle group. See the [flight and world upgrade evidence](docs/flight-world-upgrade-2026-10-02.md).
-
-A game you cannot read is a game you cannot play, and this one had grown a
-HUD chip per system and a banner per event with nothing arbitrating between
-them. Mid-run that meant nine chips and three stacked banners over the plane;
-on a phone in landscape the chrome covered three quarters of the frame. Three
-rules now hold the screen together:
-
-**One banner at a time.** Wind, power and zone banners are sources that request
-the single on-screen slot; the most important request wins and ties go to
-whatever is already showing, so nothing flickers
-([`game/flight-banners.js`](src/game/flight-banners.js)).
-
-**The HUD has a budget.** Distance, stars and altitude are always shown because
-they are the run. Everything else competes for two more slots, ranked by how
-much it changes what you do in the next second — an active Tuck outranks a
-combo total outranks the zone name. Context chips are not ranked at all while
-flying; they are simply not on screen
-([`game/hud-priority.js`](src/game/hud-priority.js)).
-
-**Chrome follows the available space.** Flight UI uses `clamp()` against
-viewport height, because the short edge is what runs out first. The launch
-poster explains each mode and leads with Journey; compact portrait screens
-reduce the heading and setup, while landscape places actions beside the
-heading. Desktop Hangar uses two upgrade columns and four plane columns.
-Longer journals and tools scroll within their panels.
-
-The plane and the hazards are the other half of legibility. A cream plane over
-a cream paper city was the least visible thing on screen, so it carries an
-inflated back-face shell that outlines it in ink against any zone, plus a ground
-marker that tightens and darkens as it descends — lateral position and altitude,
-readable without looking at the altimeter. Hazards are cut from each zone's
-reserved accent, the one colour nothing else in a zone may use.
-
-## Art direction
-
-One rule, applied without exception, and enforced at the loader rather than by
-convention:
-
-1. Cut paper only. Flat fills, hard edges, no photographic texture.
-2. Three tones per zone plus one accent, for the things you must read fast.
-3. Every plane of colour carries fibre grain and at least one fold crease.
-4. Depth is a hard offset shadow between layers, never a blur.
-
-Zone skies, grounds, hazard sprites and plane paper stock are all generated
-from each zone's palette ([`src/game/paper-art.js`](src/game/paper-art.js)), and
-every plane skin flies on the same generated sheet tinted by its own colours.
-The shared palettes keep hazards readable beside the scenery. The release ships
-only the art the game actually loads, and
-[`test/shipped-art.test.js`](test/shipped-art.test.js) fails if a file sits in
-`public/assets` without a reference.
-
-The launch illustration is an original generated cut-paper coast, shipped as
-a 137 kB WebP. Its prompt and source are recorded in
-[`docs/art-provenance.md`](docs/art-provenance.md). Live scenery adds folded
-ridges in one to three instanced layers per zone. These decorative layers use
-their own deterministic sequence and sit outside the flight corridor, so
-quality changes do not consume gameplay randomness or change collisions.
-
-[`src/style.css`](src/style.css) composes flight overlays, screen structure,
-Journey, adaptive layouts, and the shared Paper Flight Club theme. The launch
-poster, workshop, journal, settings, editor, guide, pause, postcards, records,
-and results share ivory stock, ink type, rust actions, and blue/sage cues.
-
-## Features
-
-| Feature |
-|---|
-| Daily seeded route + **Weekly Fold** (ISO-week seed, rotating opening sky, local + remote weekly board) |
-| Near-miss combos, Combo Fever, star streaks |
-| **Ground skim** — the low lane is the dangerous one, so holding it pays; pulling up under control cashes the chain in |
-| **Deck lane** — lethal hazards inside the ground-effect band, so the cushion is a risk you fly rather than a floor you park on |
-| **Risk pays everywhere** — hazard gauntlets bank +3★ for holding the promised gap, tight tower corridors pay a thread bonus, altitude tiers drop golden 5★ arcs, star meters ride fever + skim multipliers, duplicate power orbs refresh instead of wiping, slow-mo is real bullet-time, and wind gusts stream across the sky as weather |
-| **Zones** (City → Harbor → Storm → Sunset → Aurora → Midnight Origami → First Light), a full day of paper in one lap, looping to a fresh morning rather than parking on the last one |
-| **Altitude tiers** — the endless long tail: past 1000m, speed, wave spacing and hazard mix step every 900m under a named modifier, all capped at tier 8 |
-| **Ground life** — laid-out zones with traffic, pedestrians, landmarks and cargo in eight instanced draw calls |
-| **Hazard patterns** — twelve airborne obstacles on named motion patterns, resolved as absolute offsets from their anchor so frame timing cannot move them |
-| **Flyer roster** — every evergreen flyer (bird, balloon, kite, biplane, dragonfly, wasp, hawk) cut with its own silhouette, seasonal bird re-cuts, season-weighted spawn bias, and armored biplanes/hawks that take two Ink Blast hits |
-| **Enemy formations** — find and hold the open lane for stars and distance, with extra stars from Formation Bounty |
-| **Ink Blast weapons tree** — purchasable wing pods auto-fire paper darts, with Salvo and Piercer ranks that visibly add barrels and ink tips |
-| **Plane upgrades** — 25-node tree incl. the Ink Blast weapons branch, Deep Flare, Fever Focus, Steady Hands, Gold Rush + synergies |
-| **Skins** — lifetime-star ladder ending in Golden Fold / Ink Veil / Starcrest / Paper Legend |
-| Daily missions, achievements |
-| **Gauntlet Runner** lifetime award; unfinished missions for retired mechanics migrate without resetting other progress |
-| Ghost best-run race + packed **challenge links** (`?c=`) so a friend races your actual path |
-| Device / daily / weekly / global leaderboard |
-| **Route editor** + share codes |
-| Crash polaroid photo share |
-| Tutorial rings, haptics, generative music |
-| **Pilot’s field notes** and a six-lesson practice flight covering banking, height, updrafts, and Tuck/flare |
-| **Low-power mode**, adaptive quality |
-| **Portable progress** — validated export, restore preview, failed-write rollback, and undo |
-| **A11y** — reduced motion, large sticks, auto-level, colorblind powers |
-| **Analytics** — local funnel + `/api/analytics` |
-| **Living Journey** — Chapter 1 (City→Aurora) + Chapter 2 Desk After Dark, stamps, postcards, Red Dart / stapler finales |
-
-### Removed
-
-Co-op wind, hot-seat, Desk AR, Time Attack, the Ink Blast weapon, the physics
-toys (torn wing, paperclip, rubber-band sling) and prestige were cut. Each was a
-separate verb competing with the core loop for tuning attention, and none was a
-reason to open the game twice. The prestige cosmetics survived the cut — they
-are now the far end of the same lifetime-star ladder every other plane sits on.
-The route editor stayed.
+The flight, the course and the hazards know nothing about Three.js, so the tests fly
+whole routes in Node. The same seed always lays the same route: daily and weekly
+flights are the same for everyone. All the scenery is cut in code, one mesh per 80 m,
+which keeps a full view at around 20 draw calls.
 
 ## Living Journey
 
@@ -233,17 +74,13 @@ Completing a chapter unfolds an illustrated destination postcard. **Hangar → P
 
 | Input | Action |
 |--------|--------|
-| Mouse / touch drag | Steer — the cursor commands a bank, same as the stick |
-| Arrows / WASD / left stick | Steer |
-| **Space**, or the **Tuck** button | **Tuck** — hold to dive, release to flare; release early when the low-height cue appears |
+| Mouse, arrows / WASD, left stick | Steer |
+| Drag anywhere on the sky (touch) | Steer |
+| **Space**, mouse button, or the **Tuck** button | Hold to dive, let go to flare |
+| **Q** / **E**, double-tap a direction, or the **Roll** button | Roll. Hold up as well for a loop |
+| Shift | Level out |
 | Esc | Pause |
-| Shift | Steady flight / auto-level |
 | M | Toggle sound |
-
-Choose **How to fly** for the field notes or **Tutorial** for a gentle 420m
-practice route. Tutorial lessons stay visible until the next lesson. The pause
-card shows the current route, distance, and collected stars; keyboard focus
-stays inside dialogs and returns to the playfield when you resume.
 
 ## Settings
 
@@ -311,28 +148,17 @@ npm run build
 npm run verify:bundle-budget
 npm run build:ios
 npm run verify:ios-parity
-npm run test:e2e        # dev server — the only mode gameplay.spec.js can run in
-npm run test:e2e:prod   # the real production bundle; skips the dev-hook suite
+npm run test:e2e        # dev server
+npm run test:e2e:prod   # the real production bundle
 ```
 
-[`e2e/gameplay.spec.js`](e2e/gameplay.spec.js) steps the simulation with
-`window.advanceTime` and boots from `#test-*` states, both of which Vite strips
-from a production build — so it skips itself under `test:e2e:prod` rather than
-failing on a missing hook. `smoke.spec.js` runs in both; its fixture-only and
-deferred-engine recovery checks run in development, while production checks
-real navigation, flight and pause/resume against the built bundle.
-[`e2e/polish.spec.js`](e2e/polish.spec.js) checks typing with the engine loaded,
-native keyboard activation, dialog focus, pause/resume, fresh-flight input
-state, the full tutorial, and menus at 320×568, 390×844, 844×390, and 1280×720. CI runs
-both development and production browser suites.
-[`e2e/redesign.spec.js`](e2e/redesign.spec.js) covers persistent upgrade search,
-group filtering, backup/restore/undo, and six-zone scene captures with renderer
-resource bounds. Generated native bundles and test outputs are excluded from
-Vite's source watcher so writing artifacts cannot reload a flight under test.
+`test/sky-flight.test.js` holds the plane to its rules: no climb is ever free, a knock
+costs one fold, upgrades change the flight. `test/sky-route.test.js` cuts every scene of
+every place and flies whole routes with the pilot in `test/sky-pilot.js`. The browser
+specs in `e2e/` cover the menus, the Hangar, saves, and launching, flying, pausing and
+landing on desktop and phone sizes.
 
-In development, add `?seed=any-readable-label` to a URL to replay a classic
-or endless run with deterministic randomness; the active seed is included in
-`render_game_to_text()` for browser-test diagnostics.
+The version before this rebuild is kept at the git tag `classic-v1`.
 
 ## iOS
 

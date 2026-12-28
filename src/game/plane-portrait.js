@@ -1,10 +1,10 @@
-import { getPlaneGeometrySpec } from '../plane-models.js'
+import { FOLDS } from '../sky/folds.js'
 
 /** Skins point their Hangar portrait at this prefix instead of a photo file. */
 export const PLANE_PORTRAIT_PREFIX = 'paper:plane:'
 
-const INK = '#2b2b2b'
-const PAPER = '#eadfc8'
+const PAPER = '#dfe6d6'
+const SHADOW = '#c0cbb9'
 const portraitCache = new Map()
 
 function hexColor(value, fallback) {
@@ -19,77 +19,87 @@ function mixColor(color, target, amount) {
   return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`
 }
 
+// Seen from over the left shoulder, the way the plane hangs in the sky ahead of you.
+const YAW = -0.62
+const PITCH = 0.86
+function project([x, y, z]) {
+  const cx = x * Math.cos(YAW) - z * Math.sin(YAW)
+  const cz = x * Math.sin(YAW) + z * Math.cos(YAW)
+  return [cx, y * Math.cos(PITCH) - cz * Math.sin(PITCH)]
+}
+
+/** The sheets of one plane, back to front, each with its paper shade. */
+function planeSheets({ silhouette, body, accent }) {
+  const f = FOLDS[silhouette] ?? FOLDS.classic
+  const nose = [0, 0, f.nose]
+  const keel = [0, -f.keel, f.tail * 0.86]
+  const sheets = []
+  for (const side of [1, -1]) {
+    const root = [side * f.root, 0.03, f.tail]
+    const tip = [side * f.span, f.lift, f.tip]
+    const lead = f.square ? [side * f.span, f.lift, f.tip - f.square] : null
+    const edge = lead ?? tip
+    const lit = side < 0 ? 0.1 : -0.1
+    const wing = lead ? [root, tip, lead, nose] : [root, tip, nose]
+    const flap = [[side * f.root * 0.8, 0.075, f.nose + (f.tail - f.nose) * f.flap], edge, nose]
+    if (side < 0) sheets.push({ points: [[-0.05, 0.02, f.tail], keel, nose], color: tone(body, -0.3) })
+    sheets.push({ points: wing, color: tone(body, lit) }, { points: flap, color: tone(accent, lit) })
+    if (side > 0) sheets.push({ points: [[0.05, 0.02, f.tail], keel, nose], color: tone(body, -0.2) })
+    if (f.fin) sheets.push({ points: [tip, [tip[0], tip[1], f.tip - 0.4], [side * (f.span + 0.05), f.lift + f.fin, f.tip + 0.12]], color: tone(accent, -0.08) })
+  }
+  return sheets
+}
+
+function tone(color, amount) {
+  return mixColor(color, amount > 0 ? '#ffffff' : '#3a2f45', Math.abs(amount) * 1.4)
+}
+
 /**
- * Cut-paper portrait of one plane, drawn from its real flight silhouette: a lit
- * and a shaded face split by the fold, accent creases, a hard offset shadow and
- * an ink edge. Matches the paper art in the flight instead of a photograph.
+ * Cut-paper portrait of one plane, folded from the same sizes as the plane you
+ * fly: two lit wings, the flaps in the skin's second colour, the pinched keel,
+ * a soft shadow on the desk and a pale cut edge.
  */
 export function drawPlanePortrait(ctx, size, { body, accent, silhouette } = {}) {
-  const spec = getPlaneGeometrySpec(silhouette)
-  const bodyColor = hexColor(body, 0xfff6ec)
-  const accentColor = hexColor(accent, 0xf0956a)
-  const lit = mixColor(bodyColor, '#ffffff', 0.12)
-  const shade = mixColor(bodyColor, '#000000', 0.2)
-  const wings = [spec.wingL, spec.wingR]
-  const creases = [spec.creaseL, spec.creaseR]
-  const outline = [...wings.flat(), ...creases.flat()]
-  const xs = outline.map(([x]) => Math.abs(x))
-  const ys = outline.map(([, y]) => y)
-  const maxY = Math.max(...ys)
-  const minY = Math.min(...ys)
-  // Fit the wider of the span and the length into the tile, centred on the fold.
-  const scale = (size * 0.84) / Math.max(2 * Math.max(...xs), maxY - minY)
-  const centreY = (maxY + minY) / 2
-  const toCanvas = ([x, y]) => [size / 2 + x * scale, size / 2 - (y - centreY) * scale]
-  const tracePath = (points) => {
+  const sheets = planeSheets({ silhouette, body: hexColor(body, 0xfff6ec), accent: hexColor(accent, 0xf0956a) })
+  const flat = sheets.map((sheet) => ({ ...sheet, points: sheet.points.map(project) }))
+  const xs = flat.flatMap(({ points }) => points.map(([x]) => x))
+  const ys = flat.flatMap(({ points }) => points.map(([, y]) => y))
+  const left = Math.min(...xs)
+  const right = Math.max(...xs)
+  const low = Math.min(...ys)
+  const high = Math.max(...ys)
+  const scale = (size * 0.8) / Math.max(right - left, high - low)
+  const trace = (points) => {
     ctx.beginPath()
-    points.map(toCanvas).forEach(([px, py], index) => (index ? ctx.lineTo(px, py) : ctx.moveTo(px, py)))
+    points.forEach(([x, y], index) => {
+      const px = size / 2 + (x - (left + right) / 2) * scale
+      const py = size * 0.48 - (y - (low + high) / 2) * scale
+      if (index) ctx.lineTo(px, py)
+      else ctx.moveTo(px, py)
+    })
     ctx.closePath()
   }
 
   ctx.fillStyle = PAPER
   ctx.fillRect(0, 0, size, size)
-
-  ctx.lineJoin = 'miter'
-  ctx.strokeStyle = INK
-  ctx.lineWidth = size * 0.02
   ctx.save()
-  ctx.translate(size * 0.03, size * 0.036)
-  ctx.fillStyle = INK
-  for (const wing of wings) {
-    tracePath(wing)
+  ctx.translate(size * 0.035, size * 0.075)
+  ctx.fillStyle = SHADOW
+  for (const { points } of flat) {
+    trace(points)
     ctx.fill()
   }
   ctx.restore()
 
-  wings.forEach((wing, index) => {
-    tracePath(wing)
-    ctx.fillStyle = lit
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = size * 0.008
+  for (const { points, color } of flat) {
+    trace(points)
+    ctx.fillStyle = color
     ctx.fill()
+    ctx.strokeStyle = mixColor(color, '#ffffff', 0.45)
     ctx.stroke()
-    tracePath(creases[index])
-    ctx.fillStyle = shade
-    ctx.fill()
-    ctx.strokeStyle = accentColor
-    ctx.lineWidth = size * 0.012
-    ctx.stroke()
-    ctx.strokeStyle = INK
-    ctx.lineWidth = size * 0.02
-  })
-
-  const [bodyX, bodyY] = toCanvas([spec.body.position[0], spec.body.position[2]])
-  const bodyWidth = spec.body.size[0] * scale
-  const bodyLength = spec.body.size[2] * scale
-  ctx.fillStyle = shade
-  ctx.fillRect(bodyX - bodyWidth / 2, bodyY - bodyLength / 2, bodyWidth, bodyLength)
-  ctx.strokeRect(bodyX - bodyWidth / 2, bodyY - bodyLength / 2, bodyWidth, bodyLength)
-
-  const [noseX, noseY] = toCanvas([0, spec.nose.position[2]])
-  ctx.beginPath()
-  ctx.arc(noseX, noseY, Math.max(2, spec.nose.radius * scale), 0, Math.PI * 2)
-  ctx.fillStyle = accentColor
-  ctx.fill()
-  ctx.stroke()
+  }
 }
 
 /**

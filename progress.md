@@ -745,3 +745,8 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 - Removed the faint precision ring and redundant danger reticle from boss openings. The approach strip now explains the existing center bonus, and the gameplay collision and reward rules remain unchanged.
 - Seasonal promotion toasts yield while the boss strip is visible; other notifications remain visible. Browser coverage verifies both paths.
 - 785 unit tests passed, 7 skipped; 18 desktop/mobile boss and hazard-warning cases passed. Web budget and 29-file iOS parity passed. Dedicated simulator required a restart to restore its input bridge, then a Classic flight reached Punch Foundry with the clear opening and updated instruction visible. Signed iPhone build 18 and asset parity verified.
+
+## 2026-12-28 — A new sky
+- Replaced the flight engine. The plane now flies through seven modelled cut-paper valleys (80 m wide, 46 m high) with forks between places, folds instead of one-hit deaths, rolls, loops, landmarks, lost letters and five new Moves upgrades. Menus, saves, planes, upgrades, Journey, daily, weekly and the course editor carry over.
+- Removed the old engine's modules, tests, art and browser specs. New unit tests fly whole routes in Node; new browser specs cover menus and flights but have not been run here, because no local browser was available. Checked by hand in Chrome at 1280x683, 390x844 and 844x390: every mode, all seven places, a full Journey chapter, about 60 frames a second over a 70 second flight.
+- The previous version is at the tag `classic-v1`.

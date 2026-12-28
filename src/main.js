@@ -7,6 +7,8 @@ import { Haptic } from './haptics.js'
 import { copyNative, isNativeShell, shareNative } from './native-shell.js'
 import { shareBaseUrl } from './share-url.js'
 import { createEngineLoader } from './engine-contract.js'
+import { chooseStart, lettersFound, loadAtlas } from './sky/atlas.js'
+import { PLACE_NAMES, PLACE_ORDER } from './sky/names.js'
 import { EDITOR_PALETTE, editorPlacement, emptyLayout, layoutToShareCode, parseCompact } from './editor.js'
 import { getFunnelSummary, track } from './analytics.js'
 import {
@@ -129,9 +131,9 @@ const pilotNameInput = $('pilot-name')
 let difficulty = { id: safeGetItem('paper-plane-run-diff', 'normal') }
 
 const DIFFICULTY_COPY = Object.freeze({
-  easy: { label: 'Easy', blurb: 'Slower · roomier · more pickups' },
-  normal: { label: 'Normal', blurb: 'Balanced flight · classic chaos' },
-  hard: { label: 'Hard', blurb: 'Faster · denser · meaner wind' },
+  easy: { label: 'Easy', blurb: 'Slower air · four folds · gentle traffic' },
+  normal: { label: 'Normal', blurb: 'Balanced flight · three folds' },
+  hard: { label: 'Hard', blurb: 'Fast air · two folds · busy skies' },
 })
 
 function resolveAssetUrl(url) {
@@ -164,7 +166,7 @@ if (pilotNameInput) {
 
 function syncMuteUi(muted) {
   if (!muteBtn) return
-  muteBtn.textContent = muted ? '🔇' : '🔊'
+  muteBtn.dataset.muted = String(Boolean(muted))
   muteBtn.setAttribute('aria-pressed', String(muted))
   muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute')
 }
@@ -354,7 +356,35 @@ function focusPanel(panel, selector = 'h1, h2, [role="heading"]') {
   requestAnimationFrame(() => target.focus({ preventScroll: true }))
 }
 
+/** The row of places under Fly: tap one you have reached to take off from there. */
+function renderTakeoff() {
+  const box = $('takeoff')
+  if (!box) return
+  const atlas = loadAtlas()
+  box.innerHTML = ''
+  for (const id of PLACE_ORDER) {
+    const known = atlas.places.includes(id)
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'takeoff-stop'
+    button.dataset.place = known ? id : 'unknown'
+    button.disabled = !known
+    button.setAttribute('aria-pressed', String(atlas.last === id))
+    button.setAttribute('aria-label', known ? `${PLACE_NAMES[id]}, ${atlas.letters[id]} of 3 lost letters found` : 'A place you have not reached yet')
+    button.title = known ? `${PLACE_NAMES[id]} · letters ${atlas.letters[id]}/3` : 'Fly further to find this place'
+    const dots = document.createElement('i')
+    for (let n = 0; n < 3; n++) { const dot = document.createElement('u'); if (n < atlas.letters[id]) dot.className = 'on'; dots.append(dot) }
+    button.append(dots)
+    button.addEventListener('click', (event) => { event.stopPropagation(); chooseStart(id); renderTakeoff() })
+    box.append(button)
+  }
+  const found = lettersFound(atlas)
+  const copy = $('fly-copy')
+  if (copy) copy.textContent = `From ${PLACE_NAMES[atlas.last]}, as far as you can go${found ? ` · ${found}/21 letters` : ''}`
+}
+
 function showMenu() {
+  renderTakeoff()
   hideAllPanels()
   menu?.classList.remove('hidden')
   hud?.classList.add('hidden')
@@ -825,8 +855,8 @@ function renderSkins(statusMessage = '', forcedPlaneId = null) {
     if (statusMessage) status.textContent = statusMessage
     else if (buyable > 0) {
       status.textContent = buyable === 1
-        ? '1 plane is ready to buy — highlighted below.'
-        : `${buyable} planes are ready to buy — highlighted below.`
+        ? '1 plane is ready to buy, highlighted below.'
+        : `${buyable} planes are ready to buy, highlighted below.`
     } else status.textContent = ''
   }
   if (forcedPlaneId) {
@@ -1075,7 +1105,7 @@ function renderUpgrades() {
     const gold = getAllUpgradeLevels()
     const goldReady = gold.wingspan >= 3 && gold.trail >= 3
     const feverReady = gold.fever >= 3 && gold.streak >= 3
-    const text = goldReady && feverReady ? '✨ Double synergy active: Gold trail + Fever/Streak bonus' : goldReady ? '✨ Gold synergy active (Wide Wings + Paper Trail maxed)' : feverReady ? '🔥 Fever synergy active (Fever Focus + Steady Hands maxed)' : null
+    const text = goldReady && feverReady ? '✨ Double synergy active: gold trail and star rush' : goldReady ? '✨ Gold synergy active (Wide Wings + Paper Trail maxed)' : feverReady ? '🔥 Star rush synergy active (Fever Focus + Steady Hands maxed)' : null
     if (!text) return null
     const el = document.createElement('div')
     el.className = 'upgrade-path-banner synergy'
@@ -1109,13 +1139,13 @@ function renderUpgrades() {
       intro.textContent = 'No folds match these filters.'
     } else if (affordableCount > 0) {
       const label = filtered ? 'matching upgrade' : 'upgrade'
-      intro.textContent = `You can buy ${affordableCount} ${label}${affordableCount === 1 ? '' : 's'} right now — affordable cards are highlighted.`
+      intro.textContent = `You can buy ${affordableCount} ${label}${affordableCount === 1 ? '' : 's'} right now. They are highlighted below.`
     } else if (upgrades.every((u) => u.maxed)) {
       intro.textContent = filtered
         ? 'All matching folds are maxed. Clear the filter to see other upgrades.'
         : 'Every fold maxed. The rest of the ladder is cosmetic now.'
     } else if (wallet >= 10 && allFresh && !filtered) {
-      intro.textContent = 'Tip: Fold Handling or Lift Crease first — sharper control makes longer runs.'
+      intro.textContent = 'Tip: Fold Handling or Lift Crease first. Sharper control makes longer runs.'
     } else {
       intro.textContent = 'Spend flight stars. Each rank sharpens the plane.'
     }
@@ -1164,7 +1194,7 @@ function renderUpgrades() {
     }
     let blurb = u.blurb
     if (synergyGold && (u.id === 'trail' || u.id === 'wingspan')) blurb += ' · ✨ Gold synergy active'
-    if (synergyFever && (u.id === 'fever' || u.id === 'streak')) blurb += ' · 🔥 Fever synergy active'
+    if (synergyFever && (u.id === 'fever' || u.id === 'streak')) blurb += ' · 🔥 Star rush synergy active'
     // Surface stacking synergy for wealth/luck even before max
     if (u.id === 'wealth') blurb += ' · Stacks with Lucky Scrap'
     if (u.id === 'luck') blurb += ' · Stacks with Gold Rush'
@@ -1182,7 +1212,7 @@ function renderUpgrades() {
     current.textContent = `Current: ${effect.current.label}`
     const next = document.createElement('div')
     next.className = 'u-effect-next'
-    next.textContent = effect.next ? `Next: ${effect.next.label}` : 'Next: MAX — all ranks purchased'
+    next.textContent = effect.next ? `Next: ${effect.next.label}` : 'Fully folded'
     effects.append(current, next)
     card.appendChild(effects)
     if (!u.maxed && !u.canAfford && !lockedByRequirement) {
@@ -1363,7 +1393,7 @@ function renderStats() {
       <div class="logbook-card">
         <span class="logbook-icon">🔥</span>
         <strong class="logbook-num">${totalFever.toLocaleString()}</strong>
-        <span class="logbook-label">Fever Bursts</span>
+        <span class="logbook-label">Star rushes</span>
       </div>
       <div class="logbook-card">
         <span class="logbook-icon">🎯</span>
@@ -1442,14 +1472,14 @@ async function renderBoard(tab = 'local') {
   list.innerHTML = ''
   if (!rows.length) {
     if (remoteFailed) {
-      list.innerHTML = '<li class="board-error">Scores are taking a nap — try again in a moment.</li>'
+      list.innerHTML = '<li class="board-error">Scores are taking a nap. Try again in a moment.</li>'
     } else if (tab === 'weekly') {
       const fold = thisWeeksFold()
-      list.innerHTML = `<li>No scores for ${weeklyKey()} · ${fold.name} yet — go fly!</li>`
+      list.innerHTML = `<li>No scores for ${weeklyKey()} · ${fold.name} yet. Go fly!</li>`
     } else if (tab === 'remote') {
-      list.innerHTML = '<li>No online scores available right now — go fly!</li>'
+      list.innerHTML = '<li>No online scores available right now. Go fly!</li>'
     } else {
-      list.innerHTML = '<li>No scores yet — go fly!</li>'
+      list.innerHTML = '<li>No scores yet. Go fly!</li>'
     }
     return
   }
@@ -1832,7 +1862,7 @@ document.addEventListener('click', (event) => {
   if (kind) {
     event.preventDefault()
     event.stopImmediatePropagation()
-    void startMode(kind)
+    void startMode(kind, kind === 'classic' ? { zone: loadAtlas().last } : {})
     return
   }
   if (button?.id === 'journey-btn') {
@@ -1910,6 +1940,11 @@ function preloadEngine() {
   })
 }
 
+function syncSetupSummary() {
+  const line = $('setup-summary')
+  if (line) line.textContent = `${DIFFICULTY_COPY[difficulty.id]?.label ?? 'Normal'} · ${matchMedia?.('(pointer: coarse)').matches ? 'Touch' : settings.controlMode === 'joystick' ? 'Stick' : 'Mouse'}`
+}
+
 function setShellDifficulty(id, { persist = true } = {}) {
   const copy = DIFFICULTY_COPY[id]
   if (!copy) return
@@ -1920,6 +1955,7 @@ function setShellDifficulty(id, { persist = true } = {}) {
     item.setAttribute('aria-pressed', String(item.dataset.diff === id))
   })
   if ($('diff-blurb')) $('diff-blurb').textContent = copy.blurb
+  syncSetupSummary()
   const twist = todaysTwist()
   const fold = thisWeeksFold()
   if ($('daily-hint')) {
@@ -1929,7 +1965,7 @@ function setShellDifficulty(id, { persist = true } = {}) {
     $('weekly-hint').textContent = `📆 Weekly ${weeklyKey()} · ${fold.icon} ${fold.name}: ${fold.desc}`
   }
   const weeklyBtn = $('weekly-btn')
-  if (weeklyBtn) weeklyBtn.title = `${fold.name} — ${fold.desc}`
+  if (weeklyBtn) weeklyBtn.title = `${fold.name}: ${fold.desc}`
 }
 
 document.querySelectorAll('.diff-btn[data-diff]').forEach((button) => {
@@ -1948,13 +1984,14 @@ function syncShellControlUi() {
     item.classList.toggle('active', item.dataset.ctrl === mode)
     item.setAttribute('aria-pressed', String(item.dataset.ctrl === mode))
   })
+  syncSetupSummary()
   const mouseButton = document.querySelector('.ctrl-btn[data-ctrl="mouse"]')
   if (mouseButton) mouseButton.textContent = isTouchPrimary ? '👆 Touch Aim' : '🖱 Mouse'
   const blurb = $('ctrl-blurb')
   if (blurb) {
     if (mode === 'joystick') {
       blurb.textContent = isTouchPrimary
-        ? 'Drag the stick to fly · Touch Aim hides it'
+        ? 'Drag anywhere on the sky to steer'
         : 'Stick, arrows, or WASD · Mouse mode hides it'
     } else if (isTouchPrimary) {
       blurb.textContent = settings.invertY
@@ -2013,6 +2050,7 @@ $('journey-restart')?.addEventListener('click', () => {
 })
 
 function refreshProgression() {
+  renderTakeoff()
   journey = loadJourney(safeStorage).journey
   mastery = loadMastery(safeStorage).mastery
   refreshMissionBadge()

@@ -1,16 +1,17 @@
 import { UPGRADES } from '../upgrades.js'
 import { SKINS } from '../skins.js'
 import { JOURNEY_VERSION, PILOTS, stepsForChapter } from '../journey.js'
+import { PLACE_ORDER } from '../sky/names.js'
 import { normalizeMasteryState } from '../journey-mastery.js'
 
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024
 const PREFIX = 'paper-plane-run-'
 const COUNTERS = ['wallet', 'lifetime-stars', 'lifetime-distance', 'total-runs', 'lifetime-popped', 'lifetime-fever', 'lifetime-gauntlets', 'best', 'best-easy', 'best-normal', 'best-hard']
 const FLAGS = ['wallet-migrated', 'muted', 'music', 'tutorial', 'hangar-onboard', 'landscape-hint-seen', 'skins-version']
-const OBJECTS = ['upgrades', 'settings-v1', 'missions', 'achievements-claimed', 'journey-v1', 'journey-mastery-v1']
+const OBJECTS = ['upgrades', 'settings-v1', 'missions', 'achievements-claimed', 'journey-v1', 'journey-mastery-v1', 'atlas-v1']
 const ARRAYS = ['skins', 'journey-chapters', 'journey-receipts-v1', 'postcards-v1', 'lb-local']
 const KEYS = new Set([...COUNTERS, ...FLAGS, ...OBJECTS, ...ARRAYS, 'name', 'diff', 'skin'].map(key => PREFIX + key))
-const ghostKey = /^paper-plane-run-ghost-(easy|normal|hard)(-daily|-weekly-\d{4}-W\d{2})?$/
+const ghostKey = /^paper-plane-run-ghost-(?:sky-(?:daily-\d{4}-\d{2}-\d{2}-|weekly-\d{4}-W\d{2}-)?)?(easy|normal|hard)(-daily|-weekly-\d{4}-W\d{2})?$/
 const scoreKey = /^paper-plane-run-lb-(daily\d{4}-\d{2}-\d{2}|weekly\d{4}-W\d{2})(easy|normal|hard)$/
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0
@@ -71,6 +72,7 @@ function validateEntry(key, raw) {
   if (short === 'journey-v1') {
     if (value.version !== JOURNEY_VERSION || typeof value.id !== 'string' || !Number.isInteger(value.seed) || !PILOTS[value.pilotId] || ![1, 2].includes(value.chapter ?? 1) || !nonnegative(value.stepIndex) || value.stepIndex > stepsForChapter(value.chapter ?? 1).length || !Array.isArray(value.completedRouteIds) || !Array.isArray(value.earnedStampIds) || !['active', 'complete'].includes(value.status) || !nonnegative(value.attemptNumber) || value.attemptNumber < 1 || !(value.lastOutcomeReceiptId === null || typeof value.lastOutcomeReceiptId === 'string')) fail('Invalid Journey save.')
   }
+  if (short === 'atlas-v1' && (!Array.isArray(value.places) || value.places.length > 7 || value.places.some(id => !PLACE_ORDER.includes(id)) || !record(value.letters ?? {}))) fail('Invalid travel map.')
   if (short === 'journey-mastery-v1' && !normalizeMasteryState(value)) fail('Unsupported mastery save.')
   if (short === 'settings-v1') {
     // arDesk was stored by older releases and survives loadSettings' merge.

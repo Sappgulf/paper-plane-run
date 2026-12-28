@@ -1,0 +1,78 @@
+/** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
+import { PLACE_NAMES } from './course.js'
+
+const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
+export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
+const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.6 7.2.8-5.4 4.8 1.6 7.1L12 17.6 5.6 21.3 7.2 14.2 1.8 9.4 9 8.6z"/></svg>'
+const POWER = { shield: ['Shield', '#4e8fc0'], boost: ['Tailwind', '#e2703c'], magnet: ['Magnet', '#7a5bb0'], fever: ['Star rush', '#e6a33c'] }
+
+export function createHud(root) {
+  root.innerHTML = ''
+  const el = {}
+  const left = h('div', 'fh-left')
+  el.dist = h('div', 'fh-dist', '<b id="distance">0</b><i>m</i>')
+  const row = h('div', 'fh-row'); el.stars = h('div', 'fh-stars', `${STAR_SVG}<b id="stars">0</b>`)
+  el.folds = h('div', 'fh-folds'); el.folds.setAttribute('role', 'img')
+  row.append(el.stars, el.folds); left.append(el.dist, row)
+
+  const mid = h('div', 'fh-mid')
+  el.place = h('div', 'fh-place', '<span class="fh-name"></span><span class="fh-track"><i></i><em></em></span><span class="fh-next"></span>')
+  mid.append(el.place)
+  el.name = el.place.querySelector('.fh-name'); el.fill = el.place.querySelector('i'); el.rival = el.place.querySelector('em'); el.next = el.place.querySelector('.fh-next')
+
+  el.ruler = h('div', 'fh-ruler', '<span class="fh-air"></span><span class="fh-ground"></span><span class="fh-me"></span>')
+  el.ruler.setAttribute('role', 'img')
+  el.me = el.ruler.querySelector('.fh-me'); el.ground = el.ruler.querySelector('.fh-ground')
+
+  el.powers = h('div', 'fh-powers')
+  el.combo = h('div', 'fh-combo', '<b></b><span>close calls</span><i><u></u></i>')
+  el.comboN = el.combo.querySelector('b'); el.comboFill = el.combo.querySelector('u')
+  el.call = h('div', 'fh-call'); el.call.setAttribute('role', 'status'); el.call.setAttribute('aria-live', 'polite')
+  el.warn = h('div', 'fh-warn')
+  el.card = h('div', 'fh-card', '<small></small><strong></strong><span></span>')
+  el.lesson = h('div', 'fh-lesson', '<strong></strong><span></span>')
+  root.append(left, mid, el.ruler, el.powers, el.combo, el.call, el.warn, el.card, el.lesson)
+
+  const last = {}
+  const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v) } }
+  let callT = 0, callRank = 0, cardT = 0, warnT = 0
+  const bump = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls) }
+  const hud = {
+    el,
+    reset({ best = 0, goal = '' } = {}) { for (const k in last) delete last[k]; el.call.className = 'fh-call'; el.card.classList.remove('on'); el.warn.className = 'fh-warn'; el.lesson.classList.remove('on'); el.powers.innerHTML = ''; callT = cardT = warnT = callRank = 0; hud.best = best; hud.goal = goal },
+    /** One short line in the middle of the sky. A louder one replaces a quieter one. */
+    call(text, { rank = 1, tone = '', time = 1.1 } = {}) { if (callT > 0.25 && rank < callRank) return; callRank = rank; callT = time; el.call.textContent = text; el.call.className = `fh-call ${tone}`; bump(el.call, 'on') },
+    card(small, big, line, time = 2.6) { const [a, b, c] = el.card.children; a.textContent = small; b.textContent = big; c.textContent = line; cardT = time; bump(el.card, 'on') },
+    warn(text, side = 0, time = 1.6) { el.warn.textContent = text; el.warn.className = `fh-warn on ${side < 0 ? 'from-left' : side > 0 ? 'from-right' : ''}`; warnT = time },
+    lesson(title, text) { const [a, b] = el.lesson.children; a.textContent = title; b.textContent = text; el.lesson.classList.toggle('on', !!title) },
+    starPop() { bump(el.stars, 'pop') },
+    foldPop() { bump(el.folds, 'pop') },
+    update(run, dt) {
+      const s = run.s
+      set('d', Math.floor(run.shown ?? s.dist), (v) => { el.dist.firstChild.textContent = v; el.dist.classList.toggle('best', hud.best > 0 && v > hud.best) })
+      set('s', s.stars, (v) => { el.stars.lastChild.textContent = v })
+      set('f', `${s.folds}/${s.maxFolds}`, () => { el.folds.innerHTML = Array.from({ length: Math.min(9, s.maxFolds) }, (_, i) => `<span class="${i < s.folds ? '' : 'gone'}">${FOLD_SVG}</span>`).join(''); el.folds.setAttribute('aria-label', `${s.folds} of ${s.maxFolds} folds left`); el.folds.classList.toggle('last', s.folds === 1) })
+      const zone = run.zoneAt(s.z)
+      set('z', zone, (v) => { el.name.textContent = PLACE_NAMES[v] })
+      const leg = run.length ? 0 : run.legs.length - 1, from = run.length ? 0 : run.legs[leg].from, span = run.length || 640
+      const t = Math.max(0, Math.min(1, (s.dist - from) / span)), left_ = Math.max(0, Math.ceil((from + span - s.dist) / 10) * 10)
+      el.fill.style.transform = `scaleX(${t.toFixed(3)})`
+      set('n', run.goalText ?? (run.length ? `${left_}m to land` : `Crossroads in ${left_}m`), (v) => { el.next.textContent = v })
+      if (run.rivalAt !== undefined) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, (run.rivalAt / span) * 100)}%` } else el.rival.style.display = 'none'
+      const g = run.world.ground(s.x, s.z)
+      el.me.style.bottom = `${Math.min(100, (s.y / 46) * 100)}%`; el.ground.style.height = `${Math.min(80, (g / 46) * 100)}%`
+      set('low', s.y - g < 6 ? 'low' : s.inDraft ? 'rise' : '', (v) => { el.ruler.dataset.state = v })
+      set('c', s.combo, (v) => { el.combo.classList.toggle('on', v > 1); if (v > 1) { el.comboN.textContent = `${v}×`; bump(el.combo, 'pop') } })
+      if (s.combo > 1) el.comboFill.style.transform = `scaleX(${Math.max(0, s.comboT / 4.2).toFixed(2)})`
+      for (const [k, max] of [['fever', 6], ['shield', 14], ['boost', 3.6], ['magnet', 10]]) {
+        const on = s[k] > 0
+        set(`p${k}`, on, (v) => { if (v) { const n = h('div', `fh-power ${k}`, `<span>${POWER[k][0]}</span><i></i>`); n.style.setProperty('--c', POWER[k][1]); el[`p_${k}`] = n; el.powers.append(n) } else el[`p_${k}`]?.remove() })
+        if (on) el[`p_${k}`].lastChild.style.transform = `scaleX(${Math.min(1, s[k] / max).toFixed(2)})`
+      }
+      if (callT > 0 && (callT -= dt) <= 0) el.call.classList.remove('on')
+      if (cardT > 0 && (cardT -= dt) <= 0) el.card.classList.remove('on')
+      if (warnT > 0 && (warnT -= dt) <= 0) el.warn.classList.remove('on')
+    },
+  }
+  return hud
+}

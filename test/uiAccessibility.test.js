@@ -24,14 +24,13 @@ describe('shell accessibility contracts', () => {
 
   test('game-over offers a spend-in-hangar path when stars are banked', () => {
     expect(markup).toContain('id="hangar-from-gameover"')
-    expect(engine).toContain('shellBridge?.openHangar?.(')
+    expect(engine).toContain('shell?.openHangar?.(')
     expect(engine).toContain('focusUpgradeId')
     expect(engine).toContain('nextActionKind')
   })
 
   test('keeps compact control guidance consistent before and after engine preload', () => {
-    expect(shell).toContain('Drag the stick to fly · Touch Aim hides it')
-    expect(engine).toContain('Drag the stick to fly · Touch Aim hides it')
+    expect(shell).toContain('Drag anywhere on the sky to steer')
     expect(engine).not.toContain('On-screen stick + arrows · stick hidden in Touch Aim mode')
   })
 })

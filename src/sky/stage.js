@@ -1,0 +1,201 @@
+/** Draws the world: light, sky, chunks, creatures, plane, scraps of paper. Knows nothing about rules. */
+import {
+  DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
+} from 'three'
+import { aimShadow, createPaperKit, setLinear, toGeometry } from './material.js'
+import { PALETTES } from './palettes.js'
+import * as M from './models.js'
+import { SIGN } from './places.js'
+
+const V = (x, y, z) => new Vector3(x, y, z)
+const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = V(0, 0, 0), _s = V(1, 1, 1)
+const lin = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255].map((v) => Math.pow(v, 2.2))
+const lerp = (a, b, t) => a + (b - a) * t
+
+export const QUALITY = Object.freeze({
+  low: { shadow: 1024, dpr: 1.25, ahead: 5, scraps: 70 },
+  mid: { shadow: 1024, dpr: 1.5, ahead: 5, scraps: 140 },
+  high: { shadow: 2048, dpr: 2, ahead: 6, scraps: 260 },
+})
+
+class Pool {
+  constructor(stage, arrays, max, { mat = 'paper', cast = true } = {}) {
+    this.mesh = new InstancedMesh(toGeometry(arrays), stage.kit[mat], max)
+    this.tint = new InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3)
+    this.tint.setUsage(DynamicDrawUsage)
+    this.mesh.geometry.setAttribute('aTint', this.tint)
+    this.mesh.instanceMatrix.setUsage(DynamicDrawUsage)
+    this.mesh.frustumCulled = false
+    this.mesh.userData.cast = cast
+    this.mesh.count = 0
+    this.max = max
+    this.n = 0
+    stage.scene.add(this.mesh)
+    stage.pools.push(this)
+  }
+  add(x, y, z, rx = 0, ry = 0, rz = 0, s = 1, tint = null, order = 'YXZ') {
+    if (this.n >= this.max) return
+    _p.set(x, y, z); _q.setFromEuler(_e.set(rx, ry, rz, order)); typeof s === 'number' ? _s.set(s, s, s) : _s.set(...s)
+    this.put(_m.compose(_p, _q, _s), tint)
+  }
+  put(m, tint) {
+    if (this.n >= this.max) return
+    m.toArray(this.mesh.instanceMatrix.array, this.n * 16)
+    const t = tint ?? WHITE; this.tint.array[this.n * 3] = t[0]; this.tint.array[this.n * 3 + 1] = t[1]; this.tint.array[this.n * 3 + 2] = t[2]
+    this.n++
+  }
+  flush() {
+    this.mesh.count = this.n
+    this.mesh.visible = this.n > 0
+    if (this.n) { this.mesh.instanceMatrix.clearUpdateRanges(); this.mesh.instanceMatrix.addUpdateRange(0, this.n * 16); this.mesh.instanceMatrix.needsUpdate = true; this.tint.clearUpdateRanges(); this.tint.addUpdateRange(0, this.n * 3); this.tint.needsUpdate = true }
+    this.n = 0
+  }
+}
+const WHITE = [1, 1, 1]
+
+export function createStage({ canvas, quality = 'high', preserve = false }) {
+  const Q = QUALITY[quality] ?? QUALITY.high
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: preserve })
+  renderer.setClearColor(0xf0d8ac, 1)
+  renderer.autoClear = false
+  const kit = createPaperKit({ shadowSize: Q.shadow || 16 })
+  kit.prime(renderer)
+  const scene = new Scene(), camera = new PerspectiveCamera(62, 1, 0.4, 900)
+  scene.add(kit.sky)
+  const stage = { renderer, kit, scene, camera, pools: [], chunks: [], quality, Q, time: 0, shake: 0, fov: 62, reduced: false }
+  const P = (name, arrays, max, o) => { stage[name] = new Pool(stage, arrays, max, o) }
+
+  P('stars', M.starModel(), 140); P('gold', M.starModel(0xffe89a, 0xffb52e), 12)
+  const bird = M.birdModel(0xfdf6e6, 0xf3dcc0), hawk = M.birdModel(0x7c4a3c, 0xa8644a, 0xf0c04a)
+  P('birds', bird.body, 120); P('wings', bird.wing, 120); P('wings2', bird.wing2, 120); P('hawks', hawk.body, 4); P('hawkWings', hawk.wing, 4); P('hawkWings2', hawk.wing2, 4)
+  P('kites', M.kiteModel(), 10)
+  for (const [i, c] of [[0xd9553f, 0xfdf0d6], [0x3f86a3, 0xf8e3b0], [0xe6a33c, 0xfdf4e3]].entries()) P(`balloon${i}`, M.balloonModel(...c), 12)
+  P('biplanes', M.biplaneModel(), 6); P('props', M.propModel(), 6)
+  P('blades', M.scissorModel(false), 8); P('blades2', M.scissorModel(true), 8)
+  for (const k of Object.keys(M.GIFTS)) P(`gift_${k}`, M.GIFTS[k](), 6)
+  P('letters', M.letterModel(), 6); P('lanterns', M.lanternModel(), 90, { cast: false }); P('sails', M.sailsModel(), 24)
+  P('gear0', gearArrays(0), 8); P('gear1', gearArrays(1), 8)
+  P('train', M.trainModel(), 3); P('hooks', M.hookModel(), 4); P('beams', M.beamModel(), 3, { mat: 'veil', cast: false })
+  P('curls', M.ribbonModel(), 160, { mat: 'veil', cast: false }); P('scraps', M.scrapModel(), 420, { cast: false })
+  P('darts', M.dartModel(), 24, { cast: false }); P('rings', M.ringModel(0xe2703c), 16, { cast: false }); P('streaks', M.gustModel(), 90, { mat: 'veil', cast: false })
+  P('paperbirds', craneArrays(), 24)
+
+  // the plane
+  stage.plane = new Group()
+  stage.planeMesh = new Mesh(toGeometry(M.planeModel('classic', 0xf6ecd8, 0xd9694a)), kit.paper)
+  stage.planeMesh.userData.cast = true
+  stage.plane.add(stage.planeMesh)
+  scene.add(stage.plane)
+  stage.mates = [0, 1].map(() => { const m = new Mesh(stage.planeMesh.geometry, kit.paper); m.visible = false; m.userData.cast = true; scene.add(m); return m })
+  stage.rival = new Mesh(toGeometry(M.planeModel('dart', 0xd33a30, 0xfbe9d2)), kit.paper); stage.rival.visible = false; stage.rival.userData.cast = true; scene.add(stage.rival)
+  stage.ghost = new Mesh(toGeometry(M.planeModel('classic', 0xffffff, 0xcfe3f2)), kit.veil); stage.ghost.visible = false; scene.add(stage.ghost)
+
+  stage.setSkin = (skin) => {
+    const old = stage.planeMesh.geometry
+    stage.planeMesh.geometry = toGeometry(M.planeModel(skin.silhouette ?? 'classic', skin.body, skin.accent))
+    stage.mates.forEach((m) => { m.geometry = stage.planeMesh.geometry })
+    old.dispose()
+  }
+
+  /* ---- light ---- */
+  const U = kit.U
+  const KEYS = ['skyTop', 'skyMid', 'skyLow', 'waterA', 'waterB', 'cloud', 'cloudShade', 'sunDisc']
+  const cur = {}
+  const bake = (id) => {
+    const p = PALETTES[id], o = {}
+    for (const k of KEYS) o[k] = lin(p[k])
+    for (const k of ['sunGlow', 'sunCol', 'ambSky', 'ambGround']) o[k] = lin(p[k][0]).map((v) => v * p[k][1])
+    p.ridges.forEach((c, i) => { o[`ridge${i}`] = lin(c) })
+    o.sun = V(...p.sun).normalize().toArray(); o.sunView = V(...p.sunView).normalize().toArray(); o.ridge = p.ridge
+    for (const k of ['night', 'fog', 'clouds', 'stars', 'aurora', 'moon']) o[k] = [p[k]]
+    return o
+  }
+  const baked = Object.fromEntries(Object.keys(PALETTES).map((k) => [k, bake(k)]))
+  const apply = () => {
+    const set = (u, k) => U[u].value.set(...cur[k])
+    set('uSkyTop', 'skyTop'); set('uSkyMid', 'skyMid'); set('uSkyLow', 'skyLow'); set('uWaterA', 'waterA'); set('uWaterB', 'waterB'); set('uCloud', 'cloud'); set('uCloudShade', 'cloudShade'); set('uSunDisc', 'sunDisc')
+    set('uSunGlow', 'sunGlow'); set('uSunCol', 'sunCol'); set('uAmbSky', 'ambSky'); set('uAmbGround', 'ambGround'); set('uSun', 'sun'); set('uSunView', 'sunView')
+    for (let i = 0; i < 4; i++) set(`uRidge${i}`, `ridge${i}`)
+    U.uSun.value.normalize(); U.uSunView.value.normalize()
+    U.uFloorLight.value.set(...cur.sunCol.map((v, i) => v * 0.62 + cur.ambSky[i] * 0.85))
+    U.uRidgeKind.value.set(...cur.ridge)
+    U.uNight.value = cur.night[0]; U.uFogK.value = cur.fog[0] * (stage.fogMul ?? 1); U.uClouds.value = cur.clouds[0]; U.uStars.value = cur.stars[0]; U.uAurora.value = cur.aurora[0]; U.uMoon.value = cur.moon[0]
+  }
+  stage.setPlace = (id) => { stage.place = id; const b = baked[id]; for (const k in b) cur[k] = [...b[k]]; apply() }
+  stage.mixPlace = (a, b, t) => { const A = baked[a], B = baked[b]; for (const k in A) cur[k] = A[k].map((v, i) => lerp(v, B[k][i], t)); cur.moon = [t > 0.5 ? B.moon[0] : A.moon[0]]; stage.place = t > 0.5 ? b : a; apply() }
+  stage.setPlace('city')
+
+  /* ---- chunks ---- */
+  stage.addChunk = (c) => {
+    const mesh = new Mesh(toGeometry(c.arrays.arrays ? c.arrays.arrays() : c.arrays), kit.paper)
+    mesh.frustumCulled = false
+    mesh.userData.cast = true
+    scene.add(mesh)
+    const item = { mesh, z0: c.z0, movers: c.movers, lights: c.lights }
+    stage.chunks.push(item)
+    return item
+  }
+  stage.dropChunk = (item) => { scene.remove(item.mesh); item.mesh.geometry.dispose(); stage.chunks.splice(stage.chunks.indexOf(item), 1) }
+  stage.clearChunks = () => { while (stage.chunks.length) stage.dropChunk(stage.chunks[0]) }
+
+  const signs = new Map()
+  /* ---- moving furniture ---- */
+  stage.drawMovers = (t) => {
+    for (const c of stage.chunks) for (const m of c.movers) {
+      const { kind, x, y, z, ry, s, o } = m
+      if (kind === 'lantern') stage.lanterns.add(x + Math.sin(t * 0.3 + z) * 1.5, y + Math.sin(t * 0.5 + x) * 1.2, z, 0, t * 0.2 + x, 0, s, LANTERN[o.c ?? 0])
+      else if (kind === 'sails') stage.sails.add(x, y, z, 0, ry, t * 0.6 + x, s, null, 'YXZ')
+      else if (kind === 'gear') stage[`gear${o.i}`].add(x, y, z, 0, ry, t * o.spin, s)
+      else if (kind === 'beam') stage.beams.add(x, y, z, 0, t * 0.5, 0, s)
+      else if (kind === 'train') stage.train.add(((t * 11 + 60) % 190) - 110, y, z, 0, Math.PI, 0, 1)
+      else if (kind === 'hook') stage.hooks.add(x, y, z, Math.sin(t * 0.8) * 0.12, ry, Math.sin(t * 0.6) * 0.1, s)
+      else if (kind === 'paperbird') stage.paperbirds.add(x + Math.sin(t * 0.4 + z) * 6, y + Math.sin(t * 0.9 + x), z, 0, Math.cos(t * 0.4 + z) * 0.5 + 0.4, Math.sin(t * 1.4 + x) * 0.12, s, o.i ? [0.98, 0.72, 0.68] : null)
+      else if (kind === 'balloon') stage[`balloon${o.i % 3}`].add(x, y + Math.sin(t * 0.6 + o.i) * 1.4, z, 0, t * 0.1 + o.i, 0, s)
+      else if (kind === 'sign') {
+        let mesh = signs.get(o.zone)
+        if (!mesh) { mesh = stage.makeSign?.(o.zone); if (!mesh) continue; signs.set(o.zone, mesh); scene.add(mesh) }
+        mesh.position.set(x, y, z); mesh.visible = true; mesh.userData.seen = t
+      }
+    }
+    for (const m of signs.values()) if (m.userData.seen !== t) m.visible = false
+  }
+
+  stage.resize = (w, h, dpr = 1) => { stage.size = [w, h, dpr]; renderer.setPixelRatio(Math.min(dpr, stage.lean ? 1.25 : Q.dpr) * (stage.scale ?? 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
+
+  /** Low-power mode: fewer pixels and no shadow pass, without rebuilding anything. */
+  stage.setDetail = (low) => { const was = stage.lean; stage.lean = !!low; stage.scale = low ? Math.min(stage.scale ?? 1, 0.8) : stage.scale ?? 1; if (was !== stage.lean && stage.size) stage.resize(...stage.size) }
+  const casters = []
+  stage.render = (dt, focus) => {
+    stage.time += dt
+    U.uTime.value = stage.time
+    for (const p of stage.pools) p.flush()
+    U.uCam.value.copy(camera.position)
+    kit.sky.position.copy(camera.position)
+    camera.updateMatrixWorld()
+    const casting = !!Q.shadow && !stage.lean
+    if (casting) {
+      aimShadow(kit, _p.set(focus.x * 0.5, 6, focus.z - 40))
+      casters.length = 0
+      scene.traverseVisible((o) => { if (o.isMesh && !o.userData.cast) { casters.push(o); o.visible = false } })
+      scene.overrideMaterial = kit.depth
+      renderer.setRenderTarget(kit.shadow.target)
+      renderer.clear(false, true, false)
+      renderer.render(scene, kit.shadow.cam)
+      scene.overrideMaterial = null
+      renderer.setRenderTarget(null)
+      for (const o of casters) o.visible = true
+    }
+    U.uShadowOn.value = casting ? 1 : 0
+    renderer.clear()
+    renderer.render(scene, camera)
+  }
+  stage.dispose = () => { stage.clearChunks(); renderer.dispose() }
+  return stage
+}
+const LANTERN = [lin(0xff9a5c), lin(0xffc46b), lin(0xff7a6b), lin(0xf9e0a0)]
+export { Pool, SIGN, lin }
+
+import { Cut, craneBird, gearT } from './kit.js'
+import { Geo } from './geo.js'
+function gearArrays(i) { const k = new Cut(() => 0.5, new Geo(1024)); gearT(k, 7 + i * 3, [0xb9785f, 0x7f7aa8][i]); return k.g.arrays() }
+function craneArrays() { const k = new Cut(() => 0.5, new Geo(256)); craneBird(k, 0xffffff); return k.g.arrays() }

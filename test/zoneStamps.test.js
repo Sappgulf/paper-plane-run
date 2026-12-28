@@ -6,9 +6,8 @@ describe('zone stamp presentation contract', () => {
     expect(['city', 'harbor', 'storm', 'aurora'].map(stampSpriteZone)).toEqual(['city', 'harbor', 'storm', 'aurora'])
   })
 
-  it('keeps Chapter 2 zones on the closest available stamp palette', () => {
-    expect(stampSpriteZone('sunset')).toBe('aurora')
-    expect(stampSpriteZone('midnight')).toBe('storm')
+  it('gives Chapter 2 places a stamp of their own', () => {
+    expect(['sunset', 'midnight', 'dawn'].map(stampSpriteZone)).toEqual(['sunset', 'midnight', 'dawn'])
     expect(stampSpriteZone('unknown')).toBe('city')
   })
 

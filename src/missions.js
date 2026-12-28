@@ -4,18 +4,19 @@ import { safeSetItem } from './game/safe-storage.js'
 const KEY = 'paper-plane-run-missions'
 
 const TEMPLATES = [
-  { id: 'stars', label: (n) => `Collect ${n} stars in one run`, type: 'stars', min: 5, max: 18 },
-  { id: 'distance', label: (n) => `Fly ${n}m in one run`, type: 'distance', min: 80, max: 350 },
-  { id: 'combo', label: (n) => `Reach a ${n}x near-miss combo`, type: 'combo', min: 3, max: 8 },
-  { id: 'powers', label: (n) => `Pick up ${n} power-ups in one run`, type: 'powers', min: 1, max: 4 },
-  { id: 'survive_wind', label: (n) => `Survive ${n} wind gusts in one run`, type: 'winds', min: 2, max: 5 },
-  { id: 'hard_dist', label: (n) => `Reach ${n}m on Hard`, type: 'hard_distance', min: 60, max: 200 },
-  { id: 'no_crash_easy', label: (n) => `Fly ${n}m on Easy without crashing early`, type: 'easy_distance', min: 120, max: 300 },
-  { id: 'daily', label: (n) => `Score ${n}m on today's Daily Route`, type: 'daily_distance', min: 70, max: 250 },
-  { id: 'clean_run', label: (n) => `Fly ${n}m without a single power-up`, type: 'clean_distance', min: 90, max: 280 },
-  { id: 'fever_once', label: (n) => `Trigger Combo Fever ${n} time${n > 1 ? 's' : ''} in one run`, type: 'fever', min: 1, max: 2 },
-  { id: 'gauntlet_runner', label: (n) => `Clear ${n} hazard gauntlet${n > 1 ? 's' : ''} in one run`, type: 'gauntlets', min: 1, max: 3 },
-  { id: 'gap_threader', label: (n) => `Thread ${n} tower gap${n > 1 ? 's' : ''} in one run`, type: 'threads', min: 1, max: 2 },
+  { id: 'stars', label: (n) => `Collect ${n} stars in one flight`, type: 'stars', min: 14, max: 40 },
+  { id: 'distance', label: (n) => `Fly ${n}m in one flight`, type: 'distance', min: 400, max: 1300, step: 50 },
+  { id: 'combo', label: (n) => `Chain ${n} close calls`, type: 'combo', min: 3, max: 6 },
+  { id: 'powers', label: (n) => `Pick up ${n} gift${n > 1 ? 's' : ''} in one flight`, type: 'powers', min: 1, max: 2 },
+  { id: 'survive_wind', label: (n) => `Ride out ${n} gust${n > 1 ? 's' : ''} in one flight`, type: 'winds', min: 1, max: 3 },
+  { id: 'hard_dist', label: (n) => `Reach ${n}m on Hard`, type: 'hard_distance', min: 250, max: 700, step: 50 },
+  { id: 'no_crash_easy', label: (n) => `Fly ${n}m on Easy`, type: 'easy_distance', min: 600, max: 1500, step: 50 },
+  { id: 'daily', label: (n) => `Fly ${n}m on today's Daily route`, type: 'daily_distance', min: 300, max: 900, step: 50 },
+  { id: 'clean_run', label: (n) => `Fly ${n}m without a single gift`, type: 'clean_distance', min: 300, max: 800, step: 50 },
+  { id: 'fever_once', label: () => 'Set off a star rush', type: 'fever', min: 1, max: 1 },
+  { id: 'gap_threader', label: (n) => `Fly through ${n} arches in one flight`, type: 'threads', min: 3, max: 7 },
+  { id: 'updraft_rider', label: (n) => `Ride ${n} columns of rising air in one flight`, type: 'updrafts', min: 2, max: 5 },
+  { id: 'flare_master', label: (n) => `Tuck and flare ${n} times in one flight`, type: 'flares', min: 2, max: 6 },
 ]
 
 function loadState() {
@@ -32,7 +33,8 @@ function saveState(s) {
 }
 
 function createMission(template, index, rand) {
-  const target = Math.floor(template.min + rand() * (template.max - template.min + 1))
+  const step = template.step ?? 1
+  const target = template.min + Math.floor(rand() * ((template.max - template.min) / step + 1)) * step
   return {
     id: `${template.id}-${index}`, type: template.type, target,
     label: template.label(target), progress: 0, done: false, claimed: false,
@@ -116,6 +118,12 @@ export function updateMissionsFromRun(stats) {
       case 'gauntlets':
         val = stats.gauntlets ?? 0
         break
+      case 'updrafts':
+        val = stats.updrafts || 0
+        break
+      case 'flares':
+        val = stats.flares || 0
+        break
       case 'threads':
         val = stats.threads ?? 0
         break
@@ -141,7 +149,7 @@ export function claimMission(id) {
   const m = s.missions?.find((x) => x.id === id)
   if (!m || !m.done || m.claimed) return 0
   m.claimed = true
-  const reward = 8 + Math.floor(m.target / 10)
+  const reward = 8 + Math.min(27, Math.floor(m.target / (/distance/.test(m.type) ? 50 : 10)))
   saveState(s)
   return reward
 }

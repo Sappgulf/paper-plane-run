@@ -1,40 +1,38 @@
-/* The Paper Flight Club: one stock, one ink, one action colour. */
+
 :root {
   --paper: #fff9ed; --paper-strong: #fff9edf2; --paper-edge: #d9cfb9;
   --ink: #263d43; --ink-soft: #59696c; --coral: #ac442e; --gold: #e6b950;
   --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-xl: 20px;
   --club-rule: #d9cfb9; --club-blue: #326778; --club-sage: #426d54;
 }
-#c { filter: none; }
+
 #menu { background: linear-gradient(90deg,#dce6e5aa,#dce6e530), url('/assets/opening-flight.webp') center 55% / cover no-repeat; }
-.panel, #gameover {
+.panel,#gameover {
   background: linear-gradient(90deg,#b8cdd4bb,#bfd2d53b), url('/assets/paper-flight-hero.webp') center / cover no-repeat;
 }
-/* The Journey map gets its own paper diorama plate; the menu/game-over share
-   the flight hero. This also keeps the generated world backdrop from being
-   shipped-but-never-painted. */
+
 #journey-panel {
   background: linear-gradient(180deg,#b8cdd488,#fff9ed26), url('/assets/paper-world-backdrop.webp') center / cover no-repeat;
 }
-.panel .menu-card, .manual-card, .pause-card, .postcard-surface, .install-hint-card, #sw-update-banner {
+.panel .menu-card,.manual-card,.pause-card,.postcard-surface,.install-hint-card,#sw-update-banner {
   background: var(--paper); color: var(--ink); border: 1px solid var(--club-rule);
   border-radius: 6px; box-shadow: 7px 9px 0 #263d4324; backdrop-filter: none;
 }
-.panel h1, .panel h2, .manual-card h2, .pause-card h2, .postcard-surface h2, .install-hint-card h3 {
+.panel h1,.panel h2,.manual-card h2,.pause-card h2,.postcard-surface h2,.install-hint-card h3 {
   font-family: Georgia, 'Times New Roman', serif; font-weight: 400; color: var(--ink);
   letter-spacing: -.04em;
 }
 .panel h2 { font-size: clamp(28px,4vw,40px); line-height: 1.1; }
-.tagline, .page-intro, .diff-blurb { color: var(--ink-soft); }
+.tagline,.page-intro,.diff-blurb { color: var(--ink-soft); }
 .chip-label { color: #536564; font-size: 10px; letter-spacing: .16em; }
-button, input, select, textarea { font-family: inherit; }
+button,input,select,textarea { font-family: inherit; }
 button { touch-action: manipulation; }
-.btn-secondary, .editor-toolbar button, .tab, .action-pill, .back-btn {
+.btn-secondary,.editor-toolbar button,.tab,.action-pill,.back-btn {
   border-radius: 6px; background: var(--paper); color: var(--club-blue); border-color: var(--club-rule); box-shadow: none;
 }
-.btn-secondary:hover, .action-pill:hover { background: #ede9d9; }
+.btn-secondary:hover,.action-pill:hover { background: #ede9d9; }
 .linkish { color: var(--club-blue); }
-/* Launch poster. At large widths the art has an entire half of the screen. */
+
 #menu { align-items: flex-start; text-align: left; padding: max(65px,env(safe-area-inset-top)) max(40px,calc((100vw - 1190px)/2)) 24px; justify-content: safe center; }
 #menu .menu-card {
   width: 460px; max-width: 100%; display: flex; flex-direction: column; padding: 0;
@@ -47,8 +45,8 @@ button { touch-action: manipulation; }
 .title-period { color: var(--coral); }
 #menu .tagline { margin: 0; max-width: none; font-size: 15px; line-height: 1.35; font-weight: 700; color: #3b5960; }
 #menu .journey-main-cta { padding: 14px 18px; margin: 0 0 12px; text-align: left; font-size: 19px; }
-#menu .journey-main-cta > span, #menu .action-pill > span { display: flex; justify-content: space-between; align-items: center; }
-#menu .journey-main-cta b, #menu .action-pill b { font-weight: 400; font-size: 21px; }
+#menu .journey-main-cta > span,#menu .action-pill > span { display: flex; justify-content: space-between; align-items: center; }
+#menu .journey-main-cta b,#menu .action-pill b { font-weight: 400; font-size: 21px; }
 #menu .journey-main-cta small { display: block; font-size: 11px; font-weight: 700; opacity: .9; margin-top: 2px; }
 #menu .menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
 #menu .action-pill { font-family: inherit; font-weight: 800; cursor: pointer; border: 1px solid #738c8970; padding: 9px 12px; background: #fff9edf2; color: var(--ink); text-align: left; font-size: 14px; box-shadow: 1px 2px 0 #51686420; }
@@ -77,7 +75,7 @@ button { touch-action: manipulation; }
 #menu .flight-guide-link { align-self: flex-start; grid-column: auto; margin: 8px 0 0; padding: 3px 0; color: #304f55; font-size: 12px; }
 #menu .landscape-hint { font-size: 10px; margin: 4px 0; padding: 5px; background: #fff9ed; border-color: #829d97; color: var(--ink); }
 #menu .engine-status { padding-top: 6px; }
-/* The workshop and logbook use the same paper stock as the launch ticket. */
+
 .hangar-card { width: min(1040px,100%); max-width: min(1040px,100%); padding: 24px; text-align: left; }
 .hangar-top { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; padding: 0 0 12px; margin-bottom: 14px; border-bottom: 1px solid var(--club-rule); }
 .hangar-top > .chip-label { grid-column: 1 / -1; margin-bottom: 4px; }
@@ -93,7 +91,7 @@ button { touch-action: manipulation; }
 .hangar-body .page-intro { max-width: none; margin: 0 0 12px; text-align: left; font-weight: 700; }
 .upgrade-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .upgrade-path-banner { border: 1px solid #b4c4ac; border-left: 4px solid var(--club-sage); border-radius: 4px; background: #eaf0de; box-shadow: none; padding: 12px 14px; margin-bottom: 14px; text-align: left; }
-.upgrade-path-banner strong, .upgrade-path-banner.path-complete strong { color: #315e47; }
+.upgrade-path-banner strong,.upgrade-path-banner.path-complete strong { color: #315e47; }
 .upgrade-path-banner span { color: #52654e; font-weight: 700; }
 .path-buy { align-self: flex-start; margin-top: 8px; }
 .upgrade-controls { margin-bottom: 14px; }
@@ -106,32 +104,32 @@ button { touch-action: manipulation; }
 .hangar-search-clear { border-radius: 5px; border-color: var(--club-rule); color: var(--club-blue); }
 .result-count { margin-top: 6px; font-size: 11px; color: #566d65; }
 .upgrade-empty { padding: 30px 16px; text-align: center; border: 1px dashed #b8c1b2; border-radius: 5px; }
-.upgrade-empty[hidden], [hidden] { display: none !important; }
+.upgrade-empty[hidden],[hidden] { display: none !important; }
 .upgrade-empty strong { font: 28px Georgia,serif; }
 .upgrade-empty p { margin: 8px 0 14px; font-size: 13px; }
-.upgrade-card, .skin-card, .achievement-card, .logbook-card, .milestone-card, .list-card, .settings-list, .stats-diagnostics {
+.upgrade-card,.skin-card,.achievement-card,.logbook-card,.milestone-card,.list-card,.settings-list,.stats-diagnostics {
   background: #fffdf5; border-color: var(--club-rule); border-radius: 5px; box-shadow: 2px 3px 0 #263d430d;
 }
-.upgrade-card.affordable, .skin-card.affordable { background: #fff8df; border-color: #c7ad65; box-shadow: 2px 3px 0 #cfb67522; }
+.upgrade-card.affordable,.skin-card.affordable { background: #fff8df; border-color: #c7ad65; box-shadow: 2px 3px 0 #cfb67522; }
 .upgrade-card.upgrade-recommended { border-color: #78966a; box-shadow: 0 0 0 1px #78966a; }
-.upgrade-card .u-blurb, .upgrade-card .u-effects, .skin-card .meta, .logbook-label, .milestone-copy span { color: #59695e; font-weight: 700; }
+.upgrade-card .u-blurb,.upgrade-card .u-effects,.skin-card .meta,.logbook-label,.milestone-copy span { color: #59695e; font-weight: 700; }
 .upgrade-card .u-effect-next { color: #326778; }
-.u-buy, .claim-btn { min-height: 36px; }
+.u-buy,.claim-btn { min-height: 36px; }
 .upgrade-card.affordable .u-buy { box-shadow: 1px 2px 0 #baa563; }
 .u-buy:disabled { opacity: .55; }
 .plane-preview { border-radius: 5px; border-color: var(--club-rule); box-shadow: none; background: #e8eddf; }
 .plane-preview-stage { background: radial-gradient(ellipse at center,#fffdf5,#ccdccd); }
 .skin-card.equipped { border-color: var(--club-blue); box-shadow: 0 0 0 1px var(--club-blue); }
 .skin-card img { border-radius: 3px; }
-.mission-fill, .mastery-meter i { background: var(--club-blue); }
+.mission-fill,.mastery-meter i { background: var(--club-blue); }
 .mission-row.done .mission-fill { background: var(--club-sage); }
 .set-row { color: var(--ink); border-color: #ded9c8; min-height: 48px; }
-.set-row select, .import-input { border-radius: 4px; border-color: var(--club-rule); color: var(--ink); }
+.set-row select,.import-input { border-radius: 4px; border-color: var(--club-rule); color: var(--ink); }
 #editor-canvas { border-radius: 4px; background: #fffdf5; border-color: #b8c1b2; }
 .board-row.board-me { background: #e7eddd; }
-.board-name small, .board-rank { color: #586963; }
+.board-name small,.board-rank { color: #586963; }
 .back-btn { margin-top: 12px; }
-/* A travel journal, with ink paths and stamped choices. */
+
 .journey-card { width: min(840px,100%); padding: 24px; }
 .journey-heading { padding-bottom: 15px; border-bottom: 1px solid var(--club-rule); }
 .journey-heading .tagline { max-width: none; }
@@ -144,20 +142,20 @@ button { touch-action: manipulation; }
 .journey-summary span { border-radius: 3px; background: #e8e9d9; color: #3d5a50; border-color: #bac8af; }
 .journey-brief { border: 0; }
 .journey-stop-brief { background: #f2ebda; border-left-color: var(--coral); border-radius: 0 4px 4px 0; }
-.journey-stop-brief strong, .journey-section h3, .journey-pilot, .route-objective { color: var(--ink) !important; }
-.journey-premise, .journey-stop-brief p { color: #5c695f; }
+.journey-stop-brief strong,.journey-section h3,.journey-pilot,.route-objective { color: var(--ink) !important; }
+.journey-premise,.journey-stop-brief p { color: #5c695f; }
 .journey-pilot { border-radius: 4px; background: #fffdf5; border-color: var(--club-rule); }
 .journey-pilot.selected { border-color: var(--club-blue); background: #e6eddf; box-shadow: 0 0 0 1px var(--club-blue); }
 .journey-route-card { min-height: 180px; border-radius: 4px; border: 1px solid #abc0b0; background: #edf1e5; box-shadow: 3px 4px 0 #5168641c; }
 .journey-route-card.risky { background: #fbebd9; border-color: #c1896b; }
 .journey-route-card.selected { border-color: var(--club-blue); box-shadow: 0 0 0 1px var(--club-blue), 3px 4px 0 #5168641c; }
 .journey-route-card .route-reward { color: var(--club-blue); }
-.journey-route-card .route-risk, .journey-route-card .route-mechanic { color: #5e6d61 !important; }
+.journey-route-card .route-risk,.journey-route-card .route-mechanic { color: #5e6d61 !important; }
 .journey-result-progress { background: #e7eddb; border-color: #a2b895; color: var(--ink); border-radius: 4px; }
-.postcard-overlay, .manual-overlay { background: #263d43bb; backdrop-filter: blur(4px); }
+.postcard-overlay,.manual-overlay { background: #263d43bb; backdrop-filter: blur(4px); }
 .postcard-kicker { color: var(--club-blue); }
 .postcard-surface { border-radius: 4px; }
-.postcard-route li, .postcard-decorations span { border-radius: 3px; border-color: var(--club-rule); }
+.postcard-route li,.postcard-decorations span { border-radius: 3px; border-color: var(--club-rule); }
 .manual-number { border-radius: 3px; background: #e4e8d7; color: var(--club-sage); }
 .manual-modes { border-radius: 4px; border-color: #aab9a4; }
 #gameover .menu-card { border-top: 4px solid var(--coral); }
@@ -175,56 +173,11 @@ button { touch-action: manipulation; }
 .debrief-highlights b { color: var(--club-blue); font-variant-numeric: tabular-nums; }
 .hangar-spend-cta { background: var(--club-blue) !important; box-shadow: 2px 3px 0 #244e5c !important; }
 .new-best-badge { background: #edce79; box-shadow: none; border-radius: 3px; }
-/* Instrument strip: quieter paper, clear warning states, open centre sky. */
-.hud-card, #flight-route { background: #fff9edeb; border-color: #a5b7aa; border-radius: 5px; box-shadow: 1px 2px 0 #263d4320; backdrop-filter: none; }
-.hud-card > span:first-child { color: #506761; }
-#tutorial-hint { border-radius: 5px; background: #263d43f5; }
-.icon-btn { border-radius: 6px; background: #fff9edeb; color: var(--ink); border-color: #a5b7aa; box-shadow: 1px 2px 0 #263d4320; }
-#fire-btn { border-radius: 10px 10px 4px 4px; background: #fff9edf5; color: var(--coral); border-color: #bf8267; }
-#fire-btn[data-ready='true'] { box-shadow: 2px 3px 0 #263d4324, inset 0 0 0 2px #bf8267; }
-#fire-btn.firing { background: #2a6872; color: var(--paper); }
-#fire-btn[data-cue='release'] { background: #ac442e; color: var(--paper); }
-/* Paired paper controls keep charge and reload legible without another HUD card. */
-#fire-btn, #ink-btn { overflow: hidden; isolation: isolate; }
-#fire-btn > span:not(.action-meter), #ink-btn > span:not(.action-meter) { position: relative; z-index: 1; }
-.action-meter { position: absolute; inset: auto 0 0; height: var(--action-charge, 0%); pointer-events: none; z-index: 0; transition: height .08s linear; }
-#fire-btn .action-meter { background: rgba(103, 191, 176, .38); }
-#ink-btn {
-  position: absolute; z-index: 12; display: grid; place-content: center; gap: 1px;
-  right: max(86px, calc(env(safe-area-inset-right) + 76px));
-  bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
-  width: clamp(46px, 9vh, 62px); height: clamp(46px, 9vh, 62px);
-  border: 2px solid #466073; border-radius: 10px 10px 4px 4px;
-  background: #263d4ff2; color: #fff5df; box-shadow: 2px 3px 0 #263d4324;
-  cursor: pointer; touch-action: manipulation; user-select: none;
-}
-#ink-btn .action-meter { background: rgba(118, 194, 211, .32); }
-#ink-btn[data-ready='true'] { border-color: #eecb78; }
-#ink-btn[data-ready='false'] { color: #d5d7d0; }
-#ink-btn:active { transform: scale(.92); }
-.ink-glyph { font: 900 24px/1 Georgia, serif; color: #ffe1a0; transform: rotate(-90deg); }
-.ink-button-label { font: 900 10px/1.4 'Nunito', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-@media (max-width: 820px) {
-  #ink-btn { width: 72px; height: 72px; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 80px); }
-}
-@media (max-height: 470px) and (max-width: 820px) {
-  #fire-btn, #ink-btn { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); }
-  #ink-btn { right: calc(max(16px, env(safe-area-inset-right)) + 60px); }
-}
-@media (prefers-reduced-motion: reduce) { .action-meter { transition: none; } }
 
-#wind-banner, #power-banner, #zone-banner, #flight-feedback {
-  border-radius: 5px; background: #fff9edf5; box-shadow: 2px 3px 0 #263d4324; backdrop-filter: none;
-}
-#wind-banner { border-color: #829d97; color: var(--club-blue); }
-#power-banner { border-color: #78966a; color: var(--club-sage); }
-#zone-banner { border-color: #bf8267; color: var(--coral); }
-#flight-feedback[data-tone='route'] { border-color: #829d97; color: var(--club-blue); }
-#flight-feedback[data-tone='power'] { border-color: #78966a; color: var(--club-sage); }
+.icon-btn { border-radius: 6px; background: #fff9edeb; color: var(--ink); border-color: #a5b7aa; box-shadow: 1px 2px 0 #263d4320; }
+
 #challenge-toast { border-radius: 5px; background: #fff9edf5; border-color: #829d97; color: var(--club-blue); box-shadow: 2px 3px 0 #263d4324; }
-#stick-base { border-color: #7c9d8d90; background: #fff9ed26; }
-#stick-knob { background: #fff9edaa; border-color: #597b6f; }
-/* Progress travel kit */
+
 .progress-kit { margin-top: 20px; border: 1px solid var(--club-rule); padding: 16px; border-radius: 5px; background: #eef0e1; }
 .progress-kit h3 { font: 24px Georgia,serif; margin-bottom: 6px; }
 .progress-kit p { color: #52685d; font-size: 12px; line-height: 1.5; }
@@ -246,7 +199,7 @@ button { touch-action: manipulation; }
   #menu .tagline { font-size: 13px; }
   #menu .menu-setup { grid-template-columns: 1fr 1fr; gap: 7px 10px; }
   #menu .menu-actions { margin-bottom: 12px; }
-  .hangar-card, .journey-card { padding: 16px; }
+  .hangar-card,.journey-card { padding: 16px; }
   .hangar-top { column-gap: 8px; }
   .hangar-wallet { font-size: 10px; }
   .hangar-group-switch { width: auto; }
@@ -264,7 +217,7 @@ button { touch-action: manipulation; }
   #menu .tagline { display: none; }
   #menu .journey-main-cta { padding: 10px 12px; margin-bottom: 10px; font-size: 17px; }
   #menu .action-pill { padding: 7px 10px; font-size: 12px; }
-  #menu .action-pill small, #menu .journey-main-cta small { font-size: 9px; }
+  #menu .action-pill small,#menu .journey-main-cta small { font-size: 9px; }
   #menu .menu-actions { gap: 6px; margin-bottom: 10px; }
   #menu .action-hangar { display: block; }
   #menu .action-hangar > span { display: flex; }
@@ -293,7 +246,7 @@ button { touch-action: manipulation; }
   #menu .diff-btn { font-size: 10px; min-height: 28px; padding: 4px 1px; }
   #menu .ctrl-btn { font-size: 9px; }
   #menu .flight-guide-link { grid-column: 1; grid-row: 4; margin: 6px 0 0; }
-  #menu .engine-status, #menu .engine-retry { grid-column: 2; }
+  #menu .engine-status,#menu .engine-retry { grid-column: 2; }
   #menu .landscape-hint { display: none; }
 }
 @media (max-width: 360px) {
@@ -319,10 +272,7 @@ html.a11y-reduced-motion #menu * { animation: none; }
   #menu .journey-main-cta { padding: 12px 16px; }
   #menu .action-pill { padding: 7px 12px; }
 }
-/* A 1280x720 monitor leaves the menu about 720px of height after browser
-   chrome, and the launch card was 677px tall starting 65px down: Flight Guide,
-   its last line, fell below the fold. Trim the card's own gaps here, so every
-   action stays on screen without scrolling. */
+
 @media (min-width: 701px) and (min-height: 541px) and (max-height: 760px) {
   #menu { padding-top: 40px; }
   #menu .menu-hero { margin-bottom: 8px; }
@@ -334,15 +284,9 @@ html.a11y-reduced-motion #menu * { animation: none; }
 .backup-import .chip-label { margin: 12px 0 4px; }
 #backup-file { max-width: 100%; font-size: 12px; }
 @media (pointer: coarse) {
-  .u-buy, .upgrade-tree-chip, .hangar-tab, .hangar-group-btn, .claim-btn, .editor-toolbar button { min-height: 44px; }
+  .u-buy,.upgrade-tree-chip,.hangar-tab,.hangar-group-btn,.claim-btn,.editor-toolbar button { min-height: 44px; }
 }
 
-/* ---------------------------------------------------------------------------
-   Cut-paper menus. Every card, button and field is one material: ivory stock,
-   a fine ink edge and a restrained layered shadow. Strong color belongs to
-   actions; navigation and filters stay quiet until selected.
-   Layout (sizes, paddings, media queries) stays in screens/adaptive.css.
-   --------------------------------------------------------------------------- */
 :root {
   --cut-ink: #263d43;
   --cut-ink-soft: #4a6166;
@@ -357,19 +301,15 @@ html.a11y-reduced-motion #menu * { animation: none; }
   --cut-focus: #1d3f4a;
 }
 
-/* Focus: one high-contrast ring for every control, including the ones that
-   previously removed their outline. */
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
-textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visible {
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:not(canvas):focus-visible {
   outline: 3px solid var(--cut-focus); outline-offset: 3px;
 }
-.hangar-search-input:focus, .hangar-search-input:focus-visible {
+.hangar-search-input:focus,.hangar-search-input:focus-visible {
   outline: 3px solid var(--cut-focus); outline-offset: 2px; box-shadow: none; border-color: var(--cut-ink);
 }
 .skin-card:focus-visible { outline: 3px solid var(--cut-focus); outline-offset: 3px; }
 
-/* Primary action: the one solid coral block on each screen. */
-.cta-main, .journey-main-cta {
+.cta-main,.journey-main-cta {
   border: var(--cut-edge); border-radius: var(--cut-radius);
   background: #b64a33; color: var(--paper);
   box-shadow: 0 4px 0 #843e2f, 0 8px 20px #843e2f24;
@@ -379,24 +319,20 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 .cta-main:active { transform: translateY(3px); box-shadow: 0 1px 0 #843e2f; }
 .cta-main:disabled { opacity: .55; box-shadow: none; }
 
-/* Secondary buttons: ivory stock, same edge and shadow as the cards. */
-.btn-secondary, .editor-toolbar button, .tab, .back-btn {
+.btn-secondary,.editor-toolbar button,.tab,.back-btn {
   background: var(--cut-stock); color: var(--club-blue); border: var(--cut-edge-soft); border-radius: 6px;
   box-shadow: var(--cut-shadow-sm); font-weight: 900; min-height: 40px; text-decoration: none;
   transition: transform .08s ease, box-shadow .08s ease, background-color .08s ease;
 }
-.btn-secondary:hover, .editor-toolbar button:hover, .tab:hover, .back-btn:hover { background: #f1ecdb; }
-.btn-secondary:active, .editor-toolbar button:active, .tab:active, .back-btn:active {
+.btn-secondary:hover,.editor-toolbar button:hover,.tab:hover,.back-btn:hover { background: #f1ecdb; }
+.btn-secondary:active,.editor-toolbar button:active,.tab:active,.back-btn:active {
   transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--cut-ink);
 }
-.tab.active, .editor-toolbar button.active {
+.tab.active,.editor-toolbar button.active {
   background: var(--club-blue); color: var(--paper); border-color: var(--club-blue); box-shadow: none; transform: none;
 }
 .back-btn { margin: 14px auto 0; min-width: 180px; align-self: center; }
 
-/* Launch poster: the mode buttons read as one group with matching weight. */
-/* One rhythm for the menu: every gap between items is 10px on both axes, and every
-   mode pill is the same height whatever its caption does. */
 #menu .journey-main-cta { margin-bottom: 10px; }
 #menu .menu-actions { gap: 10px; }
 #menu .action-pill {
@@ -405,12 +341,12 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
 }
 #menu .action-pill:hover { background: #f4efdf; }
-/* Every caption reserves two lines, so one-line and two-line pills share a height. */
+
 @media (max-width: 700px) {
   #menu .action-pill small { min-height: 2.4em; display: flex; align-items: center; }
 }
 #menu .action-pill:active { transform: translate(2px,2px); box-shadow: none; }
-/* Hangar keeps its title-left, caption-right row even though the other pills stack. */
+
 #menu .action-hangar { flex-direction: row; align-items: center; justify-content: space-between; }
 #menu .action-hangar { background: #dde7d0; }
 #menu .action-hangar:hover { background: #d3dfc4; }
@@ -418,17 +354,17 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 #menu .menu-setup {
   background: var(--cut-stock); border: var(--cut-edge); border-radius: var(--cut-radius); box-shadow: var(--cut-shadow);
 }
-/* Difficulty is three equal columns; the control scheme is two. */
+
 #menu .diff-row { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #menu .control-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Narrow equal columns: labels wrap or shrink inside their button and never spill out. */
+
 #menu .diff-btn { padding-inline: 1px; white-space: nowrap; }
 #menu .ctrl-btn { white-space: normal; line-height: 1.15; padding-inline: 4px; }
-#menu .diff-btn, #menu .ctrl-btn {
+#menu .diff-btn,#menu .ctrl-btn {
   border: var(--cut-edge-soft); border-radius: 6px; background: var(--cut-stock); color: var(--ink);
   box-shadow: none; transition: transform .08s ease, box-shadow .08s ease;
 }
-/* Selected buttons are pressed in with an inset edge, never shifted off their row. */
+
 #menu .diff-btn.active { background: var(--club-blue); color: var(--paper); border-color: var(--cut-ink); box-shadow: none; }
 #menu .diff-btn[data-diff=easy].active { background: var(--club-sage); }
 #menu .diff-btn[data-diff=hard].active { background: var(--coral); }
@@ -439,20 +375,17 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 #menu .name-row input:focus-visible { border-color: var(--cut-ink); }
 #menu .flight-guide-link { color: var(--club-blue); text-decoration-thickness: 2px; }
 
-/* Cards: the shared material for everything that lists, reports or chooses. */
-.upgrade-card, .skin-card, .achievement-card, .list-card, .settings-list, .logbook-card,
-.milestone-card, .run-summary, .journey-route-card, .journey-pilot, .progress-kit,
-.stats-diagnostics, .plane-preview, .flight-debrief, .challenge-result {
+.upgrade-card,.skin-card,.achievement-card,.list-card,.settings-list,.logbook-card,.milestone-card,.run-summary,.journey-route-card,.journey-pilot,.progress-kit,.stats-diagnostics,.plane-preview,.flight-debrief,.challenge-result {
   background: var(--cut-stock); border: var(--cut-edge-soft); border-radius: var(--cut-radius);
   box-shadow: var(--cut-shadow-sm);
 }
-.upgrade-card.affordable, .skin-card.affordable { background: #fff4cf; border-color: #8a6a2a; box-shadow: 0 2px 8px #8a6a2a12; }
+.upgrade-card.affordable,.skin-card.affordable { background: #fff4cf; border-color: #8a6a2a; box-shadow: 0 2px 8px #8a6a2a12; }
 .upgrade-card.upgrade-recommended { border-color: var(--club-sage); box-shadow: 0 2px 8px #426d5412; }
 .upgrade-card.upgrade-focus { border-color: var(--club-blue); box-shadow: 0 0 0 1px var(--club-blue); }
 .skin-card.equipped { border-color: var(--club-blue); box-shadow: 0 0 0 1px var(--club-blue); }
 .skin-card.locked-funds { border-style: dashed; }
 .journey-route-card.risky { background: #fbebd9; border-color: #8a4a36; box-shadow: 0 2px 8px #8a4a3612; }
-.journey-route-card.selected, .journey-pilot.selected { border-color: var(--club-blue); box-shadow: 0 0 0 1px var(--club-blue); }
+.journey-route-card.selected,.journey-pilot.selected { border-color: var(--club-blue); box-shadow: 0 0 0 1px var(--club-blue); }
 .journey-route-card:hover { background: #f5f1e2; }
 .journey-route-card.risky:hover { background: #f8e0c9; }
 .journey-pilot { border-width: 2px; }
@@ -460,20 +393,19 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 .progress-kit { background: var(--cut-well); }
 .settings-list { padding: 4px 14px; }
 .set-row { border-bottom: 1px dashed #c6b79e; }
-.set-row select, .import-input, .backup-text, .hangar-search-input {
+.set-row select,.import-input,.backup-text,.hangar-search-input {
   border: var(--cut-edge-soft); border-radius: 6px; background: #fff; color: var(--ink);
 }
 .set-row select { min-height: 40px; padding: 6px 10px; }
 .set-row input[type=checkbox] { accent-color: var(--club-blue); }
-.u-buy, .claim-btn {
+.u-buy,.claim-btn {
   border: var(--cut-edge-soft); border-radius: 6px; background: #edce79; color: var(--ink);
   box-shadow: var(--cut-shadow-sm);
 }
 .upgrade-card.affordable .u-buy { box-shadow: var(--cut-shadow-sm); transform: none; }
-.u-buy:disabled, .claim-btn:disabled { opacity: .55; box-shadow: none; }
+.u-buy:disabled,.claim-btn:disabled { opacity: .55; box-shadow: none; }
 .upgrade-card .u-max { border: var(--cut-edge-soft); border-radius: 6px; box-shadow: none; }
 
-/* Hangar: segmented group, then square-cut tabs that press in when chosen. */
 .hangar-group-switch {
   border: var(--cut-edge-soft); border-radius: 6px; background: var(--cut-well); padding: 3px;
 }
@@ -491,8 +423,7 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 .hangar-search-input { min-height: 42px; border-radius: 6px; }
 .hangar-search-clear { border: var(--cut-edge-soft); border-radius: 6px; box-shadow: var(--cut-shadow-sm); }
 
-/* Panels that float over the sky: the same ink edge and hard shadow. */
-.panel .menu-card, .manual-card, .pause-card, .postcard-surface, .install-hint-card, #sw-update-banner {
+.panel .menu-card,.manual-card,.pause-card,.postcard-surface,.install-hint-card,#sw-update-banner {
   border: var(--cut-edge); border-radius: var(--cut-radius); box-shadow: var(--cut-shadow-lg);
 }
 #menu .menu-card { border: 0; box-shadow: none; border-radius: 0; }
@@ -502,57 +433,46 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 .journey-section { border-top: 2px dashed #c6b79e; }
 .journey-stop-brief { border: var(--cut-edge-soft); border-left: 6px solid var(--coral); border-radius: var(--cut-radius); box-shadow: var(--cut-shadow-sm); background: var(--cut-stock); }
 
-/* Keyboard and touch. Coarse pointers get 44px targets on every menu control. */
-.panel button, .manual-card button, .pause-card button, .postcard-surface button {
+.panel button,.manual-card button,.pause-card button,.postcard-surface button {
   -webkit-tap-highlight-color: transparent;
 }
 @media (pointer: coarse) {
-  .panel button, .manual-card button, .pause-card button, .postcard-surface button,
-  .panel select, .panel input[type=search], .panel input[type=text], #menu .name-row input,
-  .set-row select, .import-input, .backup-text {
+  .panel button,.manual-card button,.pause-card button,.postcard-surface button,.panel select,.panel input[type=search],.panel input[type=text],#menu .name-row input,.set-row select,.import-input,.backup-text {
     min-height: 44px;
   }
-  #menu .name-row input, .hangar-search-input, .import-input, .backup-text, .set-row select { font-size: 16px; }
-  #menu .diff-btn, #menu .ctrl-btn { min-height: 44px; }
+  #menu .name-row input,.hangar-search-input,.import-input,.backup-text,.set-row select { font-size: 16px; }
+  #menu .diff-btn,#menu .ctrl-btn { min-height: 44px; }
   #menu .action-pill { min-height: 64px; }
-  .set-row input[type=checkbox], #menu .inline-check input { width: 22px; height: 22px; }
+  .set-row input[type=checkbox],#menu .inline-check input { width: 22px; height: 22px; }
 }
 
 @media (max-width: 700px) {
-  .menu-card, .hangar-card, .journey-card, .manual-card, .pause-card { border-radius: var(--cut-radius); }
+  .menu-card,.hangar-card,.journey-card,.manual-card,.pause-card { border-radius: var(--cut-radius); }
 }
 
-/* Short viewports: touch screens (phones, landscape phones, small tablets) and small
-   portrait phones at 320px. The 44px touch minimums must not push a primary action off
-   screen. The two setup rows pay for their 44px targets out of the actions grid's row
-   gaps, and the top padding and the gap above Flight Guide are trimmed so the whole card,
-   down to Flight Guide, still fits the viewport. Desktop is unchanged. */
 @media (pointer: coarse) and (max-height: 760px), (max-width: 500px) and (max-height: 620px) {
   #menu { padding-top: max(18px,calc(env(safe-area-inset-top) + 12px)); padding-bottom: 6px; }
   #menu h1 { font-size: 34px; margin-bottom: 4px; }
-  /* The install shortcut sits in the eyebrow's corner on narrow screens. Keep the space, hide the words. */
+  
   html:has(#install-btn[data-install-eligible]:not(.hidden)) #menu .menu-eyebrow { visibility: hidden; }
   #menu .menu-actions { gap: 2px 6px; margin-bottom: 6px; }
   #menu .action-pill { min-height: 44px; padding-block: 4px; }
   #menu .action-pill small { font-size: 9px; line-height: 1.15; min-height: 0; }
   #menu .journey-main-cta { min-height: 46px; margin-bottom: 8px; }
   #menu .menu-setup { padding: 6px 8px; gap: 5px 8px; }
-  #menu .diff-btn, #menu .ctrl-btn { min-height: 44px; }
+  #menu .diff-btn,#menu .ctrl-btn { min-height: 44px; }
   #menu .flight-guide-link { margin-top: 0; min-height: 32px; }
 }
 
-/* Landscape phones: the difficulty labels must fit their narrow buttons. */
 @media (min-width: 701px) and (max-height: 540px) {
   #menu .diff-row { gap: 4px; }
   #menu .diff-btn { font-size: 9.5px; padding-inline: 0; }
 }
 
-/* Very narrow phones: the difficulty row keeps a little more room between its buttons. */
 @media (max-width: 360px) {
   #menu .diff-row { gap: 4px; }
 }
 
-/* Workshop navigation spends its space on the collection, rather than chrome. */
 .hangar-top { padding-bottom: 10px; margin-bottom: 10px; }
 .hangar-top h2 { margin-bottom: 6px; }
 .hangar-group-switch { border: 0; padding: 2px; margin-bottom: 4px; }
@@ -562,7 +482,7 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
 .upgrade-tree-row { flex-wrap: nowrap; overflow-x: auto; padding: 2px 0 5px; scrollbar-width: thin; }
 .upgrade-tree-chip { flex: 0 0 auto; }
 .upgrade-path-banner { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; margin-bottom: 10px; }
-.upgrade-path-banner > strong, .upgrade-path-banner > span { grid-column: 1; }
+.upgrade-path-banner > strong,.upgrade-path-banner > span { grid-column: 1; }
 .upgrade-path-banner .path-buy { grid-column: 2; grid-row: 1 / 3; margin: 0; max-width: 150px; }
 .hangar-back { border: 0; box-shadow: none; background: transparent; margin-top: 8px; }
 .upgrade-card .u-blurb { line-height: 1.45; font-weight: 600; }
@@ -580,12 +500,10 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
   .upgrade-path-banner .path-buy { padding-inline: 8px; max-width: 110px; }
 }
 
-/* Callsign and field notes share a footer, including the iPhone safe area. */
 #menu .menu-footer { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; border-top:1px dashed #c4cbbd; padding-top:5px; }
 #menu .menu-footer .name-row { grid-column:auto; border:0; padding:0; }
 #menu .menu-footer #flight-guide-btn { grid-column:auto; grid-row:auto; margin:0; align-self:center; font-size:11px; }
 
-/* Route selection stays ahead of optional pilot setup. */
 .journey-pilot-picker summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; color:var(--ink); font-size:12px; cursor:pointer; list-style:none; }
 .journey-pilot-picker summary::-webkit-details-marker { display:none; }
 .journey-pilot-picker summary > span:last-child { color:var(--club-blue); font-size:11px; }
@@ -605,13 +523,12 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:not(canvas):focus-visi
   .journey-pilot-picker { padding-top:0; margin:6px 0; }
 }
 
-/* A journal spread on wide screens: the map and route choices share the first view. */
 @media (min-width:1000px) and (min-height:600px) {
   .journey-card { width:min(1040px,100%); display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:12px 28px; align-items:start; }
   .journey-heading { grid-column:1; margin:0; }
-  #journey-map, #journey-brief, .journey-pilot-picker { grid-column:1; }
+  #journey-map,#journey-brief,.journey-pilot-picker { grid-column:1; }
   .journey-card > .journey-section:has(#journey-route-choices) { grid-column:2; grid-row:1 / span 4; border-top:0; padding-top:0; margin:0; }
   .journey-route-choices { grid-template-columns:1fr; }
-  #journey-restart, .journey-card > .back-btn { grid-column:1 / -1; margin:0; }
+  #journey-restart,.journey-card > .back-btn { grid-column:1 / -1; margin:0; }
   .journey-card > .back-btn { justify-self:center; }
 }

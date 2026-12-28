@@ -1,19 +1,16 @@
 /**
  * Small, code-addressable art contract for Journey stamps.
- * The generated sprite sheet stays presentation-only; gameplay state still
+ * The pictures stay presentation-only; gameplay state still
  * refers to the stable zone id and route stamp id.
  */
 export const ZONE_STAMP_SPRITES = Object.freeze({
   city: 'city',
   harbor: 'harbor',
   storm: 'storm',
+  sunset: 'sunset',
   aurora: 'aurora',
-})
-
-const STAMP_FALLBACKS = Object.freeze({
-  sunset: 'aurora',
-  midnight: 'storm',
-  dawn: 'harbor',
+  midnight: 'midnight',
+  dawn: 'dawn',
 })
 
 const ZONE_STAMP_NAMES = Object.freeze({
@@ -27,7 +24,7 @@ const ZONE_STAMP_NAMES = Object.freeze({
 })
 
 export function stampSpriteZone(zoneId = 'city') {
-  return ZONE_STAMP_SPRITES[zoneId] || STAMP_FALLBACKS[zoneId] || 'city'
+  return ZONE_STAMP_SPRITES[zoneId] || 'city'
 }
 
 export function routeRiskLabel(config = {}) {

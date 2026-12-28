@@ -34,11 +34,12 @@ export function sampleGamepadButtons(buttons = []) {
   if (isPressed(13)) dpadY -= 1 // Down
 
   const tuck = isPressed(0) || isPressed(7) || isPressed(6) // A / Cross, RT, LT
+  const roll = isPressed(1) || isPressed(4) || isPressed(5) // B / Circle, LB, RB
   const pause = isPressed(9) || isPressed(8) // Start / Select / Menu
   const mute = isPressed(3) // Y / Triangle
   const startFly = isPressed(0) || isPressed(9)
 
-  return { dpadX, dpadY, tuck, pause, mute, startFly }
+  return { dpadX, dpadY, tuck, roll, pause, mute, startFly }
 }
 
 export function pollFirstActiveGamepad(gamepadList) {
@@ -52,6 +53,7 @@ export function pollFirstActiveGamepad(gamepadList) {
         x: Math.max(-1, Math.min(1, stick.x + btns.dpadX)),
         y: Math.max(-1, Math.min(1, stick.y + btns.dpadY)),
         tuck: btns.tuck,
+        roll: btns.roll,
         pause: btns.pause,
         mute: btns.mute,
         startFly: btns.startFly,

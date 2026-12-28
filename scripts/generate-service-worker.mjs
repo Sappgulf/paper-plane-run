@@ -42,11 +42,10 @@ export function buildPrecacheManifest(directory) {
 }
 
 // Art the first screen and first flight paint: the menu illustration and
-// backdrop, the zone stamp sheet, and the classic plane. Later zones, skins,
+// backdrop and the classic plane. Later zones, skins,
 // bosses and postcards warm in the background after activation.
 const FIRST_RUN_ART = new Set([
   '/assets/paper-flight-hero.webp',
-  '/assets/zone-stamp-sheet.webp',
 ])
 
 function isShellUrl(url) {

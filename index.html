@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Paper Plane" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#c8dff5" />
-    <meta name="description" content="Paper Plane Run — fold your plane and soar through a living paper world. Dodge birds and scissors, chase stars, ride the wind and upgrade your hangar. Free, plays in your browser." />
+    <meta name="description" content="Paper Plane Run: fold your plane and soar through a living paper world. Dodge birds and scissors, chase stars, ride the wind and upgrade your hangar. Free, plays in your browser." />
     <link rel="canonical" href="https://paper-plane-run.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Paper Plane Run" />
@@ -31,87 +31,15 @@
   </head>
   <body>
     <div id="game-root" class="mouse-mode">
-      <canvas id="c" role="img" tabindex="-1" aria-label="Flight playfield. Steer with arrows or WASD. Hold Space to tuck; release to flare. Escape pauses."></canvas>
+      <canvas id="c" role="img" tabindex="-1" aria-label="Flight playfield. Steer with the mouse, arrows or WASD. Hold Space to dive and release to flare. Q and E roll. Escape pauses."></canvas>
       <noscript><p style="position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;font:700 18px system-ui,sans-serif;color:#2b1d1a">Paper Plane Run needs JavaScript to fly. Please enable it and reload.</p></noscript>
-      <div id="speed-fx" aria-hidden="true"></div>
-      <div id="fever-fx" aria-hidden="true"></div>
-      <div id="slow-fx" aria-hidden="true"></div>
-      <div id="edge-indicators" aria-hidden="true"></div>
+      <div id="cloud-veil" aria-hidden="true"></div>
       <div id="warn-flash" aria-hidden="true"></div>
-      <div id="gap-trail" aria-hidden="true"></div>
-      <div id="flight-route" class="hidden" aria-hidden="true">
-        <div class="flight-route-copy">
-          <span id="flight-route-stamp" class="zone-stamp" data-zone="city" role="img" aria-label="Paper City stamp"></span>
-          <div class="flight-route-labels">
-            <span class="flight-route-kicker">Flight path <b id="flight-route-risk">OPEN AIR</b></span>
-            <strong id="flight-route-current">Paper City</strong>
-            <span id="flight-route-next">Open air</span>
-          </div>
-        </div>
-        <div class="flight-route-track"><span id="flight-route-fill"></span></div>
-      </div>
-      <div id="flight-focus" class="hidden" aria-hidden="true">
-        <span class="flight-focus-ring"></span>
-        <span id="flight-focus-cue" class="flight-focus-cue">FOCUS</span>
-      </div>
+      <div id="hud" class="hidden" aria-label="Flight"></div>
 
-      <div id="hud" class="hidden">
-        <div class="hud-card" data-hud-priority="primary"><span class="label">Distance</span><span id="distance">0m</span></div>
-        <!-- Best is the only chip that is not live run state, so it is the one
-             the phone layout drops when the HUD row would otherwise wrap. -->
-        <div class="hud-card" data-hud-priority="tertiary"><span class="label">Best</span><span id="best">0m</span></div>
-        <div class="hud-card stars" data-hud-priority="primary"><span class="label">Stars</span><span id="stars">0</span></div>
-        <div class="hud-card mode-chip" data-hud-priority="tertiary"><span class="label">Mode</span><span id="hud-mode">Normal</span></div>
-        <div class="hud-card zone-chip" data-hud-priority="secondary"><span class="label">Zone</span><span id="hud-zone">Paper City</span></div>
-        <div id="next-zone-hud" class="hud-card next-zone-chip hidden" data-hud-priority="secondary"><span class="label">Next</span><span id="hud-next-zone">—</span></div>
-        <div id="ghost-delta-hud" class="hud-card ghost-delta-chip hidden" data-hud-priority="tertiary"><span class="label">Ghost</span><span id="ghost-delta-val">+0m</span></div>
-        <div id="guardian-hud" class="hud-card guardian-chip hidden" data-hud-priority="secondary"><span class="label">Guardian</span><span id="guardian-hud-val">0</span></div>
-        <div id="journey-objective-hud" class="hud-card journey-objective-chip hidden" data-hud-priority="primary"><span class="label">Route goal</span><span id="journey-objective-val">Reach the destination</span></div>
-        <div id="combo-hud" class="hud-card combo-hud hidden" data-hud-priority="primary">
-          <span class="label">Combo</span>
-          <span id="combo-val">1x</span>
-          <div class="power-bar combo-bar"><div id="combo-fill"></div></div>
-        </div>
-        <!-- Altitude is the run's resource now, so it is a primary chip: the
-             bar is the only place the player can see the thing they are
-             spending on every bank, climb and tuck. -->
-        <div id="altitude-hud" class="hud-card altitude-hud" data-hud-priority="primary">
-          <span class="label">Altitude</span>
-          <span id="altitude-val">8.0</span>
-          <div class="power-bar altitude-bar"><div id="altitude-fill"></div></div>
-        </div>
-        <div id="tuck-hud" class="hud-card tuck-hud hidden" data-hud-priority="primary">
-          <span class="label">Tuck</span>
-          <span id="tuck-val">Hold</span>
-          <div class="power-bar tuck-bar"><div id="tuck-fill"></div></div>
-        </div>
-        <div id="skim-hud" class="hud-card skim-hud hidden" data-hud-priority="primary"><span class="label">Skim</span><span id="skim-val">Skim</span></div>
-        <div id="streak-hud" class="hud-card streak-hud hidden" data-hud-priority="primary">
-          <span class="label">Streak</span>
-          <span id="streak-val">0</span>
-          <div class="power-bar streak-bar"><div id="streak-fill"></div></div>
-        </div>
-        <div id="fever-hud" class="hud-card fever-hud hidden" data-hud-priority="primary"><span class="label">🔥 Fever</span><span id="fever-val">1.5x</span></div>
-        <div id="edge-threats" class="edge-threats hidden" aria-hidden="true">
-          <span id="edge-threat-left" class="edge-threat edge-threat-left hidden"></span>
-          <span id="edge-threat-right" class="edge-threat edge-threat-right hidden"></span>
-        </div>
-        <div id="power-hud" class="hud-card power-hud hidden" data-hud-priority="primary">
-          <span class="label">Power</span>
-          <span id="power-label">—</span>
-          <div class="power-bar"><div id="power-fill"></div></div>
-        </div>
-        <div id="weapon-hud" class="hud-card weapon-hud hidden" data-hud-priority="secondary" data-ready="true">
-          <span class="label">Ink</span>
-          <span id="weapon-val">Ready</span>
-          <div class="power-bar weapon-bar"><div id="weapon-fill"></div></div>
-        </div>
-        <div id="ctrl-hud" class="hud-card mode-chip" data-hud-priority="tertiary"><span class="label">Control</span><span id="hud-ctrl">Mouse</span></div>
-      </div>
-
-      <button id="mute-btn" type="button" class="icon-btn" title="Mute" aria-label="Mute">🔊</button>
-      <button id="pause-btn" type="button" class="icon-btn pause-btn hidden" title="Pause" aria-label="Pause flight">❚❚</button>
-      <button id="install-btn" type="button" class="icon-btn install-btn hidden" title="Install" aria-label="Install Paper Plane Run">⬇️</button>
+      <button id="mute-btn" type="button" class="icon-btn" title="Mute" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="on" d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+      <button id="pause-btn" type="button" class="icon-btn pause-btn hidden" title="Pause" aria-label="Pause flight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+      <button id="install-btn" type="button" class="icon-btn install-btn hidden" title="Install" aria-label="Install Paper Plane Run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v10m-4-4 4 4 4-4M5.5 18.5h13"/></svg></button>
 
       <div id="install-hint" class="hidden" role="dialog" aria-modal="true" aria-labelledby="install-hint-title" aria-label="Install Paper Plane Run">
         <div class="install-hint-card">
@@ -126,30 +54,11 @@
         <button id="sw-update-btn" type="button">Restart</button>
       </div>
 
-      <div id="banner-stack">
-        <aside id="boss-flight" class="boss-flight hidden" aria-label="Boss encounter">
-          <div class="boss-flight-heading"><strong id="boss-flight-name"></strong><span id="boss-flight-range" aria-hidden="true"></span></div>
-          <span id="boss-flight-phase" class="boss-flight-phase" role="status"></span>
-          <div class="boss-flight-track" aria-hidden="true"><i id="boss-flight-fill"></i></div>
-          <p id="boss-flight-guidance"></p>
-        </aside>
-        <div id="wind-banner" class="hidden">💨 Wind gust!</div>
-        <div id="power-banner" class="hidden"></div>
-        <div id="zone-banner" class="hidden"></div>
-        <div id="boost-safety-cue" class="hidden" role="status"></div>
-        <div id="magnet-pull-trail" class="hidden" data-active="false">🧲 Pulling a star</div>
-      </div>
-      <div id="tutorial-hint" class="hidden" role="status" aria-live="polite"><strong id="tutorial-title"></strong><span id="tutorial-copy"></span></div>
-      <div id="combo-float" class="hidden">Near miss!</div>
-      <div id="flight-feedback" class="hidden" role="status" aria-live="polite"></div>
       <div id="challenge-toast" class="hidden" role="status"></div>
 
-      <div id="stick-zone" class="hidden" aria-hidden="true">
-        <div id="stick-base"><div id="stick-knob"></div></div>
-        <p class="stick-hint">Fly</p>
-      </div>
-      <button id="ink-btn" type="button" class="hidden" aria-label="Ink Blaster — tap to fire" title="Tap to fire Ink Blast"><span class="action-meter" aria-hidden="true"></span><span class="ink-glyph" aria-hidden="true">➤</span><span class="ink-button-label">Ink</span></button>
-      <button id="fire-btn" type="button" class="hidden" title="Tuck — hold to dive, release to flare (Space)"><span class="action-meter" aria-hidden="true"></span><span class="tuck-glyph" aria-hidden="true">⌄</span><span class="tuck-button-label">Tuck</span></button>
+      <div id="stick-zone" class="hidden" aria-hidden="true"><div id="stick-base"><div id="stick-knob"></div></div></div>
+      <button id="roll-btn" type="button" class="sky-btn hidden" aria-label="Barrel roll. Hold up as well for a loop"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12a10 10 0 0 1 17-2M25 20A10 10 0 0 1 8 22"/><path d="m25 4 0 7-7 0M7 28l0-7 7 0"/></svg><span>Roll</span></button>
+      <button id="fire-btn" type="button" class="sky-btn hidden" aria-label="Tuck. Hold to dive, release to flare"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m8 9 8 7 8-7M8 17l8 7 8-7"/></svg><span>Tuck</span></button>
 
       <!-- MAIN MENU -->
       <div id="menu" class="panel menu-panel">
@@ -162,17 +71,19 @@
           </div>
 
 
-          <button id="journey-btn" type="button" class="cta-main journey-main-cta" data-cta="primary" aria-describedby="journey-launch-copy"><span>Begin Journey <b aria-hidden="true">↗</b></span><small id="journey-launch-copy">A story in four flights. Two chapters of sky.</small></button>
+          <button id="start-btn" type="button" class="cta-main fly-cta" data-cta="primary" aria-describedby="fly-copy"><span>Fly <b aria-hidden="true">↗</b></span><small id="fly-copy">From Paper City, as far as you can go</small></button>
+          <div id="takeoff" class="takeoff" role="group" aria-label="Take off from"></div>
 
           <div class="menu-actions">
-            <button id="start-btn" type="button" class="action-pill" title="The original endless flight"><span>Classic <b aria-hidden="true">↗</b></span><small>Chase your longest flight</small></button>
-            <button id="daily-btn" type="button" class="action-pill" title="Same seeded route as everyone today — compare scores"><span>Daily <b aria-hidden="true">↗</b></span><small>One route. A fresh challenge.</small></button>
-            <button id="weekly-btn" type="button" class="action-pill" title="This week's folded map — same seed, rotating sky"><span>Weekly <b aria-hidden="true">↗</b></span><small>A new map every Monday</small></button>
-            <button id="tutorial-btn" type="button" class="action-pill" title="Learn the controls with tutorial rings, no hazards"><span>Tutorial <b aria-hidden="true">↗</b></span><small>Learn to ride the wind</small></button>
+            <button id="journey-btn" type="button" class="action-pill journey-main-cta" aria-describedby="journey-launch-copy"><span>Journey <b aria-hidden="true">↗</b></span><small id="journey-launch-copy">A story in four flights</small></button>
+            <button id="tutorial-btn" type="button" class="action-pill" title="Learn the controls with rings and no hazards"><span>Tutorial <b aria-hidden="true">↗</b></span><small>Learn to ride the wind</small></button>
+            <button id="daily-btn" type="button" class="action-pill" title="Same route for everyone today. Compare scores"><span>Daily <b aria-hidden="true">↗</b></span><small>One route. A fresh challenge.</small></button>
+            <button id="weekly-btn" type="button" class="action-pill" title="This week's folded map, the same for everyone"><span>Weekly <b aria-hidden="true">↗</b></span><small>A new map every Monday</small></button>
             <button id="hangar-btn" type="button" class="action-pill action-hangar" data-cta="secondary" title="Upgrades, skins, missions, achievements &amp; settings"><span>Hangar <b aria-hidden="true">↗</b></span><small>Make your next fold better · <span id="wallet-stars" class="hangar-wallet-chip">0</span>★</small></button>
           </div>
 
-          <div class="menu-section menu-setup">
+          <details class="menu-section menu-setup">
+            <summary><span>Flight settings</span><b id="setup-summary">Normal · Mouse</b></summary>
             <div class="menu-setup-col">
               <span class="chip-label">Difficulty</span>
               <div class="diff-row" role="group" aria-label="Difficulty">
@@ -180,7 +91,7 @@
                 <button type="button" class="diff-btn active" data-diff="normal">Normal</button>
                 <button type="button" class="diff-btn" data-diff="hard">Hard</button>
               </div>
-              <p id="diff-blurb" class="diff-blurb">Balanced flight · classic chaos</p>
+              <p id="diff-blurb" class="diff-blurb">Balanced flight · three folds</p>
             </div>
             <div class="menu-setup-col">
               <span class="chip-label">Controls</span>
@@ -188,11 +99,11 @@
                 <button type="button" class="diff-btn ctrl-btn active" data-ctrl="mouse">Mouse</button>
                 <button type="button" class="diff-btn ctrl-btn" data-ctrl="joystick">Stick</button>
               </div>
-              <p id="ctrl-blurb" class="diff-blurb">Move cursor to bank · arrows work too</p>
+              <p id="ctrl-blurb" class="diff-blurb">Move the mouse to steer · arrows work too</p>
               <label class="inline-check"><input type="checkbox" id="menu-invert-y" /> Invert up/down</label>
             </div>
             <div class="menu-footer"><label class="name-row">Callsign <input id="pilot-name" maxlength="16" placeholder="Pilot" autocomplete="nickname" /></label><button id="flight-guide-btn" type="button" class="linkish flight-guide-link">How to fly <span aria-hidden="true">↗</span></button></div>
-          </div>
+          </details>
 
           <div id="engine-status" class="engine-status hidden" role="status" aria-live="polite">
             <span id="engine-status-message"></span>
@@ -203,7 +114,7 @@
             <p id="daily-hint" class="mini-hint">📅 Daily route races a ghost of your best fold</p>
             <p id="weekly-hint" class="mini-hint">📆 Weekly Fold rotates the opening sky</p>
           </div>
-          <button id="landscape-hint" type="button" class="landscape-hint hidden">📱↔️ Tip: rotate to landscape for a wider view — tap to dismiss</button>
+          <button id="landscape-hint" type="button" class="landscape-hint hidden">📱↔️ Tip: rotate to landscape for a wider view. Tap to dismiss</button>
         </div>
       </div>
 
@@ -213,17 +124,15 @@
           <h2 id="flight-guide-title">A good fold goes further.</h2>
           <p class="manual-intro">One plane. A sky full of choices.</p>
           <div class="manual-lessons">
-            <article><span class="manual-number">01</span><div><h3>Bank into the gap</h3><p>Mouse, touch, arrows or WASD steer your wings. Commit early: turning takes time and spends height.</p></div></article>
-            <article><span class="manual-number">02</span><div><h3>Keep some sky beneath you</h3><p>You always sink. Green arrow columns marked UPDRAFT restore height. Low flight earns skim rewards, but hazards patrol the deck too.</p></div></article>
-            <article><span class="manual-number">03</span><div><h3>Tuck. Release. Flare.</h3><p>Hold <kbd>Space</kbd> or <b>Tuck</b> for a dive. Release above the ground to climb, burst forward and bank meters. Start with short holds.</p></div></article>
-            <article><span class="manual-number">04</span><div><h3>Ink when it counts</h3><p>Unlock Ink Blast in the Hangar. It fires automatically at nearby threats; tap Ink to send a dart ahead when it is ready.</p></div></article>
+            <article><span class="manual-number">01</span><div><h3>Steer anywhere</h3><p>Move the mouse, use the arrows or WASD, or drag on the sky. The valley is wide, so go over, under and around.</p></div></article>
+            <article><span class="manual-number">02</span><div><h3>Height is fuel</h3><p>You always sink. Dive for speed, then climb on that speed. Green streamers are rising air and give height for free.</p></div></article>
+            <article><span class="manual-number">03</span><div><h3>Tuck, then flare</h3><p>Hold <kbd>Space</kbd>, the mouse button or <b>Tuck</b> to dive. Let go to swoop back up. Closer to the ground pays more.</p></div></article>
+            <article><span class="manual-number">04</span><div><h3>Roll out of trouble</h3><p>Press <kbd>Q</kbd> or <kbd>E</kbd>, tap a direction twice, or use <b>Roll</b>. Nothing hits you while you spin.</p></div></article>
+            <article><span class="manual-number">05</span><div><h3>Mind your folds</h3><p>Each knock costs a fold. Green tape brings one back. Lose the last and the flight is over.</p></div></article>
+            <article><span class="manual-number">06</span><div><h3>Choose your sky</h3><p>Every place ends at two hoops. Fly through one to pick where you go next. Three lost letters hide in each place.</p></div></article>
           </div>
-          <figure class="manual-sky-watch">
-            <img src="./assets/sky-watch-enemies.webp" width="960" height="540" loading="lazy" alt="Paper-craft illustrations of a hawk, biplane and wasp" />
-            <figcaption><b>Watch the sky</b><span>Hawks commit to a dive, biplanes carry armor, and wasps weave. Watch their warning rings and leave room to turn.</span></figcaption>
-          </figure>
-          <div class="manual-modes"><b>Pick your sky</b><p>Journey tells a four-flight story. Classic goes as far as you can. Daily and Weekly share a seeded route. Tutorial gives you a gentle practice flight.</p></div>
-          <p class="manual-keys"><kbd>Esc</kbd> Pause <span>·</span> <kbd>M</kbd> Mute <span>·</span> <kbd>Shift</kbd> Steady flight</p>
+          <div class="manual-modes"><b>Pick your flight</b><p>Fly goes as far as you can. Journey is a story in four flights. Daily and Weekly give everyone the same route. Tutorial is a gentle practice.</p></div>
+          <p class="manual-keys"><kbd>Esc</kbd> Pause <span>·</span> <kbd>M</kbd> Mute</p>
           <button id="flight-guide-close" type="button" class="cta-main">Ready to fly</button>
         </div>
       </div>
@@ -300,7 +209,7 @@
               <ul id="missions-list" class="list-card"></ul>
             </section>
             <section id="tab-achievements" class="hangar-page hidden" role="tabpanel" aria-labelledby="hangar-tab-achievements">
-              <p class="page-intro">Lifetime milestones — claim each tier once you clear it.</p>
+              <p class="page-intro">Lifetime milestones. Claim each tier once you clear it.</p>
               <div id="achievements-list"></div>
             </section>
             <section id="tab-board" class="hangar-page hidden" role="tabpanel" aria-labelledby="hangar-tab-board">
@@ -314,7 +223,7 @@
               <ol id="board-list" class="list-card board-list" aria-live="polite"></ol>
             </section>
             <section id="tab-settings" class="hangar-page hidden" role="tabpanel" aria-labelledby="hangar-tab-settings">
-              <p class="tagline">Season: <strong id="season-now">—</strong></p>
+              <p class="tagline">Season: <strong id="season-now">Today</strong></p>
               <div class="settings-list">
                 <label class="set-row">Controls
                   <select id="set-control-mode">
@@ -427,9 +336,9 @@
         <div class="pause-card">
           <span class="chip-label">Flight on hold</span>
           <h2>Paused</h2>
-          <p id="pause-context" class="detail">Take a breath — the paper sky can wait.</p>
+          <p id="pause-context" class="detail">Take a breath. The paper sky can wait.</p>
           <div class="pause-flight-stats"><span><b id="pause-distance">0m</b> flown</span><span><b id="pause-stars">0★</b> collected</span></div>
-          <p class="pause-flight-tip">Hold <span class="pause-key-option"><kbd>Space</kbd> or </span><b>Tuck</b> to dive. Release while you have height to flare.</p>
+          <p class="pause-flight-tip">Hold <span class="pause-key-option"><kbd>Space</kbd> or </span><b>Tuck</b> to dive, let go to flare. <span class="pause-key-option"><kbd>Q</kbd> <kbd>E</kbd> or </span><b>Roll</b> dodges.</p>
           <button id="pause-resume" type="button" class="cta-main">▶ Resume</button>
           <div class="btn-row wrap pause-actions">
             <button id="pause-mute" type="button" class="btn-secondary">Mute</button>

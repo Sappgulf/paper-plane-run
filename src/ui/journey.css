@@ -1,4 +1,4 @@
-/* —— Living Journey —— */
+
 .journey-panel { justify-content: safe center; }
 .journey-card { width: min(760px,100%); }
 .journey-heading { margin-bottom: var(--space-4); }
@@ -35,15 +35,13 @@
 .mastery-meter i { display:block;height:100%;background:#7f6ac8;border-radius:inherit; }
 .mastery-goal { grid-column:2;color:#695878; }
 .route-objective { color:#5d4698 !important;font-weight:800; }
-/* The story layer. The premise is set once at the top of the panel; the stop
-   brief is what changes under it, so it carries the border and the weight. */
+
 .journey-brief { margin:0 0 var(--space-4);display:grid;gap:var(--space-2); }
 .journey-premise { margin:0;font-size:12.5px;line-height:1.55;color:#6b5b78;text-align:center;max-width:60ch;justify-self:center; }
 .journey-stop-brief { border-left:3px solid #e7a06f;background:#fff8f1;border-radius:0 var(--radius-md) var(--radius-md) 0;padding:var(--space-3) var(--space-4);text-align:left; }
 .journey-stop-brief strong { display:block;font-size:14px;color:#4a3a55;margin-bottom:var(--space-1); }
 .journey-stop-brief p { margin:0;font-size:12.5px;line-height:1.55;color:#6b5b78; }
-/* Route cards carry two lines of story: what the way through is, then what the
-   chosen pilot makes of it. The voice line is the quieter of the two. */
+
 .journey-route-card .route-story { font-size:12.5px;color:#4f3f47 !important; }
 .journey-route-card .route-voice { font-size:11px;font-style:italic;line-height:1.4;color:#8b7a83; }
 .journey-route-card .route-mechanic { margin-top:var(--space-1);font-size:11px;color:#8a7a80 !important; }
@@ -67,10 +65,7 @@ html.a11y-reduced-motion .journey-result-progress.unlocked { animation:none;outl
 .journey-postcard span,.journey-postcard small { font-size:10px;font-weight:800;color:#745e58; }
 .postcard-overlay { position:fixed;inset:0;z-index:30;background:rgba(34,25,35,.72);backdrop-filter:blur(12px);display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow-y:auto; }
 .postcard-surface { position:relative;width:min(620px,100%);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fffaf2;border-radius:9px;padding:16px 16px 22px;box-shadow:0 24px 70px #170f19aa;color:#4c3d3b; }
-/* Capped, not just proportioned. At the surface's full width a 3:2 plate is
-   over 400px tall, which on a laptop left the card taller than the window and
-   pushed "View details" — the reveal's whole point — under the fold, reachable
-   only by scrolling a card most people would not think to scroll. */
+
 .postcard-surface > img { width:100%;aspect-ratio:3/2;max-height:min(38vh,320px);object-fit:cover;border-radius:6px;background:#e4d8c7; }
 .postcard-surface h2 { margin:14px 0 5px; }
 .postcard-surface p { line-height:1.5; }

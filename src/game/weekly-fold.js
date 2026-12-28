@@ -13,7 +13,7 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Harbor Week',
     icon: '⚓',
     desc: 'Open over Cloud Harbor · extra stars on the breeze',
-    zoneOffset: 220,
+    zone: 'harbor',
     starMul: 1.2,
   }),
   Object.freeze({
@@ -21,7 +21,7 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Storm Front',
     icon: '⛈️',
     desc: 'Start in the scrapyard · gusts run hot',
-    zoneOffset: 480,
+    zone: 'storm',
     windMul: 0.55,
   }),
   Object.freeze({
@@ -29,7 +29,7 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Golden Hour',
     icon: '🌅',
     desc: 'Sunset skies and a lighter fold',
-    zoneOffset: 800,
+    zone: 'sunset',
     sinkMul: 0.75,
   }),
   Object.freeze({
@@ -37,7 +37,7 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Aurora Veil',
     icon: '🌌',
     desc: 'Washi lights and shorter sightlines',
-    zoneOffset: 1200,
+    zone: 'aurora',
     fogMul: 0.65,
   }),
   Object.freeze({
@@ -45,14 +45,14 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Midnight Desk',
     icon: '🌙',
     desc: 'Begin already inside Midnight Origami',
-    zoneOffset: 1700,
+    zone: 'midnight',
   }),
   Object.freeze({
     id: 'bird-parade',
     name: 'Bird Parade',
     icon: '🕊️',
     desc: 'Flocks fill every lane',
-    zoneOffset: 0,
+    zone: 'dawn',
     hazardBias: Object.freeze({ bird: 1.55, building: 0.85, scissors: 0.9 }),
   }),
   Object.freeze({
@@ -60,7 +60,7 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Blade Week',
     icon: '✂️',
     desc: 'Open scissors ride the updraft',
-    zoneOffset: 0,
+    zone: 'storm',
     hazardBias: Object.freeze({ scissors: 1.55, bird: 0.9, building: 0.9 }),
   }),
   Object.freeze({
@@ -68,7 +68,7 @@ export const WEEKLY_FOLDS = Object.freeze([
     name: 'Tailwind Fold',
     icon: '🌬️',
     desc: 'The whole week leans forward',
-    zoneOffset: 0,
+    zone: 'sunset',
     speedMul: 1.1,
     starMul: 1.1,
   }),

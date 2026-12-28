@@ -19,21 +19,15 @@ export function buildFlightDebrief({ reason = '', tucking = false, stats = {} } 
     title = tucking ? 'Give the flare some sky' : 'Height is your fuel'
     advice = tucking
       ? 'Release Tuck while you still have height. Start with short holds, then build a deeper flare.'
-      : 'Ride the green UPDRAFT columns to regain height. Gentle banks preserve it; holding the nose up spends it.'
-  } else if (/^Missed the (wind|stapler|scissors|punch) ring!$/.test(reason)) {
-    title = 'Read the passage early'
-    advice = tucking
-      ? 'Release Tuck before the gate. A dive can drop you out of the outlined opening.'
-      : 'Follow the outlined opening before the gate closes. Start your bank during its warning.'
+      : 'Green streamers mark rising air. Fly through them to win height back, and dive before you climb.'
   }
-  // Each counter reads as one thing at 1, so "1 Gauntlet cleared", not "1 Gauntlets cleared".
   const highlights = [
-    ['gauntlets', 'Gauntlet cleared', 'Gauntlets cleared'],
-    ['threads', 'Gap threaded', 'Gaps threaded'],
+    ['threads', 'Arch flown', 'Arches flown'],
     ['flares', 'Clean flare', 'Clean flares'],
-    ['fevers', 'Fever burst', 'Fever bursts'],
+    ['updrafts', 'Updraft ridden', 'Updrafts ridden'],
+    ['fevers', 'Star rush', 'Star rushes'],
     ['weaponPops', 'Ink pop', 'Ink pops'],
-    ['powers', 'Power pickup', 'Power pickups'],
+    ['powers', 'Gift caught', 'Gifts caught'],
   ].map(([id, singular, plural]) => {
     const value = count(stats?.[id])
     return { id, label: value === 1 ? singular : plural, value }

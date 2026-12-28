@@ -18,11 +18,11 @@ describe('economy progression model', () => {
     localStorage.setItem('paper-plane-run-wallet-migrated', '1')
   })
 
-  test('encodes the measured normal-run earnings checkpoints instead of treating novice probes as the average', () => {
+  test('keeps the measured flight earnings checkpoints', () => {
     expect(NORMAL_RUN_EARNINGS).toEqual([
-      { distance: 100, stars: 3.5 },
-      { distance: 200, stars: 7 },
-      { distance: 350, stars: 12 },
+      { distance: 300, stars: 8 },
+      { distance: 600, stars: 14 },
+      { distance: 1200, stars: 30 },
     ])
     expect(estimateProgression({ starsPerRun: 7, runs: 3 })).toEqual({
       starsPerRun: 7,
@@ -49,7 +49,7 @@ describe('economy progression model', () => {
   test('turns an upgrade shortfall into clear next-run guidance', () => {
     expect(estimateRunsToAfford({ wallet: 1, cost: 10 })).toEqual({
       missingStars: 9,
-      runs: 2,
+      runs: 1,
       affordable: false,
     })
     expect(estimateRunsToAfford({ wallet: 12, cost: 10 })).toEqual({
@@ -65,9 +65,9 @@ describe('economy progression model', () => {
 
     expect(midTierCost).toBe(50)
     expect(estimateProgression({ starsPerRun: 7, runs: 3 }).walletStars).toBeLessThan(midTierCost)
-    expect(runsToAfford(midTierCost)).toBe(8)
+    expect(runsToAfford(midTierCost)).toBe(4)
     expect(latePlaneCost).toBe(125)
-    expect(runsToAfford(latePlaneCost)).toBe(18)
+    expect(runsToAfford(latePlaneCost)).toBe(9)
   })
 
   test('has one monotonic future-price table for every paid upgrade rank and plane', () => {
@@ -106,7 +106,7 @@ describe('economy progression model', () => {
   test('keeps every non-premium first rank inside five normal runs after the late-tree additions', () => {
     const earlyIds = UPGRADES
       .map(({ id }) => id)
-      .filter((id) => !['guardian', 'flare', 'salvo', 'pierce'].includes(id))
+      .filter((id) => !['guardian', 'flare', 'salvo', 'pierce', 'roll', 'loop', 'spring', 'breeze', 'wingman'].includes(id))
     for (const id of earlyIds) {
       const firstRank = FUTURE_PRICE_TABLE.upgrades[id][0]
       expect(firstRank).toBeLessThanOrEqual(21)
@@ -124,8 +124,9 @@ describe('economy progression model', () => {
     // every first rank is now reachable in about 38 normal runs, not 35.
     // Fog Lens and Skim Purse nudge it again; 42 runs keeps the guard honest.
     // Fan Mail and Patient Fold made it 45; the weapons tree adds three more
-    // first ranks, so the guard now allows 58 normal runs for every first rank.
-    expect(tree.firstRankTotal).toBeLessThanOrEqual(estimateProgression({ starsPerRun: 7, runs: 58 }).walletStars)
+    // first ranks. The five Moves are bigger buys on purpose, and flights in the
+    // open valleys bank several times the old seven stars.
+    expect(tree.firstRankTotal).toBeLessThanOrEqual(estimateProgression({ starsPerRun: 25, runs: 26 }).walletStars)
     expect(tree.total).toBeGreaterThan(tree.firstRankTotal)
     expect(runsToAfford(tree.total)).toBeGreaterThan(runsToAfford(tree.firstRankTotal))
   })

@@ -10,6 +10,10 @@ export function createRivalState(config = {}) {
     elapsed: 0,
     playerDistance: 0,
     playerFinishedAt: null,
+    // A chase keeps the Red Dart in sight until the last stretch, then he flies his own race.
+    chase: !!config.chase,
+    at: config.chase ? 18 : 0,
+    rivalFinishedAt: null,
     seenCallouts: new Set(),
   }
 }
@@ -33,12 +37,24 @@ export function advanceRivalRace(state, playerDistance, dt) {
     const fraction = gained > 0 ? Math.min(1, Math.max(0, (state.targetDistance - state.playerDistance) / gained)) : 1
     state.playerFinishedAt = state.elapsed + step * fraction
   }
+  if (state.chase) {
+    const last = state.at > state.targetDistance * 0.72
+    const lead = 26 + 14 * Math.sin(state.elapsed * 0.35 + (state.seed % 7))
+    const pull = last ? 0 : Math.min(8, Math.max(-9, (current + lead - state.at) * 0.4))
+    const next = state.at + (state.speed + pull) * step
+    if (state.rivalFinishedAt === null && next >= state.targetDistance) state.rivalFinishedAt = state.elapsed + (state.targetDistance - state.at) / Math.max(1, state.speed + pull)
+    state.at = Math.min(state.targetDistance, next)
+  }
   state.playerDistance = current
   state.elapsed += step
 }
 
 export function getRivalRaceResult(state) {
   if (!state) return { playerFinished: false, rivalFinished: false, won: false, rivalDistance: 0 }
+  if (state.chase) {
+    const at = state.rivalFinishedAt
+    return { playerFinished: state.playerFinishedAt !== null, rivalFinished: at !== null, won: state.playerFinishedAt !== null && (at === null || state.playerFinishedAt < at), rivalDistance: state.at }
+  }
   const rivalFinishAt = state.targetDistance / state.speed
   return {
     playerFinished: state.playerFinishedAt !== null,

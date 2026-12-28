@@ -106,10 +106,10 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'gauntlets',
-    name: 'Gauntlet Runner',
-    icon: '🎯',
+    name: 'Arch Hunter',
+    icon: '⛩️',
     getValue: getLifetimeGauntlets,
-    unit: ' clears',
+    unit: ' runs of three',
     tiers: [
       { threshold: 3, reward: 10 },
       { threshold: 15, reward: 20 },
@@ -133,10 +133,10 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'fever',
-    name: 'Fever Pitch',
+    name: 'Star Rush',
     icon: '🔥',
     getValue: getLifetimeFever,
-    unit: ' fevers',
+    unit: ' rushes',
     tiers: [
       { threshold: 3, reward: 10 },
       { threshold: 15, reward: 20 },

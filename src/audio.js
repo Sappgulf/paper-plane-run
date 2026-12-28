@@ -189,6 +189,25 @@ export class GameAudio {
     source.stop(t + duration + 0.01)
   }
 
+  /** Air tearing past the wings: rolls and loops. */
+  whoosh(size = 1) {
+    this.paperRustle(0.34 * size, 0.11)
+    this._tone(210, 0.3 * size, 'sine', 0.06, 520)
+  }
+
+  /** A springy canvas bounce. */
+  boing() {
+    this._tone(150, 0.16, 'triangle', 0.16, 420)
+    this._tone(420, 0.22, 'sine', 0.08, 260)
+  }
+
+  /** Paper folding the wrong way: a knock that costs a fold. */
+  crumple() {
+    this.paperRustle(0.3, 0.2)
+    this._tone(190, 0.2, 'triangle', 0.14, 70)
+    if (this.ctx && !this.muted) setTimeout(() => this.paperRustle(0.14, 0.12), 70)
+  }
+
   uiClick() {
     this.paperRustle()
     this._tone(330, 0.06, 'triangle', 0.07)
@@ -198,7 +217,6 @@ export class GameAudio {
   startFlight() {
     this.intensity = 0
     this.altitudeTier = 0
-    this.scale = ZONE_SCALES.city
     this.paperRustle(0.24, 0.06)
     this._tone(392, 0.12, 'triangle', 0.15)
     this._tone(523, 0.14, 'triangle', 0.12)
@@ -223,10 +241,12 @@ export class GameAudio {
     this._tone(940, 0.1, 'sine', 0.07)
   }
 
-  collectStar() {
-    this._tone(880, 0.08, 'sine', 0.14)
-    this._tone(1175, 0.12, 'triangle', 0.12)
-    this._tone(1568, 0.16, 'sine', 0.08)
+  /** Each star in a trail rings one step higher, so a clean line plays a tune. */
+  collectStar(streak = 1) {
+    const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]
+    const f = 659.25 * 2 ** (steps[Math.max(0, streak - 1) % steps.length] / 12)
+    this._tone(f, 0.1, 'sine', 0.13)
+    this._tone(f * 2, 0.16, 'triangle', 0.05)
   }
 
   /** Ethereal 4-note ascending sparkle for golden stars. */

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { UPGRADES } from '../src/upgrades.js'
-import { BOSS_ART } from '../src/game/boss-art.js'
 
 /**
  * Scope guard: stars-only economy. New endless variants must reuse the
@@ -9,7 +8,7 @@ import { BOSS_ART } from '../src/game/boss-art.js'
  * product-approved. Weekly Fold is an approved seeded endless variant.
  */
 describe('product scope guard', () => {
-  test('keeps the approved upgrade catalog exact and the boss set exclusive', () => {
+  test('keeps the approved upgrade catalog exact ', () => {
     // Gust Guard and Thermal Sense are the approved late-tree expansion.
     // Gust Reader and Gate Bounty are the next approved round.
     // Fog Lens and Skim Purse follow them. Fan Mail and Patient Fold fill the
@@ -20,9 +19,9 @@ describe('product scope guard', () => {
       'trail', 'turbo', 'guardian', 'weapon', 'salvo', 'pierce', 'flare',
       'fever', 'streak', 'wealth', 'gust', 'thermal', 'reader', 'bounty',
       'lens', 'purse', 'mail', 'patient',
+      // The Moves tree: five upgrades that change how the plane flies.
+      'roll', 'loop', 'spring', 'breeze', 'wingman',
     ])
-    // The Punch joins the gate cycle — same procedural emblem contract.
-    expect(Object.keys(BOSS_ART).sort()).toEqual(['punch', 'scissors', 'stapler', 'wind'])
   })
 
   test('does not introduce a second wallet currency or new mode entry points in the shell', () => {

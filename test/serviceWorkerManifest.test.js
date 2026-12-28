@@ -62,7 +62,7 @@ describe('service worker build manifest', () => {
     writeFileSync(join(directory, 'assets', 'flight-engine-abc.js'), 'engine')
     writeFileSync(join(directory, 'assets', 'index-abc.css'), 'css')
     writeFileSync(join(directory, 'assets', 'planes', 'classic.webp'), 'first plane')
-    writeFileSync(join(directory, 'assets', 'zone-stamp-sheet.webp'), 'stamps')
+    writeFileSync(join(directory, 'assets', 'paper-flight-hero.webp'), 'hero')
     writeFileSync(join(directory, 'assets', 'bosses', 'wind.webp'), 'late boss')
 
     const { urls, shell, warm } = buildPrecacheManifest(directory)

@@ -62,7 +62,7 @@ const UPGRADE_CONTRACTS = [
   },
   {
     id: 'wingspan',
-    labels: ['Plane scale 1.20× · near-miss window 1.40×', 'Plane scale 1.28× · near-miss window 1.55×', 'Plane scale 1.36× · near-miss window 1.70×', 'Plane scale 1.44× · near-miss window 1.85×'],
+    labels: ['Plane scale 1.20× · close-call reach 1.40×', 'Plane scale 1.28× · close-call reach 1.55×', 'Plane scale 1.36× · close-call reach 1.70×', 'Plane scale 1.44× · close-call reach 1.85×'],
     values: [
       { planeScale: 1.2, nearMissWindow: 1.4 },
       { planeScale: 1.28, nearMissWindow: 1.55 },
@@ -90,7 +90,7 @@ const UPGRADE_CONTRACTS = [
   },
   {
     id: 'guardian',
-    labels: ['Crash saves 0 per run', 'Crash saves 1 per run', 'Crash saves 2 per run'],
+    labels: ['Extra folds per flight 0', 'Extra folds per flight 1', 'Extra folds per flight 2'],
     values: [0, 1, 2].map((charges) => ({ charges })),
     directions: { charges: 'up' },
   },
@@ -148,40 +148,40 @@ const UPGRADE_CONTRACTS = [
   {
     id: 'fever',
     labels: [
-      'Fever at 8 near-misses · 4.00s',
-      'Fever at 7 near-misses · 4.75s',
-      'Fever at 6 near-misses · 5.50s',
-      'Fever at 5 near-misses · 6.25s',
+      'Star rush at 8 close calls · 6.00s',
+      'Star rush at 7 close calls · 6.75s',
+      'Star rush at 6 close calls · 7.50s',
+      'Star rush at 5 close calls · 8.25s',
     ],
     values: [0, 1, 2, 3].map((thresholdReduction) => ({
       thresholdReduction,
       durationBonusSeconds: thresholdReduction * 0.75,
       threshold: Math.max(4, 8 - thresholdReduction),
-      durationSeconds: 4 + thresholdReduction * 0.75,
+      durationSeconds: 6 + thresholdReduction * 0.75,
     })),
     directions: { thresholdReduction: 'up', durationBonusSeconds: 'up' },
   },
   {
     id: 'streak',
     labels: [
-      'Star streak window 2.20s',
       'Star streak window 2.60s',
       'Star streak window 3.00s',
       'Star streak window 3.40s',
+      'Star streak window 3.80s',
     ],
     values: [0, 0.4, 0.8, 1.2].map((windowBonusSeconds) => ({
       windowBonusSeconds,
-      windowSeconds: Number((2.2 + windowBonusSeconds).toFixed(2)),
+      windowSeconds: Number((2.6 + windowBonusSeconds).toFixed(2)),
     })),
     directions: { windowBonusSeconds: 'up' },
   },
   {
     id: 'wealth',
     labels: [
-      'Cluster chance +0% (stacks with Lucky Scrap)',
-      'Cluster chance +8% (stacks with Lucky Scrap)',
-      'Cluster chance +16% (stacks with Lucky Scrap)',
-      'Cluster chance +24% (stacks with Lucky Scrap)',
+      'Star trails +0% longer',
+      'Star trails +16% longer',
+      'Star trails +32% longer',
+      'Star trails +48% longer',
     ],
     values: [0, 8, 16, 24].map((doubleStarPercent) => ({ doubleStarPercent })),
     directions: { doubleStarPercent: 'up' },
@@ -212,9 +212,9 @@ const UPGRADE_CONTRACTS = [
     id: 'reader',
     labels: [
       'Gust warnings at base length',
-      'Gust warning +0.30s',
-      'Gust warning +0.60s',
-      'Gust warning +0.90s',
+      'Wind warning +0.30s',
+      'Wind warning +0.60s',
+      'Wind warning +0.90s',
     ],
     values: [0, 0.3, 0.6, 0.9].map((warningBonusSeconds) => ({ warningBonusSeconds })),
     directions: { warningBonusSeconds: 'up' },
@@ -222,10 +222,10 @@ const UPGRADE_CONTRACTS = [
   {
     id: 'bounty',
     labels: [
-      'Formation clears pay base stars',
-      'Formation clears +2★',
-      'Formation clears +4★',
-      'Formation clears +6★',
+      'Arches pay base stars',
+      'Arches +2★',
+      'Arches +4★',
+      'Arches +6★',
     ],
     values: [0, 2, 4, 6].map((starBonus) => ({ starBonus })),
     directions: { starBonus: 'up' },
@@ -255,10 +255,10 @@ const UPGRADE_CONTRACTS = [
   {
     id: 'mail',
     labels: [
-      'Near misses pay base meters',
-      'Near misses +1m',
-      'Near misses +2m',
-      'Near misses +3m',
+      'Close calls pay base metres',
+      'Close calls +1m',
+      'Close calls +2m',
+      'Close calls +3m',
     ],
     values: [0, 1, 2, 3].map((nearMissMeters) => ({ nearMissMeters })),
     directions: { nearMissMeters: 'up' },
@@ -273,6 +273,36 @@ const UPGRADE_CONTRACTS = [
     ],
     values: [0, 0.25, 0.5, 0.75].map((holdBonusSeconds) => ({ holdBonusSeconds })),
     directions: { holdBonusSeconds: 'up' },
+  },
+  {
+    id: 'roll',
+    labels: ['Dodges only · every 2.60s', 'Knocks hazards away · every 2.15s', 'Knocks hazards away · every 1.70s', 'Knocks hazards away · every 1.25s'],
+    values: [2.6, 2.15, 1.7, 1.25].map((cooldownSeconds) => ({ cooldownSeconds })),
+    directions: { cooldownSeconds: 'down' },
+  },
+  {
+    id: 'loop',
+    labels: ['Loop locked', 'Loop pays +4★ · every 7s'],
+    values: [{ unlocked: false }, { unlocked: true }],
+    directions: {},
+  },
+  {
+    id: 'spring',
+    labels: ['No spring', '1 free bounce per flight', '2 free bounces per flight'],
+    values: [0, 1, 2].map((bounces) => ({ bounces })),
+    directions: { bounces: 'up' },
+  },
+  {
+    id: 'breeze',
+    labels: ['No second wind', '1 rescue per flight', '2 rescues per flight'],
+    values: [0, 1, 2].map((rescues) => ({ rescues })),
+    directions: { rescues: 'up' },
+  },
+  {
+    id: 'wingman',
+    labels: ['Flying solo', '1 wingmate beside you', '2 wingmates beside you'],
+    values: [0, 1, 2].map((wingmates) => ({ wingmates })),
+    directions: { wingmates: 'up' },
   },
 ]
 
@@ -495,6 +525,11 @@ describe('exact upgrade contracts', () => {
         if (contract.id === 'lens') expect(effects.fogDistanceMul).toBeCloseTo(1 + values.drawPercent / 100)
         if (contract.id === 'purse') expect(effects.skimTierStarBonus).toBe(values.tierStars)
         if (contract.id === 'mail') expect(effects.nearMissPayBonus).toBe(values.nearMissMeters)
+        if (contract.id === 'roll') expect(effects.rollLevel).toBe(level)
+        if (contract.id === 'loop') expect(effects.loopLevel).toBe(level)
+        if (contract.id === 'spring') expect(effects.bounceCharges).toBe(level)
+        if (contract.id === 'breeze') expect(effects.secondWinds).toBe(level)
+        if (contract.id === 'wingman') expect(effects.wingmates).toBe(level)
         if (contract.id === 'patient') expect(effects.comboHoldBonus).toBeCloseTo(values.holdBonusSeconds)
       }
     }
