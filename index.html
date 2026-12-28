@@ -76,6 +76,7 @@
 
           <div class="menu-actions">
             <button id="journey-btn" type="button" class="action-pill journey-main-cta" aria-describedby="journey-launch-copy"><span>Journey <b aria-hidden="true">↗</b></span><small id="journey-launch-copy">A story in four flights</small></button>
+            <button id="courses-btn" type="button" class="action-pill"><span>Medal courses <b aria-hidden="true">↗</b></span><small id="courses-copy">Rings against the clock</small></button>
             <button id="tutorial-btn" type="button" class="action-pill" title="Learn the controls with rings and no hazards"><span>Tutorial <b aria-hidden="true">↗</b></span><small>Learn to ride the wind</small></button>
             <button id="daily-btn" type="button" class="action-pill" title="Same route for everyone today. Compare scores"><span>Daily <b aria-hidden="true">↗</b></span><small>One route. A fresh challenge.</small></button>
             <button id="weekly-btn" type="button" class="action-pill" title="This week's folded map, the same for everyone"><span>Weekly <b aria-hidden="true">↗</b></span><small>A new map every Monday</small></button>
@@ -133,7 +134,7 @@
             <article><span class="manual-number">06</span><div><h3>Meet the giants</h3><p>A dragon, a whale or a flock of cranes may join you. Fly close to match them. Thunder shows where it will strike, so steer wide.</p></div></article>
             <article><span class="manual-number">07</span><div><h3>Choose your sky</h3><p>Every place ends at two hoops. Fly through one to pick where you go next. Three lost letters hide in each place.</p></div></article>
           </div>
-          <div class="manual-modes"><b>Pick your flight</b><p>Fly goes as far as you can. Journey is a story in four flights. Daily and Weekly give everyone the same route. Tutorial is a gentle practice. After Fly, Daily or Weekly, <b>Race a friend</b> makes a link to race you.</p></div>
+          <div class="manual-modes"><b>Pick your flight</b><p>Fly goes as far as you can. Journey is a story in four flights. Daily and Weekly give everyone the same route. Tutorial is a gentle practice. Medal courses are short ring races against the clock. After Fly, Daily or Weekly, <b>Race a friend</b> makes a link to race you.</p></div>
           <p class="manual-keys"><kbd>Esc</kbd> Pause <span>·</span> <kbd>M</kbd> Mute</p>
           <button id="flight-guide-close" type="button" class="cta-main">Ready to fly</button>
         </div>
@@ -179,6 +180,16 @@
             <div id="journey-route-choices" class="journey-route-choices"></div>
           </div>
           <button id="journey-restart" type="button" class="linkish">Start a new Journey</button>
+          <button type="button" class="back-btn" data-back>← Main menu</button>
+        </div>
+      </div>
+
+      <!-- MEDAL COURSES -->
+      <div id="courses-panel" class="panel hidden">
+        <div class="menu-card courses-card">
+          <div class="courses-top"><h2>Medal courses</h2><p id="courses-tally" class="tagline"></p></div>
+          <p class="page-intro">Fly the rings and reach the ribbon. Each ring gives a push, a missed one adds 3 seconds. Everyone flies the same plain plane.</p>
+          <div id="courses-list" class="courses-list"></div>
           <button type="button" class="back-btn" data-back>← Main menu</button>
         </div>
       </div>
@@ -364,6 +375,7 @@
           <p class="pause-flight-tip">Hold <span class="pause-key-option"><kbd>Space</kbd> or </span><b>Tuck</b> to dive, let go to flare. <span class="pause-key-option"><kbd>Q</kbd> <kbd>E</kbd> or </span><b>Roll</b> dodges.</p>
           <button id="pause-resume" type="button" class="cta-main">▶ Resume</button>
           <div class="btn-row wrap pause-actions">
+            <button id="pause-restart" type="button" class="btn-secondary">Start over</button>
             <button id="pause-mute" type="button" class="btn-secondary">Mute</button>
             <button id="pause-menu" type="button" class="btn-secondary">Main menu</button>
           </div>
@@ -399,6 +411,7 @@
           </div>
           <div class="btn-row wrap gameover-actions gameover-actions-secondary">
             <button id="practice-again-btn" type="button" class="btn-secondary hidden">Practice again</button>
+            <button id="courses-from-gameover" type="button" class="btn-secondary hidden">All courses</button>
             <button id="share-btn" type="button" class="btn-secondary">Race a friend</button>
           </div>
           <p id="share-status" class="share-status" role="status" aria-live="polite"></p>

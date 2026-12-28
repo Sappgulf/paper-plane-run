@@ -1,6 +1,6 @@
 # Paper Plane Run
 
-A handcrafted Three.js paper-flight adventure: seven cut-paper places, an endless
+A handcrafted Three.js paper-flight adventure: nine cut-paper places, an endless
 sky with forks in it, a story to fly through, and a course workshop.
 
 **Live:** https://paper-plane-run.vercel.app
@@ -61,7 +61,9 @@ moment. There is no server and no account. See [`src/game/challenge-share.js`](s
 | `src/sky/chase.js`, `beasts.js` | The giants: how they fly, and how they are folded |
 | `src/sky/weather.js`, `downpour.js` | The light and weather of each stretch, and what falls from the sky |
 | `src/music.js`, `audio.js` | A small band that plays by the bar, and every sound effect |
-| `src/sky/places.js`, `kit.js` | The seven places, cut from a shared kit of arches, towers, ships, books |
+| `src/sky/places.js`, `kit.js` | The nine places, cut from a shared kit of arches, towers, ships, books |
+| `src/sky/deep.js`, `bigdesk.js` | Pieces for the reef and the giant's desk |
+| `src/sky/race.js`, `medals.js` | Medal courses: one ring race per place, with times to beat |
 | `src/sky/houses.js`, `greens.js` | Streets of houses in nine shapes and four styles; trees, boats, stairs, gardens |
 | `src/sky/launchpad.js` | The slingshot stand in each place, and its rubber band |
 | `src/sky/geo.js`, `material.js` | Paper geometry, and the shaders for paper, water, sky and shadow |

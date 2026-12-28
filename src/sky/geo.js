@@ -8,7 +8,7 @@
  * block of effects (pattern, glow, sway, seed).
  */
 export const PAT = Object.freeze({
-  none: 0, windows: 1, tiles: 2, planks: 3, print: 4, brick: 5, water: 6, grass: 7, cobble: 8, dots: 9, checks: 10, snow: 11, rays: 12, card: 13, ruled: 14, strata: 15,
+  none: 0, windows: 1, tiles: 2, planks: 3, print: 4, brick: 5, water: 6, grass: 7, cobble: 8, dots: 9, checks: 10, snow: 11, rays: 12, card: 13, ruled: 14, strata: 15, sand: 16, wood: 17,
 })
 
 const hexCache = new Map()
@@ -282,4 +282,43 @@ export function blob(rng, rx, rz, n = 11, wobble = 0.16, cx = 0, cz = 0) {
     pts.push([cx + Math.cos(a) * rx * k, cz + Math.sin(a) * rz * k])
   }
   return pts
+}
+
+/** A round-ish limb between two points. */
+export function limb(g, a, b, ra, rb, n, color, o = {}) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, u = d.map((v) => v / l)
+  const s = Math.abs(u[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], norm = (p) => { const k = Math.hypot(...p) || 1; return p.map((v) => v / k) }
+  const e = norm(cross(u, s)), f = cross(u, e)
+  const P = (c, r, t) => [0, 1, 2].map((i) => c[i] + (e[i] * Math.cos(t) + f[i] * Math.sin(t)) * r)
+  for (let i = 0; i < n; i++) {
+    const q = (i / n) * 6.2832, p = ((i + 1) / n) * 6.2832, col = o.stripe && i % 2 ? o.stripe : color
+    if (rb < 0.01) g.tri(P(a, ra, q), P(a, ra, p), b, col, { pat: o.pat })
+    else g.quad(P(a, ra, q), P(a, ra, p), P(b, rb, p), P(b, rb, q), col, { pat: o.pat, glow: o.glow })
+    if (o.cap !== false && rb >= 0.01) g.tri(P(b, rb, q), P(b, rb, p), b, o.top ?? shade(color, 0.3), { plain: true, glow: o.glow })
+  }
+}
+
+/** A box from any eight corners: four round one end, then the four facing them. Faces turn outward by themselves. */
+export function hexa(g, P, color, o = {}) {
+  const mid = [0, 1, 2].map((i) => P.reduce((t, p) => t + p[i], 0) / 8)
+  for (const [n, f] of [[0, 1, 2, 3], [4, 5, 6, 7], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]].entries()) {
+    const q = f.map((i) => P[i]), m = normal(q[0], q[1], q[2]), c = [0, 1, 2].map((i) => (q[0][i] + q[1][i] + q[2][i] + q[3][i]) / 4 - mid[i])
+    if (dot(m, c) < 0) q.reverse()
+    g.quad(...q, o.faces?.[n] ?? (m[1] * Math.sign(dot(m, c)) > 0.7 ? o.top ?? color : color), { pat: o.pat, glow: o.glow, plain: o.plain })
+  }
+}
+/** A square-cut stick from a to b, w across and t deep. */
+export function bar(g, a, b, w, t, color, o = {}) {
+  const d = sub(b, a), l = Math.hypot(...d) || 1, u = d.map((v) => v / l), s = Math.abs(u[2]) > 0.8 ? [1, 0, 0] : [0, 0, 1]
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], e = cross(u, s), k = Math.hypot(...e) || 1, f = e.map((v) => v / k), h = cross(f, u)
+  const at = (c, i, j) => [0, 1, 2].map((q) => c[q] + (f[q] * i * w) / 2 + (h[q] * j * t) / 2)
+  hexa(g, [a, b].flatMap((c) => [at(c, -1, -1), at(c, 1, -1), at(c, 1, 1), at(c, -1, 1)]), color, o)
+}
+/** A round thing turned on a lathe: rings of [radius, height], painted by ring and side. */
+export function turned(g, prof, n, paint, o = {}) {
+  for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < n; j++) {
+    const a = (j / n) * 6.2832, b = ((j + 1) / n) * 6.2832, P = (t, q) => [Math.cos(t) * q[0], q[1], Math.sin(t) * q[0]], p = prof[i], q = prof[i + 1], c = paint(i, j)
+    if (q[0] < 0.01) g.tri(P(b, p), P(a, p), P(a, q), c, o); else if (p[0] < 0.01) g.tri(P(a, p), P(a, q), P(b, q), c, o); else g.quad(P(b, p), P(a, p), P(a, q), P(b, q), c, o)
+  }
 }

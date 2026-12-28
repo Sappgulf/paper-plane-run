@@ -11,12 +11,13 @@ const FLAGS = ['wallet-migrated', 'muted', 'music', 'tutorial', 'hangar-onboard'
 const OBJECTS = ['upgrades', 'settings-v1', 'missions', 'achievements-claimed', 'journey-v1', 'journey-mastery-v1', 'atlas-v1']
 const ARRAYS = ['skins', 'journey-chapters', 'journey-receipts-v1', 'postcards-v1', 'lb-local']
 const KEYS = new Set([...COUNTERS, ...FLAGS, ...OBJECTS, ...ARRAYS, 'name', 'diff', 'skin'].map(key => PREFIX + key))
+const raceGhost = new RegExp(`^${PREFIX}ghost-race-r\\d+-(?:${PLACE_ORDER.join('|')})$`)
 const ghostKey = /^paper-plane-run-ghost-(?:sky-(?:r\d-)?(?:daily-\d{4}-\d{2}-\d{2}-|weekly-\d{4}-W\d{2}-)?)?(easy|normal|hard)(-daily|-weekly-\d{4}-W\d{2})?$/
 const scoreKey = /^paper-plane-run-lb-(daily\d{4}-\d{2}-\d{2}|weekly\d{4}-W\d{2})(easy|normal|hard)$/
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0
 const fail = message => { throw new Error(message) }
-export const isProgressKey = key => KEYS.has(key) || ghostKey.test(key) || scoreKey.test(key)
+export const isProgressKey = key => KEYS.has(key) || ghostKey.test(key) || raceGhost.test(key) || scoreKey.test(key)
 const byteLength = text => new TextEncoder().encode(text).length
 
 function validateTree(value, depth = 0) {
@@ -72,7 +73,7 @@ function validateEntry(key, raw) {
   if (short === 'journey-v1') {
     if (value.version !== JOURNEY_VERSION || typeof value.id !== 'string' || !Number.isInteger(value.seed) || !PILOTS[value.pilotId] || ![1, 2].includes(value.chapter ?? 1) || !nonnegative(value.stepIndex) || value.stepIndex > stepsForChapter(value.chapter ?? 1).length || !Array.isArray(value.completedRouteIds) || !Array.isArray(value.earnedStampIds) || !['active', 'complete'].includes(value.status) || !nonnegative(value.attemptNumber) || value.attemptNumber < 1 || !(value.lastOutcomeReceiptId === null || typeof value.lastOutcomeReceiptId === 'string')) fail('Invalid Journey save.')
   }
-  if (short === 'atlas-v1' && (!Array.isArray(value.places) || value.places.length > 7 || value.places.some(id => !PLACE_ORDER.includes(id)) || !record(value.letters ?? {}))) fail('Invalid travel map.')
+  if (short === 'atlas-v1' && (!Array.isArray(value.places) || value.places.length > PLACE_ORDER.length || value.places.some(id => !PLACE_ORDER.includes(id)) || !record(value.letters ?? {}) || !record(value.races ?? {}) || Object.entries(value.races ?? {}).some(([id, time]) => !PLACE_ORDER.includes(id) || typeof time !== 'number' || !(time > 0)))) fail('Invalid travel map.')
   if (short === 'journey-mastery-v1' && !normalizeMasteryState(value)) fail('Unsupported mastery save.')
   if (short === 'settings-v1') {
     // arDesk was stored by older releases and survives loadSettings' merge.
@@ -85,7 +86,7 @@ function validateEntry(key, raw) {
   if (short === 'missions' && (!Array.isArray(value.missions) || typeof value.day !== 'string' || value.missions.some(mission => !record(mission) || typeof mission.id !== 'string' || typeof mission.label !== 'string' || !nonnegative(mission.target) || !nonnegative(mission.progress)))) fail('Invalid mission progress.')
   if (short === 'achievements-claimed' && Object.values(value).some(tier => !nonnegative(tier) || tier > 10)) fail('Invalid claimed awards.')
   if ((short.startsWith('lb-')) && (value.length > 20 || value.some(row => !record(row) || typeof row.name !== 'string' || !nonnegative(row.distance) || !nonnegative(row.stars)))) fail('Invalid flight records.')
-  if (ghostKey.test(key) && (!nonnegative(value.distance) || !Array.isArray(value.path) || value.path.some(point => !Array.isArray(point) || point.length < 3 || point.length > 4 || point.some(number => typeof number !== 'number' || !Number.isFinite(number))))) fail('Invalid ghost route.')
+  if ((ghostKey.test(key) || raceGhost.test(key)) && (!nonnegative(value.distance) || !Array.isArray(value.path) || value.path.some(point => !Array.isArray(point) || point.length < 3 || point.length > 4 || point.some(number => typeof number !== 'number' || !Number.isFinite(number))))) fail('Invalid ghost route.')
 }
 
 function progressEntries(storage) {

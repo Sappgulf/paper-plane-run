@@ -49,6 +49,21 @@ export function saveGhostIfBest(mode, distance, path, stars) {
   return true
 }
 
+/** A medal course keeps the fastest flight instead of the longest. */
+export function saveRaceGhost(mode, seconds, distance, path) {
+  safeSetItem(PREFIX + mode, JSON.stringify({ distance: Math.floor(distance), stars: 0, time: seconds, path, at: Date.now() }))
+}
+
+/** When a recorded flight passed a point, for "0.4 s ahead of your best". */
+export function ghostTimeAt(path, distance) {
+  if (!path?.length || path[0][3] == null) return null
+  const i = path.findIndex((p) => p[0] >= distance)
+  if (i < 0) return path[path.length - 1][3]
+  if (i === 0) return path[0][3]
+  const a = path[i - 1], b = path[i], t = (distance - a[0]) / Math.max(0.001, b[0] - a[0])
+  return a[3] + (b[3] - a[3]) * t
+}
+
 /** Interpolate ghost position at current distance */
 export function ghostPoseAt(path, distance) {
   if (!path?.length) return null

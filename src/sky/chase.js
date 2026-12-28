@@ -5,13 +5,17 @@
  *  dragon  rides ahead on the wind; stay in its tail wind to reel it in
  *  whale   leaps ahead and leaves rings of spray to fly through
  *  cranes  a whole flock with one empty place, kept for you
+ *  octopus backs away ahead of you, tossing pearls to catch
+ *  cat     bats at you from both sides; do not be where the paw lands
  */
 import { mulberry32, hashString } from '../rng.js'
 
-const CAST = { city: ['dragon'], harbor: ['whale'], storm: ['dragon'], sunset: ['cranes', 'dragon'], aurora: ['whale'], midnight: ['dragon', 'cranes'], dawn: ['cranes', 'whale'] }
+const CAST = { city: ['dragon'], harbor: ['whale'], storm: ['dragon'], sunset: ['cranes', 'dragon'], aurora: ['whale'], midnight: ['dragon', 'cranes'], dawn: ['cranes', 'whale'], reef: ['octopus'], desk: ['cat'] }
 export const CHASE = Object.freeze({
   dragon: { name: 'Paper dragon', line: 'Fly in its tail wind to catch it', won: 'You caught the dragon!', lost: 'The dragon slips away', stars: 20 },
   whale: { name: 'Paper whale', line: 'Fly through the rings it leaves', won: 'The whale salutes you!', lost: 'The whale dives away', stars: 15 },
+  octopus: { name: 'Paper octopus', line: 'Catch the pearls it throws', won: 'The octopus takes a bow!', lost: 'The octopus slips away', stars: 18 },
+  cat: { name: 'The giant’s cat', line: 'Dodge its paws', won: 'The cat gives up!', lost: 'The cat got bored', stars: 20 },
   cranes: { name: 'A thousand cranes', line: 'Fill the empty place in the flock', won: 'You fly like one of them!', lost: 'The flock turns for home', stars: 12 },
 })
 /** Where in a place the moment starts and how long it lasts, in metres. */
@@ -41,7 +45,7 @@ export function whaleRings(seed, leg) {
 
 const DRAGON = 24, STEP = 2.7
 export function createChase({ kind, seed, leg, from }) {
-  return { kind, leg, from, line: chaseLine(seed, leg, kind), rings: kind === 'whale' ? whaleRings(seed, leg) : [], stage: 'wait', t: 0, fill: 0, gap: 22, wake: false, segs: [], out: 0, ok: false, home: [0, 20] }
+  return { kind, leg, from, line: chaseLine(seed, leg, kind), rings: kind === 'whale' ? whaleRings(seed, leg) : [], stage: 'wait', t: 0, fill: 0, gap: 22, wake: false, segs: [], out: 0, ok: false, home: [0, 20], pearls: [], paw: null, r: mulberry32(hashString(`${seed}|${kind}|${leg}`)), n: 0, next: kind === 'cat' ? 2.6 : 1.9 }
 }
 
 /** Is the plane where the wind is? The dragon and the flock carry whoever flies with them. */
@@ -52,6 +56,8 @@ export function stepChase(c, s, dt, ev) {
   c.t += dt
   if (c.kind === 'dragon') dragon(c, s, u, dt, ev)
   else if (c.kind === 'whale') whale(c, s, u, dt, ev)
+  else if (c.kind === 'octopus') octopus(c, s, u, dt, ev)
+  else if (c.kind === 'cat') cat(c, s, u, dt, ev)
   else cranes(c, s, u, dt, ev)
   s.wake = c.wake ? 0.2 : 0
 }
@@ -63,6 +69,8 @@ function end(c, s, ok, ev) {
     s.stars += pay; s.bonus += 40; s.stats.chases = (s.stats.chases ?? 0) + 1
     if (c.kind === 'dragon') { s.fever = Math.max(s.fever, 6 + s.fx.feverDurationBonus); s.fevers++; ev.push({ t: 'fever', quiet: true }) }
     if (c.kind === 'whale') { s.shield = Math.max(s.shield, 14 * s.fx.shieldDurationMul); s.usedShield = true }
+    if (c.kind === 'octopus') s.magnet = Math.max(s.magnet, 10)
+    if (c.kind === 'cat') { s.boost = Math.max(s.boost, 2.6); s.v += 6 }
     if (c.kind === 'cranes' && s.folds < s.maxFolds) { s.folds++; c.mended = true }
   }
   ev.push({ t: 'chaseOut', ok, kind: c.kind, c })
@@ -144,4 +152,66 @@ function cranes(c, s, u, dt, ev) {
     if (c.fill >= 1) end(c, s, true, ev)
     else if (u > CHASE_SPAN) end(c, s, false, ev)
   } else if (c.stage === 'out' && (c.out += dt) > 3) { c.stage = 'done'; c.segs = [] }
+}
+
+/* ---- the octopus ---- */
+export const PEARLS = { need: 5, thrown: 9, reach: 3.7, from: 46, flight: 1.75, every: 1.12 }
+/** Where it hangs in the water: ahead, swaying along its line, rising from below as it arrives and sinking when it goes. */
+function octopus(c, s, u, dt, ev) {
+  if (c.stage === 'in' && c.t > 1.7) c.stage = 'on'
+  const [x, y] = c.line(u), come = 1 - smooth(c.t / 1.9), go = c.stage === 'out' ? c.out * c.out : 0
+  c.at = [x, y - come * 34 + (c.ok ? Math.sin(Math.min(1, c.out) * Math.PI) * 5 : 0) - go * 6, s.z - PEARLS.from - come * 24 - go * 10]
+  if (c.stage === 'on' && c.t > c.next && c.n < PEARLS.thrown && u < CHASE_SPAN - 40) {
+    c.next = c.t + PEARLS.every; c.n++
+    // a throw you have to move for, but never one you cannot reach
+    const wide = 5 + c.r() * 5.5, a = c.r() * TAU, X = clamp(s.x + s.vx * 0.5 + Math.cos(a) * wide, -27, 27), Y = clamp(s.y + Math.sin(a) * wide * 0.7, 9, 35)
+    c.pearls.push({ from: [...c.at], to: [X, Y], t: 0, arm: c.n % 8, x: c.at[0], y: c.at[1], z: c.at[2] }); ev.push({ t: 'toss', c, side: Math.sign(X - s.x) })
+  }
+  for (const p of c.pearls) {
+    if (p.done) continue
+    p.t += dt / PEARLS.flight
+    const k = Math.min(1, p.t), e = 1 - (1 - k) * (1 - k)
+    p.x = p.from[0] + (p.to[0] - p.from[0]) * e; p.y = p.from[1] + (p.to[1] - p.from[1]) * e + Math.sin(k * Math.PI) * 5; p.z = s.z - PEARLS.from * (1 - p.t)
+    if (p.t >= 1) {
+      p.ok = Math.hypot(s.x - p.to[0], s.y - p.to[1]) < PEARLS.reach; p.done = true
+      if (p.ok) { c.fill = Math.min(1, c.fill + 1 / PEARLS.need); s.stars += 2; s.v += 2 }
+      ev.push({ t: 'catch', ok: p.ok, p, c })
+    }
+  }
+  c.pearls = c.pearls.filter((p) => !p.done)
+  if (c.stage === 'on') {
+    if (c.fill > 0.99) end(c, s, true, ev)
+    else if (u > CHASE_SPAN || (c.n >= PEARLS.thrown && !c.pearls.length)) end(c, s, false, ev)
+  } else if (c.stage === 'out') { c.pearls = []; if ((c.out += dt) > 2.2) { c.stage = 'done'; c.at = null } }
+}
+
+/* ---- the cat ---- */
+export const PAWS = { need: 4, thrown: 8, warn: 1.15, lock: 0.5, tall: 4.6, wide: 4.8 }
+function cat(c, s, u, dt, ev) {
+  if (c.stage === 'in' && c.t > 1.6) c.stage = 'on'
+  const come = 1 - smooth(c.t / 1.8), go = c.stage === 'out' ? smooth(c.out / 1.6) : 0
+  c.at = [Math.sin(c.t * 0.45 + c.line(0)[0]) * 13, 4 - come * 40 - go * 40, s.z - 92]
+  const p = c.paw
+  if (!p && c.stage === 'on' && c.t > c.next && c.n < PAWS.thrown) {
+    // it reaches in from whichever side has more room, and you see it coming
+    const q = Math.abs(s.x) > 14 ? -Math.sign(s.x) : c.r() < 0.5 ? -1 : 1
+    c.n++; c.paw = { q, x: s.x, y: s.y, z: s.z - s.v * PAWS.warn, k: 0, t: 0, locked: false }; ev.push({ t: 'paw', side: q, c })
+  } else if (p) {
+    p.t += dt
+    const left = (s.z - p.z) / Math.max(12, s.v)
+    if (!p.locked) { p.x += (clamp(s.x, -30, 30) - p.x) * Math.min(1, dt * 9); p.y += (clamp(s.y, 5, 40) - p.y) * Math.min(1, dt * 9); if (left < PAWS.lock) { p.locked = true; ev.push({ t: 'swat', c }) } }
+    p.k = p.met ? Math.max(0, p.k - dt * 5) : p.locked ? smooth((PAWS.lock - left) / (PAWS.lock * 0.8)) : 0
+    if (!p.met && s.z < p.z) {
+      p.met = true
+      const over = Math.abs(s.y - p.y) > PAWS.tall, past = (s.x - p.x) * p.q < -PAWS.wide
+      p.ok = over || past || s.rollT > 0 || s.loopT > 0
+      if (p.ok) { c.fill = Math.min(1, c.fill + 1 / PAWS.need); s.stars += 2 } else { s.vx -= p.q * 26; s.vy = Math.max(s.vy, 7); s.wobble = Math.max(s.wobble ?? 0, 0.9); s.v = Math.max(18, s.v - 5); c.fill = Math.max(0, c.fill - 1 / PAWS.need) }
+      ev.push({ t: 'dodge', ok: p.ok, p, c })
+    }
+    if (p.met && s.z < p.z - 14) { c.paw = null; c.next = c.t + 0.45 + c.r() * 0.35 }
+  }
+  if (c.stage === 'on') {
+    if (c.fill > 0.99) end(c, s, true, ev)
+    else if (u > CHASE_SPAN + 20 || (c.n >= PAWS.thrown && !c.paw)) end(c, s, false, ev)
+  } else if (c.stage === 'out') { c.paw = null; if ((c.out += dt) > 2) { c.stage = 'done'; c.at = null } }
 }

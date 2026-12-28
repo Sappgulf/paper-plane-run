@@ -4,7 +4,7 @@
  * each crossroads, their plane, and where they were at every moment.
  */
 import { foldById } from './weekly-fold.js'
-import { PLACE_ORDER } from '../sky/names.js'
+import { PLACE_CODES } from '../sky/names.js'
 
 export const CHALLENGE_KINDS = Object.freeze([
   'classic',
@@ -105,7 +105,7 @@ export function encodeChallenge(input, { includePath = true } = {}) {
   const foldBytes = new TextEncoder().encode(foldId.slice(0, 24))
   const packed = includePath ? packGhostPath(input.path, distance) : { step: 8, samples: [] }
 
-  const legs = (Array.isArray(input.legs) ? input.legs : []).map((z) => PLACE_ORDER.indexOf(z)).filter((z) => z >= 0).slice(0, MAX_LEGS)
+  const legs = (Array.isArray(input.legs) ? input.legs : []).map((z) => PLACE_CODES.indexOf(z)).filter((z) => z >= 0).slice(0, MAX_LEGS)
   const bytes = new Uint8Array(20 + legs.length + nameBytes.length + foldBytes.length + packed.samples.length * 3)
   bytes[0] = VERSION
   bytes[1] = kindIndex
@@ -164,7 +164,7 @@ export function decodeChallenge(code) {
       stars,
       name,
       foldId: foldById(foldId) ? foldId : '',
-      legs: timed ? Array.from(bytes.slice(20, 20 + legCount), (z) => PLACE_ORDER[z] ?? 'city') : [],
+      legs: timed ? Array.from(bytes.slice(20, 20 + legCount), (z) => PLACE_CODES[z] ?? 'city') : [],
       skin: timed ? bytes[18] : 0,
       route: timed ? bytes[19] : 0,
       path: timed ? unpackGhostPath(step, packedSamples) : unpackFlat(step, packedSamples),

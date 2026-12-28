@@ -1,6 +1,6 @@
 /** Everything small enough to hold: the plane, the creatures, the things you collect. Built once, drawn many times. */
 import { FOLDS } from './folds.js'
-import { Geo, PAT, shade } from './geo.js'
+import { Geo, PAT, shade, turned } from './geo.js'
 
 const cut = (fn, cap = 512) => { const g = new Geo(cap); fn(g); return g.arrays() }
 const both = (g, a, b, c, col, o) => { g.tri(a, b, c, col, o); g.tri(b, a, c, shade(col, -0.1), o) }
@@ -95,4 +95,12 @@ export const dartModel = () => cut((g) => { both(g, [0.18, 0, 0.7], [-0.18, 0, 0
 export const ringModel = (c) => cut((g) => { const N = 28; for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832, P = (t, r, z) => [Math.cos(t) * r, Math.sin(t) * r, z], col = i % 2 ? c : 0xfffaf0; g.quad(P(a, 1, 0.05), P(a, 1.14, 0.05), P(b, 1.14, 0.05), P(b, 1, 0.05), col, { plain: true, glow: 0.4 }); g.quad(P(b, 1, -0.05), P(b, 1.14, -0.05), P(a, 1.14, -0.05), P(a, 1, -0.05), col, { plain: true, glow: 0.4 }) } })
 export const gustModel = () => cut((g) => both(g, [-1.6, 0.05, 0], [-1.6, -0.05, 0], [2.4, 0, 0], 0xffffff, { plain: true, glow: 0.6 }))
 /** One bead of the dotted line a launch will follow. */
+/** A bell of layered paper with ribbons trailing under it. */
+export const jellyModel = () => cut((g) => { turned(g, [[2.1, -0.5], [2.35, 0], [2.1, 1], [1.3, 1.8], [0, 2.1]], 10, (i, j) => (i ? (j % 2 ? 0xffffff : 0xe9dcf4) : 0xffffff), { glow: 0.5 }); g.drum(0, -0.3, 0, 1.7, 1.2, 0.8, 8, 0xd9c2ea, { glow: 0.6, floor: true }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832, r = i % 2 ? 1.6 : 0.8, l = i % 2 ? 3.4 : 5; for (let j = 0; j < 3; j++) { const p = (k) => [Math.cos(a + k * 0.16) * r * (1 - k * 0.1), -0.4 - (k * l) / 3, Math.sin(a + k * 0.16) * r * (1 - k * 0.1)], A = p(j), B = p(j + 1), w = 0.2 * (1 - j / 4), o = { plain: true, glow: 0.5, sway: 0.25 + j * 0.25, swayTop: 0.5 + j * 0.25 }, c = i % 2 ? 0xffffff : 0xe2c8f0; g.quad([A[0] - w, A[1], A[2]], [A[0] + w, A[1], A[2]], [B[0] + w, B[1], B[2]], [B[0] - w, B[1], B[2]], c, o); g.quad([A[0] + w, A[1], A[2]], [A[0] - w, A[1], A[2]], [B[0] - w, B[1], B[2]], [B[0] + w, B[1], B[2]], c, o) } } })
+/** A folded fish: the tail swings by itself. Nose toward -z. */
+export const fishModel = () => ({
+  body: cut((g) => { for (const q of [-1, 1]) { both(g, [0, 0.1, -1.5], [q * 0.42, 0, -0.2], [0, 0.85, -0.1], 0xffffff); both(g, [0, 0.1, -1.5], [q * 0.42, 0, -0.2], [0, -0.7, -0.1], 0xf3ead6); both(g, [q * 0.42, 0, -0.2], [0, 0.85, -0.1], [0, 0.05, 1.1], 0xf6eedc); both(g, [q * 0.42, 0, -0.2], [0, -0.7, -0.1], [0, 0.05, 1.1], 0xe6dcc6); both(g, [q * 0.2, 0.22, -0.95], [q * 0.27, 0.36, -0.75], [q * 0.29, 0.14, -0.72], 0x2a2036); both(g, [q * 0.35, -0.1, -0.2], [q * 0.35, -0.2, 0.2], [q * 1, -0.45, 0.6], 0xffffff) } both(g, [0, 0.8, -0.3], [0, 0.55, 0.5], [0, 1.4, 0.6], 0xffffff) }),
+  tail: cut((g) => { both(g, [0, 0.05, 0], [0, 0.9, 1.2], [0, 0.1, 0.8], 0xffffff); both(g, [0, 0.05, 0], [0, 0.1, 0.8], [0, -0.75, 1.2], 0xf3ead6) }),
+})
+export const bubbleModel = () => cut((g) => { turned(g, [[0, -1], [0.8, -0.6], [1, 0], [0.8, 0.6], [0, 1]], 8, () => 0xffffff, { plain: true, glow: 0.7 }) })
 export const dotModel = () => cut((g) => { const P = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 0, -1], [0, -1, 0]].map((p) => p.map((v) => v * 0.2)); for (const [a, b, c] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) g.tri(P[a], P[b], P[c], 0xffffff, { plain: true, glow: 0.7 }) })

@@ -42,4 +42,17 @@ export const PALETTES = Object.freeze({
     waterA: 0xe3a9b4, waterB: 0xf8d9d0, cloud: 0xffffff, cloudShade: 0xf2b9b4, clouds: 1.4, stars: 0, aurora: 0, moon: 0,
     ridges: [0xf6d3cf, 0xe9bcc6, 0xcfa9c6, 0xb39ac4], ridge: [0.1, 0.9, 0, 0.9],
   },
+  // roof: no stars or moon in here. keep: how much of its own colour it holds on to at other hours.
+  reef: {
+    skyTop: 0xa5efe2, skyMid: 0x3fb3c0, skyLow: 0x2b8aa6, sunGlow: [0xc8fff0, 0.75], sunDisc: 0xeafff4, sunView: [-0.2, 0.62, -1], sun: [-0.3, 0.86, 0.34],
+    sunCol: [0xfff4e0, 1.42], ambSky: [0xb4e0ea, 0.94], ambGround: [0x9fb8c8, 0.66], night: 0.12, fog: 0.0046,
+    waterA: 0x2f8fa0, waterB: 0x8fcfc0, cloud: 0x7fd0d4, cloudShade: 0x3f9fb0, clouds: 0, stars: 0, aurora: 0, moon: 0, deep: 1, roof: true, keep: 0.62,
+    ridges: [0x3f9cb4, 0x35849f, 0x2f6d8c, 0x2c5878], ridge: [0.55, 0.5, 0, 1.15],
+  },
+  desk: {
+    skyTop: 0x4b3548, skyMid: 0xa8694c, skyLow: 0xf2bd7c, sunGlow: [0xffb060, 0.95], sunDisc: 0xfff0c0, sunView: [0.42, 0.3, -1], sun: [0.48, 0.72, 0.46],
+    sunCol: [0xffdca6, 1.85], ambSky: [0xc9a6ae, 0.86], ambGround: [0xc88a5a, 0.62], night: 0.3, fog: 0.0033,
+    waterA: 0x8a5634, waterB: 0xb87a48, cloud: 0xffe0b0, cloudShade: 0xd99a70, clouds: 0, stars: 0, aurora: 0, moon: 0, roof: true, keep: 0.45,
+    ridges: [0xc98a62, 0xa8664c, 0x874c42, 0x663a3a], ridge: [0, 0, 1.15, 1.7],
+  },
 })

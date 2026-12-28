@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PLACE_ORDER, LEG } from '../src/sky/course.js'
-import { CHASE, CHASE_FROM, CHASE_SPAN, chaseFor, chaseLine } from '../src/sky/chase.js'
+import { CHASE, CHASE_FROM, CHASE_SPAN, PAWS, PEARLS, chaseFor, chaseLine } from '../src/sky/chase.js'
 import { EDGE_X, TOP_Y } from '../src/sky/flight.js'
 import { createRun } from '../src/sky/run.js'
 import { groundAt } from '../src/sky/places.js'
@@ -54,5 +54,24 @@ describe('the big moments', () => {
     run.foes = [f]; const order = []
     for (let i = 0; i < 400 && s.dist < 150; i++) { s.x = 0; s.y = 25; s.vy = 0; run.step({ x: 0, y: 0 }, 1 / 60); s.v = 28; for (const e of run.events.splice(0)) if (['warn', 'bolt', 'hurt'].includes(e.t)) order.push([e.t, s.dist]) }
     expect(order.map((o) => o[0])).toEqual(['warn', 'bolt', 'hurt']); expect(order[1][1] - order[0][1]).toBeGreaterThan(20)
+  })
+})
+
+describe('the octopus and the cat', () => {
+  test('go where the pearls are going and it bows; stay away and it leaves', () => {
+    const win = ride('octopus', (c) => (c.pearls[0] ? c.pearls[0].to : null))
+    expect(win.seen.filter((e) => e.t === 'catch' && e.ok)).toHaveLength(PEARLS.need); expect(win.out).toMatchObject({ ok: true }); expect(win.run.s.magnet).toBeGreaterThan(0)
+    expect(ride('octopus', () => [-32, 42]).out).toMatchObject({ ok: false })
+  })
+  test('every pearl is thrown somewhere a plane can reach', () => {
+    const { seen } = ride('octopus', () => [0, 24]), thrown = seen.filter((e) => e.t === 'catch')
+    expect(thrown.length).toBeGreaterThan(4)
+    for (const { p } of thrown) { expect(Math.abs(p.to[0])).toBeLessThan(EDGE_X - 8); expect(p.to[1]).toBeGreaterThan(8); expect(Math.hypot(p.to[0], p.to[1] - 24)).toBeLessThan(11) }
+  })
+  test('the cat warns, commits, and only then can you slip it; it never costs a fold', () => {
+    const slip = (c) => (c.paw ? [c.paw.x, c.paw.locked ? c.paw.y + (c.paw.y > 26 ? -7 : 7) : 22] : null)
+    const win = ride('cat', slip); expect(win.out).toMatchObject({ ok: true }); expect(win.seen.filter((e) => e.t === 'dodge' && e.ok)).toHaveLength(PAWS.need)
+    const order = win.seen.filter((e) => ['paw', 'swat', 'dodge'].includes(e.t)).map((e) => e.t); expect(order.slice(0, 3)).toEqual(['paw', 'swat', 'dodge'])
+    const still = ride('cat', () => [0, 22]); expect(still.out).toMatchObject({ ok: false }); expect(still.seen.some((e) => e.t === 'hurt')).toBe(false)
   })
 })

@@ -96,7 +96,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
       s.pitch = Math.max(s.pitch, 0.12 + 0.34 * charge)
       s.vy = Math.max(s.vy, (5 + 7 * charge) * fx.flarePayoutMul * s.flareMul)
       s.flareGlow = 0.7; s.stats.flares++
-      ev.push({ t: 'flare', charge, low, pay: Math.round((low ? 3 : 1) * charge * fx.flarePayoutMul * s.flareMul) })
+      ev.push({ t: 'flare', charge, low, pay: Math.max(1, Math.round((low ? 3 : 1) * charge * fx.flarePayoutMul * s.flareMul)) })
     }
     s.tuckTime = 0; s.tuckDrop = 0
   }

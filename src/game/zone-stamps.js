@@ -11,6 +11,8 @@ export const ZONE_STAMP_SPRITES = Object.freeze({
   aurora: 'aurora',
   midnight: 'midnight',
   dawn: 'dawn',
+  reef: 'reef',
+  desk: 'desk',
 })
 
 const ZONE_STAMP_NAMES = Object.freeze({
@@ -21,6 +23,8 @@ const ZONE_STAMP_NAMES = Object.freeze({
   sunset: 'Golden Fold',
   midnight: 'Midnight Origami',
   dawn: 'First Light',
+  reef: 'Coral Deep',
+  desk: 'Giant’s Desk',
 })
 
 export function stampSpriteZone(zoneId = 'city') {

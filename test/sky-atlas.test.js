@@ -8,7 +8,12 @@ describe('the travel map', () => {
   test('a new pilot starts from Paper City only', () => expect(loadAtlas()).toMatchObject({ places: ['city'], last: 'city' }))
   test('an earlier best keeps the places that flight had reached', () => {
     localStorage.setItem('paper-plane-run-best-normal', '900')
-    expect(loadAtlas().places).toEqual(['city', 'harbor', 'storm', 'sunset'])
+    expect(loadAtlas().places).toEqual(['city', 'harbor', 'reef', 'storm', 'sunset'])
+  })
+  test('a map from before the reef and the desk opens them for pilots who had flown past', () => {
+    localStorage.setItem('paper-plane-run-atlas-v1', JSON.stringify({ places: ['city', 'harbor', 'storm', 'sunset', 'aurora'], letters: { storm: 2 }, last: 'storm' }))
+    expect(loadAtlas()).toMatchObject({ places: ['city', 'harbor', 'reef', 'storm', 'sunset', 'desk', 'aurora'], last: 'storm' })
+    localStorage.setItem('paper-plane-run-atlas-v1', JSON.stringify({ places: ['city', 'storm'], map: 2 })); expect(loadAtlas().places).toEqual(['city', 'storm'])
   })
   test('places are found once, letters count to three, and only found places can be a start', () => {
     expect(markPlace('dawn')).toBe(true)

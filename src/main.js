@@ -7,7 +7,8 @@ import { Haptic } from './haptics.js'
 import { copyNative, isNativeShell, shareNative } from './native-shell.js'
 import { shareBaseUrl } from './share-url.js'
 import { createEngineLoader } from './engine-contract.js'
-import { chooseStart, giantsMet, lettersFound, loadAtlas } from './sky/atlas.js'
+import { medalCount, chooseStart, giantsMet, lettersFound, loadAtlas } from './sky/atlas.js'
+import { COURSES, MEDALS, clockText, medalFor, nextMedal } from './sky/medals.js'
 import { PLACE_NAMES, PLACE_ORDER, ROUTE_VERSION } from './sky/names.js'
 import { EDITOR_PALETTE, editorPlacement, emptyLayout, layoutToShareCode, parseCompact } from './editor.js'
 import { getFunnelSummary, track } from './analytics.js'
@@ -343,7 +344,7 @@ function stopPlanePreview() {
   activePlanePreview = null
 }
 
-const PANEL_IDS = ['menu', 'journey-panel', 'gameover', 'hangar-panel']
+const PANEL_IDS = ['menu', 'courses-panel', 'journey-panel', 'gameover', 'hangar-panel']
 
 function hideAllPanels() {
   stopPlanePreview()
@@ -386,7 +387,7 @@ function renderTakeoff() {
   }
   const found = lettersFound(atlas)
   const copy = $('fly-copy')
-  if (copy) copy.textContent = `From ${PLACE_NAMES[atlas.last]}, as far as you can go${found ? ` · ${found}/21 letters` : ''}`
+  if (copy) copy.textContent = `From ${PLACE_NAMES[atlas.last]}, as far as you can go${found ? ` · ${found}/${PLACE_ORDER.length * 3} letters` : ''}`
 }
 
 function showMenu() {
@@ -503,6 +504,37 @@ function openJourney() {
   if (panel) panel.scrollTop = 0
   focusPanel(panel)
   track('journey_started', { journeyId: journey.id, step: journey.stepIndex })
+}
+
+/** One card for each place: its course, the medal won there and the time to beat next. */
+function openCourses() {
+  hideAllPanels()
+  const atlas = loadAtlas(), box = $('courses-list'), won = medalCount(atlas), total = won.gold + won.silver + won.bronze
+  $('courses-tally').textContent = total ? ['gold', 'silver', 'bronze'].filter((m) => won[m]).map((m) => `${won[m]} ${m}`).join(' · ') : 'No medals yet'
+  box.innerHTML = ''
+  for (const id of PLACE_ORDER) {
+    const known = atlas.places.includes(id), course = COURSES[id], best = atlas.races[id], medal = best ? medalFor(id, best) : null, up = best ? nextMedal(id, best) : { medal: 'gold' }
+    const card = document.createElement('button')
+    card.type = 'button'
+    card.className = 'course-card'
+    card.disabled = !known
+    card.dataset.medal = medal ?? ''
+    const [stamp, text, badge] = ['i', 'span', 'b'].map((tag) => card.appendChild(document.createElement(tag)))
+    stamp.className = 'zone-stamp'; stamp.dataset.zone = known ? id : ''
+    const name = document.createElement('strong'), line = document.createElement('small')
+    name.textContent = course.name
+    const target = up ? `${up.medal} ${clockText(course.times[MEDALS.indexOf(up.medal)])}` : 'gold won'
+    line.textContent = !known ? `Reach ${PLACE_NAMES[id]} to open` : best ? `Best ${clockText(best)} · ${target}` : `${PLACE_NAMES[id]} · ${target}`
+    text.append(name, line)
+    badge.className = 'medal'; badge.setAttribute('aria-hidden', 'true')
+    card.setAttribute('aria-label', `${course.name}, ${line.textContent}${medal ? `, ${medal} medal` : ''}`)
+    card.addEventListener('click', () => void startMode('race', { zone: id }))
+    box.append(card)
+  }
+  const panel = $('courses-panel')
+  panel.classList.remove('hidden')
+  panel.scrollTop = 0
+  focusPanel(panel)
 }
 
 function closePostcardOverlay(root) {
@@ -1803,6 +1835,7 @@ const shellBridge = Object.freeze({
   showMenu,
   openJourney,
   openHangar,
+  openCourses,
   showPostcardReveal,
   refreshProgression,
   settingsApplied: applyEngineSettingsResult,
@@ -1878,6 +1911,12 @@ document.addEventListener('click', (event) => {
     event.preventDefault()
     event.stopImmediatePropagation()
     openJourney()
+    return
+  }
+  if (button?.id === 'courses-btn') {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    openCourses()
     return
   }
   if (button?.id === 'hangar-btn') {
@@ -2064,6 +2103,8 @@ function refreshProgression() {
   if (launchCopy) launchCopy.textContent = journey?.status === 'active'
     ? `Your map awaits · Chapter ${journey.chapter || 1} · ${journey.stepIndex} of 4 flights stamped`
     : journey?.status === 'complete' ? 'Your Journey is stamped. Explore the next chapter.' : 'A story in four flights. Two chapters of sky.'
+  const won = medalCount(), medals = won.gold + won.silver + won.bronze
+  if ($('courses-copy')) $('courses-copy').textContent = medals ? `${medals} of ${PLACE_ORDER.length} medals, ${won.gold} gold` : 'Rings against the clock'
   const weeklyCopy = $('weekly-btn')?.querySelector('small')
   if (weeklyCopy) weeklyCopy.textContent = `${thisWeeksFold().name} · shared skies`
 }

@@ -19,8 +19,8 @@ const rngFor = (seed, ...parts) => mulberry32(hashString(`${seed}|${parts.join('
 /** The two ways on from a place: the next in the atlas, and one from further off. */
 export function waysOn(seed, leg, zone) {
   const i = PLACE_ORDER.indexOf(zone), r = rngFor(seed, 'fork', leg, zone)
-  const next = PLACE_ORDER[(i + 1) % 7]
-  const far = PLACE_ORDER[(i + 2 + Math.floor(r() * 4)) % 7]
+  const next = PLACE_ORDER[(i + 1) % PLACE_ORDER.length]
+  const far = PLACE_ORDER[(i + 2 + Math.floor(r() * (PLACE_ORDER.length - 3))) % PLACE_ORDER.length]
   return r() < 0.5 ? [next, far] : [far, next]
 }
 
@@ -47,6 +47,7 @@ const HAZARDS = {
   city: ['flock', 'flock', 'kite', 'balloon', 'plane'], harbor: ['flock', 'flock', 'balloon', 'plane', 'kite'],
   storm: ['scissors', 'scissors', 'plane', 'flock'], sunset: ['balloon', 'flock', 'plane', 'kite'],
   aurora: ['flock', 'hawk', 'plane', 'kite'], midnight: ['flock', 'scissors', 'hawk', 'plane'], dawn: ['flock', 'balloon', 'hawk', 'plane'],
+  reef: ['flock', 'flock', 'balloon', 'balloon'], desk: ['scissors', 'plane', 'plane', 'flock', 'kite'],
 }
 const RIVAL_BIAS = { bird: 'flock', scissors: 'scissors', building: 'plane' }
 

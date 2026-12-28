@@ -772,3 +772,11 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 - Touch Aim did nothing in the new engine (touch always steers with a floating stick), so that choice is hidden on touch.
 - A 1.0.1 save made by the 1.0.1 code opens with everything in it (`test/old-save.test.js`).
 - Checked in Chrome in app mode at 393x739, 852x393, 1032x1376 and 1376x1032 with safe areas. Not compiled or run on iOS: no Mac here, and GitHub Actions cannot start because the account is locked over billing.
+
+## 2026-12-28 — Medal courses, Coral Deep and the Giant's Desk (build 24)
+- Medal courses: 21 rings through one fixed route in every place, the same plain plane for everyone, 3 seconds for a missed ring, a tailwind for each one threaded, and your own best flying beside you. Times and medals live in `src/sky/medals.js`, the ring layer in `race.js`.
+- Two new places. Coral Deep sits after Cloud Harbor: corals, kelp, whale bones, a giant clam, a sunken temple and a tin submarine, with light moving over the sand. The Giant's Desk sits after Golden Fold: book-stack hills, reading glasses, a mug, a lamp and a house of cards. Pieces are in `deep.js` and `bigdesk.js`.
+- Two new giants: an octopus that throws pearls to catch, and a cat whose paws you dodge. A swat costs speed, never a fold.
+- Nine places means new forks, so `ROUTE_VERSION` is 4. Race links number places by `PLACE_CODES`, which only grows at the end. Pilots who had already flown past the new places get them opened.
+- Pause has "Start over". Medal panel no longer hides its title on short phones, a flare always pays at least one star, and the row of places no longer overlaps on a phone held sideways.
+- Checked in Chrome in app mode at 375x667, 393x852, 440x956 and 874x402 with safe areas, all by touch events: launch, steer, roll, tuck, pause, resume, start over, crash, retry, results, menu, a full course. Drawing a frame costs the same as in Paper City. Not run on a real iPhone, not compiled in Xcode.

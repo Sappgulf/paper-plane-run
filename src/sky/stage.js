@@ -86,12 +86,15 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   P('darts', M.dartModel(), 24, { cast: false }); P('rings', M.ringModel(0xe2703c), 16, { cast: false }); P('streaks', M.gustModel(), 90, { mat: 'veil', cast: false })
   P('paperbirds', craneArrays(), 24)
   { const q = B.craneParts(); P('craneBodies', q.body, 22); P('craneLeft', q.left, 22); P('craneRight', q.right, 22) }
-  P('dragonHeads', B.dragonHead(0xd8432f, 0xf2b23a), 1); P('dragonFins', B.dragonFin(0xf2b23a), 24); P('dragonLegs', B.dragonLeg(0xc93a2a, 0xf2b23a), 3); P('dragonTails', B.dragonTail(0xf2b23a), 1); P('pearls', B.pearl(), 1, { cast: false })
+  P('dragonHeads', B.dragonHead(0xd8432f, 0xf2b23a), 1); P('dragonFins', B.dragonFin(0xf2b23a), 24); P('dragonLegs', B.dragonLeg(0xc93a2a, 0xf2b23a), 3); P('dragonTails', B.dragonTail(0xf2b23a), 1); P('pearls', B.pearl(), 10, { cast: false })
   P('whaleFaces', B.whaleFace(), 1); P('whaleFins', B.whaleFin(), 1); P('whaleFlukes', B.whaleFluke(), 1); P('sprays', B.sprayRing(), 4, { cast: false })
+  P('octoHeads', B.octoHead(), 1); P('octoArms', B.armBit(), 90); P('catHeads', B.catHead(), 1); P('catPaws', B.catPaw(), 1)
+  { const f = M.fishModel(); P('fish', f.body, 150); P('fishTails', f.tail, 150); P('jellies', M.jellyModel(), 40, { cast: false }); P('bubbles', M.bubbleModel(), 90, { mat: 'veil', cast: false }) }
   P('bolts', B.boltModel(), 3, { cast: false }); P('boltWarnings', B.warnModel(), 6, { mat: 'veil', cast: false }); P('bubble', M.ringModel(0x7fc4ea), 4, { mat: 'veil', cast: false }); P('ripples', B.rippleModel(), 40, { mat: 'veil', cast: false })
   stage.dragon = B.createWorm(stage, { rings: 24, sides: 8, ring: (i) => { const r = i < 2 ? 1.3 + i * 0.2 : 1.75 * Math.min(1, (25 - i) / 13); return [r, r * 0.95] }, paint: (i, j) => (j === 0 || j === 7 ? 0xf7d489 : j === 3 || j === 4 ? 0xb52f27 : i % 2 ? 0xd8432f : 0xe5604a) })
   const GIRTH = [[0.7, 0.6], [2, 1.8], [2.8, 2.5], [3.05, 2.7], [2.85, 2.5], [2.3, 2], [1.6, 1.45], [0.95, 0.9], [0.45, 0.4]]
   stage.whale = B.createWorm(stage, { rings: 9, sides: 12, ring: (i) => GIRTH[i], paint: (i, j) => { const low = j <= 2 || j >= 9 ? (j === 0 || j === 11 || j === 1 || j === 10 ? 1 : 0.5) : 0; return low === 1 ? (i % 2 ? 0xf7efdc : 0xe6dcc6) : low ? 0x9dbfd0 : i % 2 ? 0x34668d : 0x3f759c } })
+  stage.catArm = B.createWorm(stage, { rings: 8, sides: 9, ring: (i) => [2.5 + i * 0.42, 2.4 + i * 0.4], paint: (i, j) => (i % 2 ? 0xa85f2c : j % 2 ? 0xe39a4c : 0xeaa75c) })
   stage.downpour = createDownpour(stage)
   stage.sling = createBand3(stage); P('dots', M.dotModel(), 20, { cast: false })
 
@@ -126,7 +129,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     for (const k of ['sunGlow', 'sunCol', 'ambSky', 'ambGround']) o[k] = lin(p[k][0]).map((v) => v * p[k][1])
     p.ridges.forEach((c, i) => { o[`ridge${i}`] = lin(c) })
     o.sun = V(...p.sun).normalize().toArray(); o.sunView = V(...p.sunView).normalize().toArray(); o.ridge = p.ridge
-    for (const k of ['night', 'fog', 'clouds', 'stars', 'aurora', 'moon']) o[k] = [p[k]]
+    for (const k of ['night', 'fog', 'clouds', 'stars', 'aurora', 'moon', 'deep']) o[k] = [p[k] ?? 0]
     return o
   }
   const baked = new Map()
@@ -140,7 +143,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     U.uFloorLight.value.set(...cur.sunCol.map((v, i) => v * 0.62 + cur.ambSky[i] * 0.85))
     U.uRidgeKind.value.set(...cur.ridge)
     const w = stage.sky.weather; U.uSnow.value = w === 'snow' ? 1 : 0; U.uWet.value = w === 'rain' || w === 'thunder' ? 1 : 0
-    U.uNight.value = cur.night[0]; U.uFogK.value = Math.min(0.0078, cur.fog[0] * (stage.fogMul ?? 1)); U.uClouds.value = cur.clouds[0]; U.uStars.value = cur.stars[0]; U.uAurora.value = cur.aurora[0]; U.uMoon.value = cur.moon[0]
+    U.uNight.value = cur.night[0]; U.uFogK.value = Math.min(0.0078, cur.fog[0] * (stage.fogMul ?? 1)); U.uClouds.value = cur.clouds[0]; U.uStars.value = cur.stars[0]; U.uAurora.value = cur.aurora[0]; U.uMoon.value = cur.moon[0]; U.uDeep.value = cur.deep[0]
   }
   stage.setPlace = (zone, sky = { from: OWN_TIME[zone], to: OWN_TIME[zone], weather: 'clear' }, turn = 0) => {
     const A = look(zone, sky.from, sky.weather), B = look(zone, sky.to, sky.weather), t = turn
@@ -167,6 +170,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   stage.clearChunks = () => { while (stage.chunks.length) stage.dropChunk(stage.chunks[0]) }
 
   const signs = new Map()
+  stage.addFish = (x, y, z, yaw, s, tint, beat, rx = 0) => { stage.fish.add(x, y, z, rx, yaw, 0, s, tint); stage.fishTails.add(x + Math.sin(yaw) * 1.05 * s, y, z + Math.cos(yaw) * 1.05 * s, rx, yaw + Math.sin(beat) * 0.55, 0, s, tint) }
   /* ---- moving furniture ---- */
   stage.drawMovers = (t) => {
     for (const c of stage.chunks) for (const m of c.movers) {
@@ -179,6 +183,13 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
       else if (kind === 'hook') stage.hooks.add(x, y, z, Math.sin(t * 0.8) * 0.12, ry, Math.sin(t * 0.6) * 0.1, s)
       else if (kind === 'paperbird') stage.paperbirds.add(x + Math.sin(t * 0.4 + z) * 6, y + Math.sin(t * 0.9 + x), z, 0, Math.cos(t * 0.4 + z) * 0.5 + 0.4, Math.sin(t * 1.4 + x) * 0.12, s, o.i ? [0.98, 0.72, 0.68] : null)
       else if (kind === 'balloon') stage[`balloon${o.i % 3}`].add(x, y + Math.sin(t * 0.6 + o.i) * 1.4, z, 0, t * 0.1 + o.i, 0, s)
+      else if (kind === 'jelly') stage.jellies.add(x + Math.sin(t * 0.23 + z) * 2, y + Math.sin(t * 0.7 + x) * 1.6, z, 0, t * 0.15 + x, 0, [s * (1 - Math.sin(t * 1.4 + x) * 0.07), s * (1 + Math.sin(t * 1.4 + x) * 0.1), s * (1 - Math.sin(t * 1.4 + x) * 0.07)], JELLY[o.i ?? 0])
+      else if (kind === 'steam') { for (let i = 0; i < 4; i++) { const u = (i / 4 + t * 0.11 + o.i * 0.3) % 1; stage.curls.add(x + Math.sin(u * 5 + o.i) * 1.2, y + u * 13, z, 0, t * 0.8 + i * 2, 0, [2.6 * Math.sin(u * Math.PI), 2.2, 2.6 * Math.sin(u * Math.PI)]) } }
+      else if (kind === 'school') {
+        // round and round, each one a little behind the next
+        const w = t * 0.42 + x, R = 7
+        for (let i = 0; i < o.n; i++) { const a = w - (i % 3) * 0.16 - Math.floor(i / 3) * 0.34, r = R + ((i * 7) % 5) * 0.7, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r * 1.3, Y = y + ((i * 3) % 4) * 0.9 + Math.sin(t + i) * 0.5, yaw = Math.PI - a - Math.sin(t * 7 + i) * 0.12; stage.addFish(X, Y, Z, yaw, 1.15, FISH[o.i], t * 9 + i) }
+      }
       else if (kind === 'sign') {
         let mesh = signs.get(o.zone)
         if (!mesh) { mesh = stage.makeSign?.(o.zone); if (!mesh) continue; signs.set(o.zone, mesh); scene.add(mesh) }
@@ -222,8 +233,9 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   stage.dispose = () => { stage.clearChunks(); renderer.dispose() }
   return stage
 }
+const FISH = [lin(0xf7a04a), lin(0xf0d25a), lin(0x6fc6d8), lin(0xf08aa8)], JELLY = [lin(0xffb7d0), lin(0xb7d9ff), lin(0xffd9a0), lin(0xc9b7ff)]
 const LANTERN = [lin(0xff9a5c), lin(0xffc46b), lin(0xff7a6b), lin(0xf9e0a0)]
-export { Pool, SIGN, lin }
+export { FISH, JELLY, Pool, SIGN, lin }
 
 import { Cut, craneBird, gearT } from './kit.js'
 import { Geo } from './geo.js'

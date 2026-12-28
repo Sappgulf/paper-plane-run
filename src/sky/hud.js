@@ -52,7 +52,8 @@ export function createHud(root) {
     foldPop() { bump(el.folds, 'pop') },
     update(run, dt) {
       const s = run.s
-      set('d', Math.floor(run.shown ?? s.dist), (v) => { el.dist.firstChild.textContent = v; el.dist.classList.toggle('best', hud.best > 0 && v > hud.best) })
+      set('unit', run.timeText ? 's' : 'm', (v) => { el.dist.lastChild.textContent = v })
+      set('d', run.timeText ?? Math.floor(run.shown ?? s.dist), (v) => { el.dist.firstChild.textContent = v; el.dist.classList.toggle('best', hud.best > 0 && v > hud.best) })
       set('s', s.stars, (v) => { el.stars.lastChild.textContent = v })
       set('f', `${s.folds}/${s.maxFolds}`, () => { el.folds.innerHTML = Array.from({ length: Math.min(9, s.maxFolds) }, (_, i) => `<span class="${i < s.folds ? '' : 'gone'}">${FOLD_SVG}</span>`).join(''); el.folds.setAttribute('aria-label', `${s.folds} of ${s.maxFolds} folds left`); el.folds.classList.toggle('last', s.folds === 1) })
       const zone = run.zoneAt(s.z)
@@ -64,7 +65,7 @@ export function createHud(root) {
       if (run.rivalAt !== undefined) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.rivalAt - from) / span) * 100)}%` } else if (run.friendAt !== undefined && run.friendAt > from) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.friendAt - from) / span) * 100)}%` } else el.rival.style.display = 'none'
       set('race', run.raceText ?? '', (v) => { el.race.textContent = v; el.race.classList.toggle('on', !!v) })
       const c = run.chase, live = c && c.stage === 'on'
-      set('chase', live ? c.kind : '', (v) => { el.chase.classList.toggle('on', !!v); if (v) el.chase.firstChild.textContent = { dragon: 'Catch the dragon', whale: 'Three rings of four', cranes: 'Stay in the flock' }[v] })
+      set('chase', live ? c.kind : '', (v) => { el.chase.classList.toggle('on', !!v); if (v) el.chase.firstChild.textContent = { dragon: 'Catch the dragon', whale: 'Three rings of four', cranes: 'Stay in the flock', octopus: 'Catch five pearls', cat: 'Dodge four swipes' }[v] })
       if (live) { el.chase.lastChild.firstChild.style.transform = `scaleX(${Math.max(0.02, Math.min(1, c.fill)).toFixed(3)})`; set('wake', c.wake, (v) => el.chase.classList.toggle('wake', v)) }
       const g = run.world.ground(s.x, s.z)
       el.me.style.bottom = `${Math.min(100, (s.y / 46) * 100)}%`; el.ground.style.height = `${Math.min(80, (g / 46) * 100)}%`

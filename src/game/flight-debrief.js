@@ -1,4 +1,4 @@
-export const isCleanFlightEnd = reason => ['Tutorial complete!', 'Journey route complete!', 'Custom route complete!'].includes(reason)
+export const isCleanFlightEnd = reason => ['Tutorial complete!', 'Journey route complete!', 'Custom route complete!', 'Course complete!'].includes(reason)
 
 const count = (value) => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : 0
 
@@ -15,6 +15,9 @@ export function buildFlightDebrief({ reason = '', tucking = false, stats = {} } 
   } else if (reason === 'Custom route complete!') {
     title = 'A clean finish'
     advice = 'Your custom course is complete. Replay it, or return to the Hangar to change the route.'
+  } else if (reason === 'Course complete!') {
+    title = 'Where the time goes'
+    advice = 'Every ring gives a push, so a clean line beats a fast one. Look one ring ahead and start the turn early.'
   } else if (reason === 'Nosed into the paper ground' || reason === 'Came down in the water') {
     title = tucking ? 'Give the flare some sky' : 'Height is your fuel'
     advice = tucking

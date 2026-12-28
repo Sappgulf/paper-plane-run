@@ -1,6 +1,6 @@
 /** The giants: long bodies folded fresh every frame along a line, plus the heads, fins and tails that ride on them. */
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Mesh, Vector3 } from 'three'
-import { Geo, shade } from './geo.js'
+import { Geo, shade, turned } from './geo.js'
 
 const cut = (fn, cap = 1200) => { const g = new Geo(cap); fn(g); return g.arrays() }
 const both = (g, a, b, c, col, o) => { g.tri(a, b, c, col, o); g.tri(b, a, c, shade(col, -0.12), o) }
@@ -90,3 +90,36 @@ export const craneParts = (c = 0xfdf4e3, a = 0xd9573d) => {
     left: wing(-1), right: wing(1),
   }
 }
+
+/** Octopus head, looking back at you. */
+export const octoHead = (skin = 0xff7358) => cut((g) => {
+  turned(g, [[2.4, -0.6], [3.7, 0.8], [4, 3.2], [4.9, 6], [4.7, 9], [3.1, 11.3], [0, 12.4]], 12, (i, j) => (i > 1 && (i * 5 + j * 3) % 7 === 0 ? shade(skin, 0.42) : shade(skin, (j % 2 ? 0.05 : -0.03) + i * 0.03)), { glow: 0.22 })
+  mirror((q) => {
+    const disc = (x, y, z, r, c, o) => { for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.2832, b = ((i + 1) / 10) * 6.2832, P = (t) => [q * x + Math.cos(t) * r * (o?.w ?? 1), y + Math.sin(t) * r * (o?.h ?? 1), z]; g.tri([q * x, y, z], P(a), P(b), c, { plain: true, glow: o?.glow }) } }
+    disc(2, 3.4, 4.35, 1.5, shade(skin, -0.25)); disc(2, 3.4, 4.5, 1.25, 0xfff8e2, { glow: 0.35 }); disc(2, 3.3, 4.62, 0.8, 0x2a2036, { h: 0.55 }); disc(2.3, 3.7, 4.7, 0.2, 0xffffff, { glow: 0.8 })
+    both(g, [q * 0.5, 4.9, 4.7], [q * 3.7, 5.2, 4], [q * 2.2, 5.9, 4.6], shade(skin, -0.12))
+  })
+}, 1600)
+/** One length of a long arm, one metre toward -z, pale on the underside. */
+export const armBit = (skin = 0xff7358) => cut((g) => { const N = 7; for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832 - 1.57, b = ((i + 1) / N) * 6.2832 - 1.57, m = Math.sin((a + b) / 2), P = (t, r, z) => [Math.cos(t) * r, Math.sin(t) * r, z]; g.quad(P(a, 1, 0.12), P(b, 1, 0.12), P(b, 0.88, -1.05), P(a, 0.88, -1.05), m < -0.5 ? 0xfbd3bf : shade(skin, i % 2 ? 0.06 : -0.04), { plain: true, glow: 0.22 }) } }, 60)
+/** The giant's cat, from the chin up. */
+export const catHead = (fur = 0xe39a4c) => cut((g) => {
+  const S = (k) => shade(fur, k), cream = 0xfbead0, G = { glow: 0.22 }
+  mirror((q) => {
+    const f = (a, b, c, col, o) => both(g, [a[0] * q, a[1], a[2]], [b[0] * q, b[1], b[2]], [c[0] * q, c[1], c[2]], col, o)
+    const crown = [0, 13, 1], mid = [0, 7.5, 6], brow = [7, 9.6, 4], temple = [12.6, 6, -1], cheek = [14, -2.4, -1], jaw = [8.6, -9, 2], chin = [0, -11, 5], nose = [0, -2, 9.4], lip = [5.4, -4.4, 7], mouth = [0, -6.8, 8]
+    f(crown, brow, mid, S(0.1)); f(crown, temple, brow, S(0.02)); f(brow, temple, cheek, S(-0.05)); f(brow, cheek, lip, S(0.03)); f(brow, lip, nose, S(0.12)); f(mid, brow, nose, S(0.06)); f(lip, cheek, jaw, shade(cream, -0.08), G); f(lip, jaw, mouth, cream, G); f(nose, lip, mouth, shade(cream, 0.2), G); f(mouth, jaw, chin, shade(cream, -0.05), G)
+    f([3.6, 12, 1.6], [12.4, 6.8, -0.6], [12.6, 20, -1.4], S(-0.04)); f([5.4, 11.4, 1.9], [11.2, 8, 0.3], [11.8, 16.8, -0.7], 0xf0a3a0)
+    const eye = [[3.4, 1.3, 7.6], [5.6, 4.4, 7], [9.6, 3.2, 5.6], [7.2, 0.4, 6.8]]; f(eye[0], eye[1], eye[2], 0xd8e86a, { glow: 0.6, plain: true }); f(eye[0], eye[2], eye[3], 0xc3d850, { glow: 0.6, plain: true }); f([6, 4.1, 7.25], [6.9, 2.2, 7.2], [6.2, 0.7, 7.25], 0x241c2c, { plain: true }); f([5.4, 2.2, 7.4], [6, 4.1, 7.25], [6.2, 0.7, 7.25], 0x241c2c, { plain: true })
+    f([0, -1.2, 9.7], [1.7, -1, 9.2], [0, -3, 9.7], 0xe0787a, { plain: true }); f([0, -3, 9.6], [0.25, -6.4, 8.4], [0, -6.6, 8.5], 0x6b4038, { plain: true })
+    f([0, 12.4, 2.4], [1.1, 12.2, 2.4], [0.5, 8, 6.3], 0xa85f2c, { plain: true }); f([2.6, 12, 2.6], [3.9, 11.4, 2.8], [2.8, 8.6, 5.6], 0xa85f2c, { plain: true }); f([13.2, 3.4, 0.4], [13.6, 1.6, 0.4], [9.8, 1.4, 4], 0xa85f2c, { plain: true }); f([13.8, -0.6, 0.2], [14, -2.2, 0], [10.4, -1.6, 3.6], 0xa85f2c, { plain: true })
+    for (let i = 0; i < 3; i++) f([5.2, -3.4 - i * 0.8, 7.6], [5.2, -3.7 - i * 0.8, 7.6], [20, -0.4 - i * 3, 7], 0xffffff, { plain: true, glow: 0.3 })
+    f(jaw, [15, -30, -6], [0, -30, 0], S(-0.1)); f(jaw, [0, -30, 0], chin, cream); f(cheek, [15, -30, -6], jaw, S(-0.16)); f(temple, [19, -30, -12], cheek, S(-0.14)); f(cheek, [19, -30, -12], [15, -30, -6], S(-0.12))
+  })
+}, 900)
+/** One paw, pads toward you. */
+export const catPaw = () => cut((g) => {
+  const lump = (x, y, z, r, c, o) => g.at(x, y - r, z, 0, 1, () => turned(g, [[0, 0], [r * 0.8, r * 0.3], [r, r], [r * 0.8, r * 1.7], [0, r * 2]], 8, (i, j) => shade(c, j % 2 ? 0.05 : -0.03), o))
+  lump(0, 0, 0, 3.5, 0xfbead0); for (let i = 0; i < 4; i++) { const a = 0.55 + i * 0.68, x = Math.cos(a) * 3.3, y = Math.sin(a) * 3; lump(x, y, 0.5, 1.5, 0xfbead0); lump(x, y, 1.6, 0.62, 0xe8898a); both(g, [x * 1.24 - 0.3, y * 1.3, 0.9], [x * 1.24 + 0.3, y * 1.3, 0.9], [x * 1.55, y * 1.7, 1.8], 0xffffff) }
+  lump(0, -0.5, 2.4, 1.6, 0xe8898a)
+}, 2200)

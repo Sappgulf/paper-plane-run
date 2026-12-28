@@ -1,5 +1,5 @@
 /**
- * The seven places. Each is a cross-section of stacked paper terraces plus a
+ * The nine places. Each is a cross-section of stacked paper terraces plus a
  * deck of eighty-metre scenes; the world deals scenes, the scenes set the
  * table with pieces from kit.js.
  *
@@ -10,6 +10,8 @@ import { PAT, blob, mixHex, shade } from './geo.js'
 import { mulberry32 } from '../rng.js'
 import * as K from './kit.js'
 import * as N from './greens.js'
+import * as R from './deep.js'
+import * as D from './bigdesk.js'
 
 export const CHUNK = 80
 export const EDGE = 40 // how far sideways the plane may fly
@@ -28,7 +30,11 @@ const BANKS = {
   aurora: [[16, 1.1, 5, 0xe9f5fa, 0x8dbcd6, PAT.snow], [34, 5, 8, 0xdcedf7, 0x82afd0, PAT.snow], [55, 13, 9, 0xcfe5f3, 0x739fc6, PAT.snow], [79, 24, 8, 0xc2dbee, 0x648fb8, PAT.snow], [102, 38, 7, 0xb5d0e7, 0x587fab, PAT.snow]],
   midnight: [[25, 1.3, 6, 0x66639c, 0x443f74, PAT.grass], [42, 5.2, 8, 0x5b5792, 0x3c376a, PAT.grass], [62, 12, 8, 0x504b84, 0x342f5e, PAT.none], [85, 22, 8, 0x464077, 0x2d2852, PAT.none], [106, 34, 6, 0x3c3669, 0x272247, PAT.none]],
   dawn: [],
+  reef: [[21, 1.5, 7, 0xf0dcb2, 0xd9b48e, PAT.sand], [37, 6, 8, 0xe9b7a4, 0xb98098, PAT.sand], [57, 14, 9, 0xc295ba, 0x7f6ba6, PAT.none], [80, 26, 8, 0x8b86ba, 0x5b6a9e, PAT.none], [103, 40, 7, 0x6a86b4, 0x466f96, PAT.none]],
+  desk: [[47, 3, 3, 0xb8483c, 0xf5e8cb, PAT.none], [59, 8.6, 5, 0x2f6f7c, 0xf0dfba, PAT.none], [76, 17, 7, 0xd99a3a, 0xf5e8cb, PAT.none], [100, 31, 8, 0x5b6f3c, 0xeedcb6, PAT.none]],
 }
+/** What lies at the bottom where there is no water. */
+const FLOOR = { reef: [0xe9d6a8, PAT.sand], desk: [0xb87a48, PAT.wood] }
 /** Between two terraces the hillside is a stack of thinner sheets, each cut a little further back. */
 const T = Object.fromEntries(Object.entries(BANKS).map(([zone, list]) => {
   const out = []
@@ -36,15 +42,19 @@ const T = Object.fromEntries(Object.entries(BANKS).map(([zone, list]) => {
     const h0 = j ? list[j - 1][1] : 0, n = j === 0 ? 1 : Math.min(4, Math.round((t[1] - h0) / 2.7)), w = Math.min(2.6, 9 / n)
     for (let i = 0; i < n; i++) {
       const k = (i + 1) / n, last = i === n - 1
-      out.push({ e: t[0] + (i - n + 1) * w, h: h0 + (t[1] - h0) * k, wob: t[2], j, i, big: last, top: last ? t[3] : mixHex(t[4], t[3], 0.25 + 0.4 * k), side: shade(t[4], -0.1 + 0.12 * k), pat: last ? t[5] : 0 })
+      out.push({ e: t[0] + (i - n + 1) * w, h: h0 + (t[1] - h0) * k, wob: t[2], j, i, big: last, top: last ? t[3] : mixHex(t[4], t[3], 0.25 + 0.4 * k), side: zone === 'desk' ? t[4] : shade(t[4], -0.1 + 0.12 * k), pat: last ? t[5] : 0 })
     }
   })
   return [zone, out]
 }))
 /** The river's middle wanders; everything on the banks follows it. */
-export const middle = (zone, z) => (zone === 'dawn' ? 0 : (zone === 'harbor' ? 3 : 7) * (Math.sin(z * 0.0118) + 0.5 * Math.sin(z * 0.0207 + 1.3)))
+export const middle = (zone, z) => (zone === 'dawn' || zone === 'desk' ? 0 : (zone === 'harbor' ? 3 : 7) * (Math.sin(z * 0.0118) + 0.5 * Math.sin(z * 0.0207 + 1.3)))
+const roll = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n) }
+/** On the desk the hills are books: straight runs, with a step wherever one ends. */
+const shelf = (t, s, z) => { const g = z / 5, n = Math.floor(g), at = (q) => t.e + (roll(Math.floor((q + t.i * 2 + t.j) / 4), s + t.i) - 0.5) * t.wob * 1.5; return at(n) + (at(n + 1) - at(n)) * (g - n) }
 const edgeAt = (zone, t, side, z) => {
   const s = t.j * 3 + (side > 0 ? 1 : 7)
+  if (zone === 'desk') return shelf(t, s, z)
   const hang = t.j ? 1 : 0.6
   return side * middle(zone, z) * hang + t.e + wave(z, s) * t.wob + Math.sin(z * 0.19 + s + t.i * 1.7) * (t.j ? 0.7 : 0.25) + Math.sin(z * 0.083 + s * 2 + t.i * 0.6) * (t.j ? 1.3 : 0.5)
 }
@@ -57,7 +67,7 @@ export function groundAt(zone, x, z) {
   for (let j = 0; j < list.length; j++) { if (a >= edgeAt(zone, list[j], s, z)) h = list[j].h; else if (list[j].big) break }
   return h
 }
-export const isWater = (zone, x, z) => zone !== 'dawn' && groundAt(zone, x, z) === 0
+export const isWater = (zone, x, z) => zone !== 'dawn' && !FLOOR[zone] && groundAt(zone, x, z) === 0
 const bankEdge = (zone, s, z) => edgeAt(zone, T[zone][0], s, z)
 
 function terrain(k, zone, z0) {
@@ -65,22 +75,23 @@ function terrain(k, zone, z0) {
   const reach = list.length ? list[0].e + list[0].wob + 12 : OUT
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) for (let a = 0; a < reach; a += 34) {
     const x0 = s > 0 ? a : -a - 34, x1 = x0 + 34
-    g.quad([x0, 0, -i * 16], [x1, 0, -i * 16], [x1, 0, -(i + 1) * 16], [x0, 0, -(i + 1) * 16], 0xffffff, { pat: PAT.water, plain: true })
+    g.quad([x0, 0, -i * 16], [x1, 0, -i * 16], [x1, 0, -(i + 1) * 16], [x0, 0, -(i + 1) * 16], FLOOR[zone]?.[0] ?? 0xffffff, { pat: FLOOR[zone]?.[1] ?? PAT.water, plain: true })
   }
+  if (zone === 'desk') for (const [w, y, c] of [[30, 0.05, 0x6d4636], [28.8, 0.1, 0x3f7466]]) for (let i = 0; i < 5; i++) g.quad([-w, y, -i * 16], [w, y, -i * 16], [w, y, -(i + 1) * 16], [-w, y, -(i + 1) * 16], c, { pat: PAT.snow, plain: true })
   for (const s of [-1, 1]) list.forEach((t, j) => {
     const h0 = j ? list[j - 1].h : 0, h = t.h, next = list[j + 1]
-    const lip = shade(t.top, 0.32), top = { pat: t.pat, plain: true }, sd = { ao: 0.6, strip: true, pat: PAT.card }
+    const lip = shade(t.top, 0.32), top = { pat: t.pat, plain: true }, sd = { ao: 0.6, strip: true, pat: zone === 'desk' ? PAT.planks : PAT.card }
     for (let i = 0; i < rows; i++) {
       const za = -i * step, zb = za - step, A = z0 + za, B = z0 + zb
       const ea = s * edgeAt(zone, t, s, A), eb = s * edgeAt(zone, t, s, B)
       const oa = next ? s * (edgeAt(zone, next, s, A) + 0.6) : s * OUT, ob = next ? s * (edgeAt(zone, next, s, B) + 0.6) : s * OUT
-      const w = 0.42
+      const w = 0.42, cover = zone === 'desk' ? D.COVER[Math.floor(roll(Math.floor((Math.round(A / 5) - 1 + t.i * 2 + t.j) / 4), j * 5 + (s > 0 ? 2 : 9)) * 8)] : 0, T0 = cover || t.top, L0 = cover ? shade(cover, 0.3) : lip
       if (s > 0) {
         g.quad([eb, h0 - 0.4, zb], [ea, h0 - 0.4, za], [ea, h, za], [eb, h, zb], t.side, sd)
-        g.quad([ea + w, h, za], [oa, h, za], [ob, h, zb], [eb + w, h, zb], t.top, top); g.quad([ea, h, za], [ea + w, h, za], [eb + w, h, zb], [eb, h, zb], lip, { plain: true })
+        g.quad([ea + w, h, za], [oa, h, za], [ob, h, zb], [eb + w, h, zb], T0, top); g.quad([ea, h, za], [ea + w, h, za], [eb + w, h, zb], [eb, h, zb], L0, { plain: true })
       } else {
         g.quad([ea, h0 - 0.4, za], [eb, h0 - 0.4, zb], [eb, h, zb], [ea, h, za], t.side, sd)
-        g.quad([oa, h, za], [ea - w, h, za], [eb - w, h, zb], [ob, h, zb], t.top, top); g.quad([ea - w, h, za], [ea, h, za], [eb, h, zb], [eb - w, h, zb], lip, { plain: true })
+        g.quad([oa, h, za], [ea - w, h, za], [eb - w, h, zb], [ob, h, zb], T0, top); g.quad([ea - w, h, za], [ea, h, za], [eb, h, zb], [eb - w, h, zb], L0, { plain: true })
       }
     }
   })
@@ -157,6 +168,24 @@ function stock(rng) {
     dusk: t(2, (k) => K.cloud(k, 0, 0, 0, 1, 0xffd9ae, 0xe89a80)),
     grey: t(2, (k) => K.cloud(k, 0, 0, 0, 1, 0x9d8db6, 0x5f5282)),
     bird: t(2, (k, i) => K.craneBird(k, [0xfdf4e3, 0xf7c9c0][i])),
+    fan: t(6, (k, i) => R.seaFan(k, R.CORAL[i])),
+    fanFar: t(3, (k, i) => R.seaFan(k, R.CORAL[i * 2], 2)),
+    tubes: t(5, (k, i) => R.tubes(k, R.CORAL[(i + 1) % 6])),
+    tubesFar: t(2, (k, i) => R.tubes(k, R.CORAL[i + 3], 3)),
+    brain: t(3, (k, i) => R.brain(k, R.CORAL[(i * 2 + 1) % 6])),
+    table: t(5, (k, i) => R.table(k, R.CORAL[(i + 3) % 6], 2 + (i % 3))),
+    kelp: t(4, (k, i) => R.kelp(k, 15 + i * 5, 3 + (i % 2), [0x6f9f4e, 0x8aa844, 0x4f8f62, 0xa8a84a][i])),
+    kelpFar: t(2, (k, i) => R.kelp(k, 16 + i * 6, 2, 0x5f9462)),
+    sub: t(1, (k) => R.submarine(k)),
+    pile: t(6, (k, i) => D.pile(k, 6 + i * 3.4)),
+    bookrow: t(4, (k, i) => D.bookRow(k, 3 + (i % 3), false)),
+    clock: t(3, (k, i) => D.alarmClock(k, [0x2f7f86, 0xc8574a, 0xd99a3a][i])),
+    globe: t(2, (k, i) => D.globe(k, i ? 0x6f8fc0 : 0x5aa3b4)),
+    pot: t(3, (k) => D.penPot(k)),
+    cactus: t(1, (k) => D.cactus(k)),
+    ink: t(1, (k) => D.inkPot(k)),
+    frame: t(1, (k) => D.pictureFrame(k)),
+    domino: t(5, (k, i) => D.domino(k, 1 + ((i * 2 + 4) % 6), 1 + ((i * 5 + 2) % 6))),
   }
   return CACHE
 }
@@ -192,6 +221,14 @@ const DRESS = {
   aurora(S) { some(S, 3, 17, 46, 1.4, (k) => N.snowman(k)); some(S, 9, 15, 70, 2, (k) => N.rocks(k, 0xa9c6dc)); some(S, 5, 18, 46, 3.6, (k) => N.fence(k, 4, 0x8c5e4c)); some(S, 5, 16, 40, 1.1, (k) => N.lamp(k, 0x3f4a5c, 0xffc777)) },
   midnight(S) { some(S, 8, 26, 60, 1.1, (k) => N.lamp(k, 0x2f2850, 0xffb45c)); some(S, 9, 27, 72, 2.1, (k) => N.flowerbed(k, 1.6, [0xf08fc0, 0x9a86ff, 0xf6d0e4])); some(S, 7, 26, 60, 2, (k) => N.rocks(k, 0x6d679c)); some(S, 9, 2, 27, 1.4, (k) => N.reeds(k, 0x4f8f80), { land: false, water: true }) },
   dawn() {},
+  reef(S) {
+    some(S, 9, 0, 26, 1.6, (k) => R.starfish(k, S.r() < 0.5 ? 0xf08a4e : 0xe7688f), { land: false }); some(S, 10, 4, 58, 1.8, (k) => R.anemone(k, R.reefPick(k)), { land: false }); some(S, 7, 2, 40, 1.6, (k) => R.urchin(k), { land: false })
+    some(S, 7, 3, 50, 2, (k) => R.scallop(k, [0xf6cdb4, 0xf2a88f, 0xd9c2ea][Math.floor(S.r() * 3)], S.rnd(0.6, 1.1)), { land: false }); some(S, 12, 12, 70, 2, (k) => N.rocks(k, 0xb99ab4), { land: false }); some(S, 9, 6, 60, 1.2, (k) => N.reeds(k, 0x5fa07a), { land: false })
+  },
+  desk(S) {
+    const small = [(k) => D.eraser(k), (k) => D.paperclip(k), (k) => D.paperclip(k, 0xd2604e), (k) => D.pushPin(k), (k) => D.pushPin(k, 0xe5b13d), (k) => D.marble(k, 0x4f8fa8), (k) => D.marble(k, 0xc05a7a), (k) => D.notes(k), (k) => D.notes(k, 0xf2a3b4), (k) => D.parkedPlane(k)]
+    some(S, 22, 3, 45, 2.8, (k) => small[Math.floor(S.r() * small.length)](k), { land: false }); some(S, 5, 4, 40, 7, (k) => D.paperSheet(k), { land: false }); some(S, 5, 12, 44, 3.4, (k) => D.die(k, S.rnd(3.6, 5)), { land: false })
+  },
 }
 
 /* ---------- Paper City ---------- */
@@ -355,14 +392,57 @@ const DAWN = {
   balloons(S) { for (let i = 0; i < 6; i++) S.k.mover('balloon', S.rnd(-34, 34), S.rnd(10, 34), -6 - i * 13, { i, s: 1.1 }); cloudSea(S) },
 }
 
-export const SCENES = { city: CITY, harbor: HARBOR, storm: STORM, sunset: SUNSET, aurora: AURORA, midnight: MIDNIGHT, dawn: DAWN }
-export const OPENERS = { city: 'quay', harbor: 'open', storm: 'stacks', sunset: 'fields', aurora: 'forest', midnight: 'lake', dawn: 'islands' }
-/** Room to move: laid under the big moments. */
-export const ROOM = { city: 'quay', harbor: 'open', storm: 'clearing', sunset: 'fields', aurora: 'forest', midnight: 'lake', dawn: 'open' }
-/** The scene every place is remembered by; it is always dealt. */
-export const LANDMARKS = { city: 'aqueduct', harbor: 'galleon', storm: 'tape', sunset: 'arch', aurora: 'viaduct', midnight: 'moongate', dawn: 'rainbow' }
+/* ---------- Coral Deep ---------- */
+function reefBed(S, o = {}) {
+  S.scatter(o.coral ?? 26, 12, 62, 2.6, (k, x, y, z) => st(S, ['fan', 'tubes', 'table', 'brain', 'fan'][Math.floor(S.r() * 5)], x, y, z, S.rnd(-0.6, 0.6), S.rnd(0.8, 1.5)))
+  S.scatter(o.kelp ?? 12, 22, 74, 2.4, (k, x, y, z) => st(S, 'kelp', x, y, z, 0, S.rnd(0.75, 1.15)), { land: true })
+  S.scatter(16, 60, 104, 3, (k, x, y, z) => st(S, ['fan', 'tubes', 'kelp'][Math.floor(S.r() * 3)], x, y, z, 0, S.rnd(1.5, 2.6)), { land: true })
+  S.scatter(o.rocks ?? 3, 24, 58, 6, (k, x, y, z) => { const t = K.stack(k, x, y - 0.4, z, S.rnd(4, 6), S.rnd(4, 5.4), 3 + Math.floor(S.r() * 3), 2.6, REEFROCK, { taper: 0.55, cap: 0xf0c4a6, wobble: 0.3 }); st(S, S.r() < 0.5 ? 'table' : 'tubes', t.x, t.y, t.z, 0, 1) })
+  for (let i = 0; i < 3; i++) S.k.mover('jelly', S.rnd(-38, 38), S.rnd(14, 38), -S.rnd(4, 76), { s: S.rnd(0.8, 1.5), i: Math.floor(S.r() * 4) })
+  for (let i = 0; i < 2; i++) S.k.mover('school', (S.r() < 0.5 ? -1 : 1) * S.rnd(16, 46), S.rnd(9, 30), -S.rnd(8, 72), { i: Math.floor(S.r() * 4), n: 6 + Math.floor(S.r() * 5) })
+}
+const REEFROCK = [0x6d6c9c, 0x8d7fae, 0xb98fb4, 0xe0a7a8]
+const REEF = {
+  garden(S) { S.scatter(14, 2, 20, 2.6, (k, x, y, z) => st(S, ['fan', 'tubes', 'table', 'brain'][Math.floor(S.r() * 4)], x, y, z, S.rnd(-0.6, 0.6), S.rnd(0.9, 1.6))); reefBed(S) },
+  bones(S) { const m = S.mid(-36) * 0.5; for (let z = -4; z > -74; z -= 12) { S.hold(m - 13, z, 5); S.hold(m + 13, z, 5) } S.k.at(m, 0, -8, 0, 1, () => R.bones(S.k)); reefBed(S, { rocks: 1, coral: 20 }) },
+  clam(S) { const s = S.r() < 0.5 ? -1 : 1, x = S.rnd(-5, 5); S.hold(x, -40, 19); S.k.at(x, 0, -40, s > 0 ? 0 : Math.PI, 1, () => R.clam(S.k)); for (const q of [-1, 1]) S.k.at(x - s * 17, 0, -40 + q * 12, 0, 1.6, () => S.k.stamp(CACHE.fan[q > 0 ? 0 : 2])); reefBed(S, { rocks: 2 }) },
+  arch(S) { const x = S.rnd(-6, 6); S.hold(x - 15, -40, 9); S.hold(x + 15, -40, 9); S.k.at(x, 0, -40, 0, 1.08, () => { K.seaArch(S.k, { color: 0xb58fc0, name: 'coral arch', leaf: 0xf0a0a4, iw: 18, w: 36, green: false }); for (let i = 0; i < 6; i++) S.k.at(-12 + i * 4.8, 26.4 - Math.abs(i - 2.5) * 1.2, 2 - (i % 2) * 4, 0, 1.1, () => S.k.stamp(CACHE[['fan', 'tubes', 'table'][i % 3]][i % 5])) }); reefBed(S) },
+  temple(S) { const m = S.mid(-40) * 0.6; for (const z of [-28, -40, -52]) { S.hold(m - 14, z, 9); S.hold(m + 14, z, 9) } S.k.at(m, 0, -40, 0, 1, () => R.temple(S.k)); reefBed(S, { rocks: 2 }) },
+  sub(S) { const s = S.r() < 0.5 ? -1 : 1; S.k.at(s * 9, S.rnd(13, 18), -40, s * 0.5, 1, () => S.k.stamp(CACHE.sub[0])); S.hold(-s * 14, -30, 4); S.k.at(-s * 14, S.foot(-s * 14, -30, 2), -30, 0.6, 1.2, () => R.chest(S.k)); reefBed(S) },
+  wreck(S) { const s = S.r() < 0.5 ? -1 : 1, x = s * 12; S.hold(x, -38, 15); S.k.at(x, -2.6, -38, s * 0.7, 1.1, () => S.k.stamp(CACHE.galleon[0])); S.hold(-s * 13, -58, 5); S.k.at(-s * 13, 0, -58, -0.4, 1.3, () => R.anchor(S.k)); S.hold(-s * 9, -22, 4); S.k.at(-s * 9, 0, -22, 0.3, 1.2, () => R.chest(S.k)); reefBed(S) },
+  kelpwood(S) { for (let i = 0; i < 16; i++) { const x = S.rnd(-32, 32), z = -5 - i * 4.6; if (!S.free(x, z, 4.6)) continue; S.hold(x, z, 4); st(S, 'kelp', x, S.foot(x, z, 1), z, S.r() * 6, S.rnd(1.1, 1.6)) } reefBed(S, { kelp: 22, rocks: 2 }) },
+}
 
-const SIGN = { city: 0xc75f3c, harbor: 0x3f8fae, storm: 0x6f5a9c, sunset: 0xe08a3c, aurora: 0x4aa58f, midnight: 0x5b4ba0, dawn: 0xe58fa0 }
+/* ---------- Giant's Desk ---------- */
+function deskTop(S, o = {}) {
+  const big = ['pile', 'clock', 'pile', 'pot', 'cactus', 'ink', 'frame', 'pile', 'bookrow', 'domino', 'bookrow', S.r() < 0.4 ? 'globe' : 'pile']
+  const seen = []
+  S.scatter(o.big ?? 9, 27, 43, 7.4, (k, x, y, z, s) => { let n = big[Math.floor(S.r() * big.length)]; if (n !== 'pile' && seen.includes(n)) n = 'pile'; seen.push(n); st(S, n, n === 'bookrow' && s > 0 ? x - 6 : x, y, z, n === 'bookrow' ? 0 : -s * S.rnd(0.2, 0.7), S.rnd(0.86, 1.06)) })
+  S.scatter(14, 50, 98, 6, (k, x, y, z, s) => st(S, S.r() < 0.62 ? 'pile' : S.r() < 0.5 ? 'bookrow' : ['pot', 'globe', 'cactus', 'clock', 'frame'][Math.floor(S.r() * 5)], x, y, z, -s * S.rnd(0.3, 0.9), S.rnd(1, 1.7)), { land: true })
+}
+const DESK = {
+  blotter(S) { deskTop(S) },
+  glasses(S) { const x = S.rnd(-3, 3); for (const q of [-25, 0, 25]) S.hold(x + q, -26, 6); S.hold(x - 25, -52, 7); S.hold(x + 25, -52, 7); S.k.at(x, 0, -26, S.rnd(-0.07, 0.07), 1.06, () => D.glasses(S.k)); deskTop(S, { big: 7 }) },
+  cards(S) { const x = S.rnd(-6, 6); S.hold(x - 12, -42, 11); S.hold(x + 12, -42, 11); S.k.at(x, 0, -42, 0, 1, () => D.cards(S.k)); deskTop(S, { big: 7 }) },
+  books(S) {
+    const s = S.r() < 0.5 ? -1 : 1
+    for (const [x, z, i] of [[s * 15, -14, 5], [-s * 20, -30, 4], [s * 22, -62, 5]]) { S.hold(x, z, 9); st(S, 'pile', x, 0, z, S.rnd(-0.3, 0.3), 1.1, i) }
+    S.hold(-s * 2, -46, 15); S.k.at(-s * 2 - 11, 0, -46, 0, 1.12, () => D.bookRow(S.k, 3)); deskTop(S, { big: 6 })
+  },
+  mug(S) { const s = S.r() < 0.5 ? -1 : 1, x = -s * 5; S.hold(x, -40, 13); S.hold(x + s * 14, -40, 6); S.k.at(x, 0, -40, s > 0 ? 0 : Math.PI, 1.12, () => D.mug(S.k)); S.hold(x + s * 9, -58, 6); st(S, 'ink', x + s * 9, 0, -62, 0.3, 1); deskTop(S) },
+  lamp(S) { const s = S.r() < 0.5 ? 0 : Math.PI; S.hold(s ? 25 : -25, -40, 9); S.k.at(0, 0, -40, s, 1, () => D.lamp(S.k)); deskTop(S, { big: 8 }) },
+  dominoes(S) { for (let i = 0; i < 9; i++) { const z = -7 - i * 8, x = Math.sin(i * 0.9 + S.z0) * 17; S.hold(x, z, 4.4); st(S, 'domino', x, 0, z, Math.cos(i * 0.9 + S.z0) * 0.4, 1.15) } deskTop(S) },
+  pots(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [n, x, z] of [['pot', s * 8, -18], ['cactus', -s * 12, -38], ['globe', s * 13, -60]]) { S.hold(x, z, 9); st(S, n, x, 0, z, S.r() * 6, 1.15) } deskTop(S, { big: 7 }) },
+}
+
+export const SCENES = { city: CITY, harbor: HARBOR, storm: STORM, sunset: SUNSET, aurora: AURORA, midnight: MIDNIGHT, dawn: DAWN, reef: REEF, desk: DESK }
+export const OPENERS = { city: 'quay', harbor: 'open', storm: 'stacks', sunset: 'fields', aurora: 'forest', midnight: 'lake', dawn: 'islands', reef: 'garden', desk: 'blotter' }
+/** Room to move: laid under the big moments. */
+export const ROOM = { city: 'quay', harbor: 'open', storm: 'clearing', sunset: 'fields', aurora: 'forest', midnight: 'lake', dawn: 'open', reef: 'garden', desk: 'blotter' }
+/** The scene every place is remembered by; it is always dealt. */
+export const LANDMARKS = { city: 'aqueduct', harbor: 'galleon', storm: 'tape', sunset: 'arch', aurora: 'viaduct', midnight: 'moongate', dawn: 'rainbow', reef: 'bones', desk: 'glasses' }
+
+const SIGN = { city: 0xc75f3c, harbor: 0x3f8fae, storm: 0x6f5a9c, sunset: 0xe08a3c, aurora: 0x4aa58f, midnight: 0x5b4ba0, dawn: 0xe58fa0, reef: 0x2f9c9a, desk: 0x9c5a34 }
 /** Two paper hoops at the end of a place; the one you fly through picks the next. */
 function crossroads(S, choices) {
   const k = S.k

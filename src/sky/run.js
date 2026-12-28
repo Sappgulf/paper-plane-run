@@ -10,10 +10,12 @@ import { LEG_CHUNKS, dealLeg, dressChunk, waysOn } from './course.js'
 import { meetFoe, moveFoe, popFoe, wakeFoe } from './foes.js'
 import { CHASE_FROM, CHASE_SPAN, chaseFor, createChase, stepChase } from './chase.js'
 import { AIR, skyFor, turnOfLight } from './weather.js'
+import { MISS } from './medals.js'
+import { TAILWIND, layRings } from './race.js'
 
 const scratch = new Geo(60000)
 const NOTHING = Object.freeze({ x: 0, y: 0, tuck: false })
-const ARRIVED = { tutorial: 'Tutorial complete!', journey: 'Journey route complete!', layout: 'Custom route complete!' }
+const ARRIVED = { tutorial: 'Tutorial complete!', journey: 'Journey route complete!', layout: 'Custom route complete!', race: 'Course complete!' }
 export const LAYOUT_SCALE = 2.4
 
 export function createRun(o = {}) {
@@ -24,7 +26,8 @@ export function createRun(o = {}) {
     legs: [{ zone: o.zone ?? 'city', from: 0 }], chunks: [], ahead: o.ahead ?? 6,
     stars: [], gifts: [], drafts: [], gusts: [], foes: [], gates: [], darts: [], letters: [], rings: [],
     events: [], flow: { x: 0, y: 19 }, ended: false, letterTotal: 0, lost: o.letters ?? null,
-    started: false, coast: 0, calm: o.kind === 'tutorial' || o.kind === 'layout', added: [], dropped: [],
+    started: false, coast: 0, calm: o.kind === 'tutorial' || o.kind === 'layout' || o.kind === 'race',
+    ringsHit: 0, ringsMissed: 0, ringTotal: 0, added: [], dropped: [],
   }
   const s = (run.s = createFlight({ diff, fx: o.fx, flare: o.flare ?? 1, twist }))
   if (run.kind === 'tutorial') s.folds = s.maxFolds = 9
@@ -64,9 +67,10 @@ export function createRun(o = {}) {
     c.index = index; c.choices = choices
     c.arrays = o.view ? scratch.arrays() : null // the cutting table is shared, so take a copy now
     const nearHome = (index + 1) * CHUNK
+    if (run.kind === 'race') { c.rings = layRings({ chunk: c, index, seed: run.seed, hits: run.chunks.flatMap((q) => q.hits).concat(c.hits), ground: (x, z) => groundAt(zone, x, z), last: run.lastRing }); if (c.rings.length) { run.path ??= [{ x: 0, y: 19, z: 0 }]; run.path.push(...c.rings); run.lastRing = c.rings.at(-1) } }
     const chase = run.legs[leg].chase, into = index * CHUNK - (chase?.from ?? 0), busy = !!chase && into > -CHUNK * 0.5 && into < CHASE_SPAN
     // through the big moment the stars lie where the creature will fly
-    const trail = busy && chase.kind !== 'whale' ? (z) => { const u = -z - chase.from; return u > 60 && u < CHASE_SPAN ? chase.line(u) : null } : null
+    const trail = run.kind === 'race' ? (z) => ringLine(run.path, z) : busy && chase.kind !== 'whale' ? (z) => { const u = -z - chase.from; return u > 60 && u < CHASE_SPAN ? chase.line(u) : null } : null
     const laid = run.kind === 'layout' ? layoutThings(o.layout, index) : dressChunk({
       chunk: c, index, seed: run.seed, zone, metres: index * CHUNK, danger: diff.danger * (o.danger ?? 1), luck: s.fx.starChanceMul ?? 1, power: s.fx.powerChanceMul ?? 1,
       wealth: s.fx.doubleStarBonus ? s.fx.doubleStarBonus * 2 : 0, gustiness: twist.windMul === 0 ? 0 : 1 / (twist.windMul || 1), starMul: twist.starMul ?? 1, bias: o.bias ?? {}, flow: run.flow, trail, weather: run.legs[leg].sky.weather, calm: run.calm || busy || (!fork && nearHome > run.length),
@@ -79,7 +83,8 @@ export function createRun(o = {}) {
       const r = mulberry32(hashString(`${run.seed}|letter|${leg}`)), z = c.z0 - 12 - r() * 50, x = (r() < 0.5 ? -1 : 1) * (22 + r() * 12)
       c.letters.push({ x, y: groundAt(zone, x, z) + 3.6, z, zone })
     }
-    if (run.kind === 'tutorial') c.rings = tutorialRings(index); else c.rings = []
+    if (run.kind === 'tutorial') c.rings = tutorialRings(index); else c.rings ??= []
+    run.ringTotal += c.rings.length
     run.chunks.push(c)
     run.added.push(c)
     gather()
@@ -177,7 +182,7 @@ export function createRun(o = {}) {
       if (gone) { c.stars = c.stars.filter((p) => !p.got); run.stars = run.chunks.flatMap((q) => q.stars) }
       for (const p of c.gifts) if (!p.got && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 3.4 + (s.fx.magnetBonus ?? 0) * 0.6) { p.got = true; gift(s, p.kind, ev); c.gifts = c.gifts.filter((q) => q !== p); run.gifts = run.chunks.flatMap((q) => q.gifts) }
       for (const p of c.letters) if (!p.got && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 3.8) { p.got = true; c.letters = []; run.letters = []; run.lost[p.zone] = (run.lost[p.zone] ?? 0) + 1; s.stars += 10; s.stats.letters++; run.letterTotal++; ev.push({ t: 'letter', zone: p.zone, n: run.lost[p.zone] }) }
-      for (const p of c.rings) if (!p.done && s.z < p.z) { p.done = true; const ok = Math.hypot(s.x - p.x, s.y - p.y) < p.r + 0.6; if (ok) { s.stars++; run.ringsHit = (run.ringsHit ?? 0) + 1 } ev.push({ t: 'ring', ok, p }) }
+      for (const p of c.rings) if (!p.done && s.z < p.z) { p.done = true; const ok = Math.hypot(s.x - p.x, s.y - p.y) < p.r + 0.6; if (ok) { s.stars++; run.ringsHit++; if (run.kind === 'race') s.boost = Math.max(s.boost, TAILWIND) } else run.ringsMissed++; ev.push({ t: 'ring', ok, p }) }
     }
 
     const leg = legNow()
@@ -211,8 +216,18 @@ export function createRun(o = {}) {
     return ev
   }
   run.score = () => scoreOf(s)
+  /** Race time: the clock, and a little more for every ring that was missed. */
+  run.clock = () => s.time + run.ringsMissed * MISS
   run.hurt = (why) => hurt(s, why, ev)
   return run
+}
+
+/** The line through the rings, for the stars to lie along. */
+function ringLine(path, z) {
+  const i = path.findIndex((p) => p.z <= z)
+  if (i < 1) return null
+  const a = path[i - 1], b = path[i], t = (a.z - z) / Math.max(1, a.z - b.z), k = t * t * (3 - 2 * t)
+  return [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k]
 }
 
 export function gift(s, kind, ev) {

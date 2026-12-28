@@ -116,7 +116,7 @@ precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec4 vCol; in vec4 vUv; flat in vec4 vFx; in vec3 vW; in vec4 vSh; in float vD;
 uniform sampler2D uGrain; uniform sampler2DShadow uShadow;
 flat in float vStill;
-uniform float uShadowOn, uTime, uNight, uFogK, uOpacity, uEdge, uSnow, uWet;
+uniform float uShadowOn, uTime, uNight, uFogK, uOpacity, uEdge, uSnow, uWet, uDeep;
 uniform vec3 uCam, uSun, uSunCol, uAmbSky, uAmbGround, uWaterA, uWaterB, uFlash;
 ${SKY_FN}
 layout(location=0) out vec4 outColor;
@@ -231,6 +231,16 @@ void main(){
     // rock torn from many sheets, one contour behind another
     float y = vW.y*0.62 + (texture(uGrain, vec2(vW.x*0.011, vW.z*0.011)).g - 0.5)*5.0 + texture(uGrain, vW.xy*0.02).g*1.3, f = fract(y);
     base *= mix(1.0, (0.86 + 0.26*hash(vec2(floor(y), 11.0)))*(1.0 + 0.3*(1.0-smoothstep(0.03, 0.07, f)))*(1.0 - 0.16*smoothstep(0.86, 1.0, f)), 0.45 + 0.55*near);
+  } else if (pat == 16) {
+    // raked sand, one ripple laid over the next
+    float y = vW.z*0.30 + 0.9*sin(vW.x*0.09 + 1.7*texture(uGrain, vW.xz*0.006).g) + texture(uGrain, vW.xz*0.017).g*1.6, f = fract(y);
+    base *= mix(1.0, (0.92 + 0.12*hash(vec2(floor(y), 4.0)))*(1.0 + 0.14*(1.0-smoothstep(0.03, 0.10, f)))*(1.0 - 0.13*smoothstep(0.80, 1.0, f)), 0.3 + 0.7*near);
+  } else if (pat == 17) {
+    // veneer: long boards, each with its own grain
+    float b = floor(vW.x/11.0), v = vW.x + texture(uGrain, vec2(b*0.37, vW.z*0.004)).g*7.0, f = fract(vW.x/11.0);
+    float ring = abs(fract(v*0.42 + texture(uGrain, vec2(vW.x*0.02 + b*0.3, vW.z*0.003)).a*2.6) - 0.5)*2.0;
+    base *= (0.88 + 0.22*hash(vec2(b, 6.0)))*mix(1.0, 0.84 + 0.22*smoothstep(0.1, 0.9, ring), 0.35 + 0.65*near);
+    base *= 1.0 - 0.3*(1.0 - smoothstep(0.004, 0.012, min(f, 1.0-f)))*near;
   } else if (pat == 14) {
     base = mix(base, base*vec3(0.78,0.86,0.97), smoothstep(0.80, 0.90, fract(uv.y*5.2))*0.8);
   }
@@ -273,6 +283,14 @@ void main(){
   vec3 amb = mix(uAmbGround, uAmbSky, N.y*0.5+0.5);
   float aoN = mix(0.55, 1.0, ao);
   vec3 col = base*(amb*aoN + uSunCol*(d + thru*aoN));
+  if (uDeep > 0.01) {
+    // light through moving water: bright threads wherever two slow waves agree
+    vec2 q = vW.xz*0.021 + vec2(vW.y*0.004);
+    float a = texture(uGrain, q + vec2(uTime*0.006, uTime*0.004)).g, b = texture(uGrain, q*1.27 + vec2(0.37 - uTime*0.005, uTime*0.003)).g;
+    float web = 1.0 - smoothstep(0.0, 0.05, abs(a - b)), soft = 1.0 - smoothstep(0.0, 0.20, abs(a - b));
+    col += base*uSunCol*(web*0.46 + soft*0.12)*max(N.y*0.8 + 0.2, 0.0)*s*uDeep*(1.0 - smoothstep(70.0, 170.0, vD));
+    col *= mix(vec3(1.0), vec3(0.96, 1.0, 1.02), uDeep);
+  }
   float rim = pow(1.0-abs(dot(V,N)), 3.0);
   col += base*uSunGlow*rim*0.25*max(dot(V,uSunView),0.0);
   col += spec*uSunGlow*1.8*mix(1.0, s, 0.6);
@@ -307,7 +325,7 @@ in vec3 vDir;
 uniform sampler2D uGrain;
 uniform vec3 uWaterB, uSunDisc, uCloud, uCloudShade, uRidge0, uRidge1, uRidge2, uRidge3;
 uniform vec4 uRidgeKind; // peaks, dunes, blocks, height
-uniform vec3 uFloorLight; uniform float uTime, uStars, uAurora, uClouds, uMoon, uHorizon;
+uniform vec3 uFloorLight; uniform float uDeep, uTime, uStars, uAurora, uClouds, uMoon, uHorizon;
 uniform vec2 uScroll;
 ${SKY_FN}
 layout(location=0) out vec4 outColor;
@@ -364,6 +382,11 @@ void main(){
       c += q*uAurora*0.35*(1.0-smoothstep(0.0,0.035,abs(t)))*0.7*pleat;
     }
   }
+  if (uDeep > 0.01) {
+    // shafts coming down from the surface
+    float x = az*5.0 + d.y*1.8, r = n1(x*1.7 + uTime*0.09)*0.6 + n1(x*4.3 - uTime*0.07 + 9.0)*0.4;
+    c += uSunGlow*smoothstep(0.45, 0.8, r)*smoothstep(-0.02, 0.45, d.y)*0.5*uDeep;
+  }
   // sun or moon: a disc with two rings of paler paper
   float sd = acos(clamp(dot(d, uSunView), -1.0, 1.0));
   float ring3 = 1.0-smoothstep(0.158,0.160,sd), ring2 = 1.0-smoothstep(0.112,0.114,sd), disc = 1.0-smoothstep(0.070,0.072,sd);
@@ -408,7 +431,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const target = new WebGLRenderTarget(shadowSize, shadowSize, { depthTexture, minFilter: NearestFilter, magFilter: NearestFilter })
   const U = {
     uGrain: { value: grain }, uShadow: { value: depthTexture }, uShadowOn: f1(1), uShadowM: { value: new Matrix4() },
-    uTime: f1(), uNight: f1(), uFogK: f1(0.0034), uEdge: f1(1), uSnow: f1(), uWet: f1(),
+    uTime: f1(), uNight: f1(), uFogK: f1(0.0034), uEdge: f1(1), uSnow: f1(), uWet: f1(), uDeep: f1(),
     uBend: { value: new Vector4(0, 0.0004, 0, 0) }, uCam: v3(), uSun: v3(), uSunView: v3(),
     uSunCol: v3(), uAmbSky: v3(), uAmbGround: v3(), uSkyTop: v3(), uSkyMid: v3(), uSkyLow: v3(), uSunGlow: v3(),
     uWaterA: v3(), uWaterB: v3(), uFlash: v3(), uFloorLight: v3(),

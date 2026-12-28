@@ -51,7 +51,7 @@ describe('shipped art', () => {
     expectShipped([
       '/assets/paper-flight-hero.webp',
       '/assets/paper-world-backdrop.webp',
-      ...['city', 'harbor', 'storm', 'sunset', 'aurora', 'midnight', 'dawn'].map((id) => `/assets/places/${id}.webp`),
+      ...['city', 'harbor', 'storm', 'sunset', 'aurora', 'midnight', 'dawn', 'reef', 'desk'].map((id) => `/assets/places/${id}.webp`),
     ])
   })
 

@@ -1,7 +1,7 @@
 /** Turns a run into pictures: camera, plane, creatures, paper scraps, trails. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import { PLACE_NAMES } from './course.js'
-import { SIGN, lin } from './stage.js'
+import { FISH, JELLY, SIGN, lin } from './stage.js'
 import { REST, TIP } from './launchpad.js'
 
 const ease = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt))
@@ -10,7 +10,7 @@ const lerp = (a, b, t) => a + (b - a) * t
 const PAPER = [0xfdf4e3, 0xd9694a, 0x4e8f9c, 0xf0b429, 0x8aa565, 0xe58fa0].map(lin)
 const MINT = lin(0xc9f7cf)
 const WET = [0xffffff, 0xbfe6f2, 0x86cbe0].map(lin)
-const DUST = { city: [0xe8d3aa, 0xb4c27c], harbor: [0xf6e6bd, 0xa6c67f], storm: [0xb9a5c8, 0x8069a0], sunset: [0xf0a24a, 0xc9502f], aurora: [0xffffff, 0xdcedf7], midnight: [0xb892e0, 0x66639c], dawn: [0xffffff, 0xfbd0d6] }
+const DUST = { city: [0xe8d3aa, 0xb4c27c], harbor: [0xf6e6bd, 0xa6c67f], storm: [0xb9a5c8, 0x8069a0], sunset: [0xf0a24a, 0xc9502f], aurora: [0xffffff, 0xdcedf7], midnight: [0xb892e0, 0x66639c], dawn: [0xffffff, 0xfbd0d6], reef: [0xf6e6bf, 0xd9b48e], desk: [0xf5e8cb, 0xb87a48] }
 for (const k in DUST) DUST[k] = DUST[k].map(lin)
 const GOLD = [0xffd25a, 0xfff1c0, 0xf0a23a].map(lin)
 
@@ -208,10 +208,44 @@ export function createShow(stage) {
       const [dx, dy] = face(g[7], g[8]); stage.whaleFlukes.add(...g[8], dx + Math.sin(t * 5) * 0.35, dy, 0, 1.25)
     } else stage.whale.lay([])
     if (c?.kind === 'whale') for (const r of c.rings) if (r.up && !r.done) { stage.sprays.add(r.x, r.y, r.z, 0, 0, t * 0.8, r.r + Math.sin(t * 5) * 0.12); if (Math.random() < 0.4) { const a = Math.random() * 6.28; show.burst(r.x + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r, r.z, 1, { speed: 1.5, up: 0, life: 0.9, colors: WET }) } }
+    if (kind === 'octopus') octopus(c, s, t)
+    if (kind === 'cat') cat(c, s, t); else stage.catArm.lay([])
     if (kind === 'cranes') {
       c.segs.forEach((p, i) => { const q = i === 0 ? 0.64 : 0.46, beat = Math.sin(t * 5.2 - i * 0.5) * 0.55 + 0.1, tint = i === 0 ? [1, 0.82, 0.5] : i % 4 === 2 ? [0.98, 0.7, 0.68] : null; stage.craneBodies.add(p[0], p[1] - beat * 0.25, p[2], 0, 0, 0, q, tint); stage.craneLeft.add(p[0], p[1], p[2], 0, 0, -beat, q, tint); stage.craneRight.add(p[0], p[1], p[2], 0, 0, beat, q, tint) })
       if (c.stage === 'on') stage.rings.add(c.slot[0], c.slot[1], s.z - 5, 0, 0, t, (c.wake ? 4.4 : 5) + Math.sin(t * 5) * 0.15)
     }
+  }
+
+  /** Eight long arms, trailing and curling; the one that has just thrown is still held out. */
+  const octopus = (c, s, t) => {
+    if (!c.at) return
+    const [x, y, z] = c.at, k = 1.35, puff = 1 + Math.sin(t * 2.6) * 0.04, reach = c.pearls.at(-1)
+    stage.octoHeads.add(x, y, z, 0.12, Math.sin(t * 0.7) * 0.15, Math.sin(t * 0.9) * 0.08, [k / puff, k * puff, k / puff])
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.2832 + 0.39, up = reach && reach.arm === i ? Math.max(0, 1 - reach.t * 2.2) : 0
+      let p = [x + Math.cos(a) * 2.6, y - 0.4, z + Math.sin(a) * 2.6], out = 1.1 + Math.sin(t * 1.7 + i) * 0.2, turn = a
+      for (let j = 0; j < 9; j++) {
+        // hangs, spreads, then curls at the tip
+        const down = up > 0 ? -0.5 * up + 0.4 * (1 - up) : -0.95 + j * 0.2 + Math.sin(t * 2 - j * 0.6 + i * 1.3) * 0.32, L = 2.1 - j * 0.12
+        turn += Math.sin(t * 1.3 + i * 2 - j * 0.5) * 0.12
+        const h = Math.cos(down) * out, q = [p[0] + Math.cos(turn) * h * L * 0.9, p[1] + (up > 0 ? up * 1.5 : Math.sin(down) * 1.5) * L * 0.6, p[2] + (up > 0 ? 1.2 * up * L : Math.sin(turn) * h * L * 0.9)]
+        const [rx, ry] = face(q, p), r = 1.3 * (1 - j / 10.5)
+        stage.octoArms.add(p[0], p[1], p[2], rx, ry, 0, [r, r, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])]); p = q
+      }
+    }
+    for (const p of c.pearls) { stage.pearls.add(p.x, p.y, p.z, t * 3, t * 2, 0, 1.05); if (p === c.pearls[0]) stage.rings.add(p.to[0], p.to[1], s.z - 9, 0, 0, t, 2.7 + (1 - p.t) * 1.2); if (Math.random() < 0.5) show.burst(p.x, p.y, p.z, 1, { gold: true, speed: 1.5, up: 1, life: 0.6, size: 0.6 }) }
+  }
+  const cat = (c, s, t) => {
+    if (!c.at) { stage.catArm.lay([]); return }
+    const [x, y, z] = c.at, look = clamp((s.x - x) * 0.012, -0.4, 0.4)
+    stage.catHeads.add(x, y + 15, z, Math.sin(t * 0.8) * 0.04, look, Math.sin(t * 0.6) * 0.07, 1.25)
+    const p = c.paw
+    if (!p || (p.met && p.k < 0.2)) { stage.catArm.lay([]); return } // drawn back before it can fill the lens
+    // held up at the side first, and then right across
+    const k = p.k, tx = p.q * 40 * (1 - k) + (p.x - p.q * 3) * k, ty = (p.y + 9 + Math.sin(t * 16) * 0.5) * (1 - k) + p.y * k - Math.sin(k * Math.PI) * 1.5, pts = []
+    for (let i = 0; i < 8; i++) pts.push([tx + p.q * i * 7.5, ty + i * i * 0.42 + i * 0.4, p.z - i * 1.1])
+    stage.catArm.lay(pts); stage.catPaws.add(tx - p.q * 1.4, ty, p.z + 0.6, 0, 0, p.q * (1.35 - k * 0.1), 1.05)
+    if (!p.locked) { const r = 4.6 + Math.sin(t * 18) * 0.4; stage.rings.add(p.x, p.y, p.z, 0, 0, t * 3, r); stage.rings.add(p.x, p.y, p.z, 0, 0, -t * 3, r * 0.7) }
   }
 
   /** The band: held, let go, and left ringing. */
@@ -245,7 +279,7 @@ export function createShow(stage) {
     for (const d of run.drafts) if (seen(d.z, 360, 26)) {
       const n = 11
       for (let i = 0; i < n; i++) { const u = (i / n + t * 0.16 + d.seed) % 1, y = d.y + u * (d.top - d.y), r = d.r * (0.62 + 0.3 * Math.sin(u * 7 + i)), k = Math.sin(u * Math.PI); stage.curls.add(d.x, y, d.z, 0, t * 1.9 + i * 2.4, 0, [r, 1.5 + k * 0.9, r * 1.4])
-        for (let j = 0; j < 7; j++) { const v = (j / 7 + t * 0.34 + d.seed) % 1, a = j * 2.4 + t * 1.2, q = d.r * 0.55; stage.scraps.add(d.x + Math.cos(a) * q, d.y + v * (d.top - d.y), d.z + Math.sin(a) * q * 1.4, t * 3 + j, a, 0, 1.1 * Math.sin(v * Math.PI), MINT) } }
+        for (let j = 0; j < 7; j++) { const v = (j / 7 + t * 0.34 + d.seed) % 1, a = j * 2.4 + t * 1.2, q = d.r * 0.55; stage.scraps.add(d.x + Math.cos(a) * q, d.y + v * (d.top - d.y), d.z + Math.sin(a) * q * 1.4, t * 3 + j, a, 0, 1.1 * Math.sin(v * Math.PI), MINT); if (stage.place === 'reef') stage.bubbles.add(d.x + Math.cos(a * 1.7) * q * 1.3, d.y + v * (d.top - d.y), d.z + Math.sin(a * 1.7) * q * 1.6, 0, 0, 0, 0.35 + (j % 3) * 0.25) } }
     }
     for (const w of run.gusts) if (seen(w.z, 200, 60)) for (let i = 0; i < 26; i++) { const u = ((i * 0.381 + t * 0.9) % 1), x = w.dir * (u * 96 - 48); stage.streaks.add(x, 5 + ((i * 7.3) % 34), w.z - ((i * 13.7) % w.len), 0, w.dir > 0 ? 0 : Math.PI, 0, [2.4, 2.6, 1]) }
     // speed you can see: strips of air, more of them the faster you go
@@ -265,6 +299,8 @@ export function createShow(stage) {
         // whatever has gone past folds away before it can fill the lens
         const near = clamp((Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) - (f.kind === 'flock' ? 1.5 : 4)) / 4, 0, 1)
         if (!near) continue
+        if (stage.place === 'reef' && f.kind === 'flock') { stage.addFish(p.x, p.y, p.z, f.dir > 0 ? -Math.PI / 2 : Math.PI / 2, 1.25 * near, FISH[Math.floor(f.seed) % 4], t * 12 + p.ph); continue }
+        if (stage.place === 'reef' && f.kind === 'balloon') { const w = Math.sin(t * 2 + f.seed) * 0.09 + bounce(f, p); stage.jellies.add(p.x, p.y, p.z, 0, t * 0.3, 0, [1.5 * (1 + w), 1.5 * (1 - w), 1.5 * (1 + w)], JELLY[Math.floor(f.seed) % 4]); continue }
         if (f.kind === 'flock' || f.kind === 'hawk') {
           const big = f.kind === 'hawk', body = big ? stage.hawks : stage.birds, wing = big ? stage.hawkWings : stage.wings, wing2 = big ? stage.hawkWings2 : stage.wings2, k = (big ? 2.1 : 1.15) * near
           const stoop = big && f.stage === 2, ry = big ? (f.stage ? Math.PI : f.t) : f.dir * -Math.PI / 2 + Math.PI * 0
@@ -286,7 +322,7 @@ export function createShow(stage) {
       const c = scraps[i]; c.t += dt
       if (c.t > c.life) { scraps[i] = scraps[scraps.length - 1]; scraps.pop(); continue }
       c.vx *= 1 - 1.6 * dt; c.vz *= 1 - 1.6 * dt; c.vy = lerp(c.vy, -2.6, 1.7 * dt); c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt
-      stage.scraps.add(c.x, c.y, c.z, c.r + c.t * 7, c.r * 2 + c.t * 5, c.t * 4, c.s * Math.min(1, (c.life - c.t) * 4), c.c)
+      stage.scraps.add(c.x, c.y, c.z, c.r + c.t * 7, c.r * 2 + c.t * 5, c.t * 4, c.s * Math.min(1, (c.life - c.t) * 4) * clamp((cam.z - c.z - 2) / 6, 0, 1), c.c) // small near the lens, so nothing covers the view
     }
   }
   return show

@@ -13,6 +13,8 @@ export const TUNES = Object.freeze({
   aurora: { root: 57, scale: [0, 2, 4, 6, 9], chords: [0, 1, 3, 2], bpm: 84 },
   midnight: { root: 55, scale: [0, 3, 5, 7, 10], chords: [0, 2, 4, 3], bpm: 88 },
   dawn: { root: 50, scale: [0, 2, 4, 7, 9], chords: [0, 3, 4, 1], bpm: 100 },
+  reef: { root: 52, scale: [0, 2, 4, 6, 9], chords: [0, 2, 1, 3], bpm: 80 },
+  desk: { root: 53, scale: [0, 2, 4, 7, 9], chords: [0, 4, 1, 3], bpm: 108 },
 })
 const PLUCK = [[0, 2, 4, 2, 5, 4, 2, 1], [0, 4, 2, 5, 4, 7, 5, 2], [2, 0, 4, 2, 7, 4, 5, 4], [0, 2, 5, 4, 2, 7, 4, 2]]
 

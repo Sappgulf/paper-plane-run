@@ -38,11 +38,15 @@ void main(){
 }`
 
 const pick = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255]
-const LEAVES = { city: [0xf6e2b8, 0xe08a5c], harbor: [0xffffff, 0xf0b9a0], storm: [0xd9cbe8, 0x9d86b8], sunset: [0xf0a24a, 0xc9502f], aurora: [0xffffff, 0xbfe0ee], midnight: [0xf7b9c8, 0xb892e0], dawn: [0xffd3dc, 0xf08fa9] }
+const LEAVES = { city: [0xf6e2b8, 0xe08a5c], harbor: [0xffffff, 0xf0b9a0], storm: [0xd9cbe8, 0x9d86b8], sunset: [0xf0a24a, 0xc9502f], aurora: [0xffffff, 0xbfe0ee], midnight: [0xf7b9c8, 0xb892e0], dawn: [0xffd3dc, 0xf08fa9], reef: [0x9fd8a0, 0xf2a0b0], desk: [0xfffaf0, 0xf2d9a4] }
+/** What hangs in the air of a place when nothing else is falling. */
+const AMBIENT = { reef: 'bubbles', desk: 'dust' }
 const KIND = {
   rain: { n: 1, fall: [-3, -44, 0], size: 0.035, long: 0.85, spin: 0, strength: 0.5, box: [46, 34, 58], tint: [0xdcefff, 0xa8cbe8] },
   thunder: { n: 1, fall: [-11, -48, 0], size: 0.04, long: 1.05, spin: 0, strength: 0.55, box: [46, 34, 58], tint: [0xe2dcff, 0xa9a4dc] },
   snow: { n: 0.9, fall: [-1.6, -4.2, 1], size: 0.15, long: 1, spin: 1, strength: 0.95, box: [54, 40, 62], tint: [0xffffff, 0xd9ecfa] },
+  bubbles: { n: 0.13, fall: [0.4, 2.6, 0], size: 0.13, long: 1, spin: 0.5, strength: 0.5, box: [50, 40, 56], tint: [0xffffff, 0xbdf3ec] },
+  dust: { n: 0.16, fall: [0.5, -0.3, 0.2], size: 0.05, long: 1, spin: 0.4, strength: 0.7, box: [44, 34, 46], tint: [0xfff3d0, 0xffd89a] },
   wind: { n: 0.2, fall: [-13, -2.2, 3], size: 0.24, long: 1, spin: 1.4, strength: 1, box: [64, 40, 70], leaf: 1 },
 }
 export function createDownpour(stage) {
@@ -60,6 +64,7 @@ export function createDownpour(stage) {
   return {
     mesh,
     update(place, weather, speed, dt, night = 0) {
+      if (!KIND[weather] && AMBIENT[place]) weather = AMBIENT[place]
       const want = KIND[weather] ? 1 : 0, key = `${weather}|${place}`
       if (key !== now) { now = key; amount = Math.min(amount, 0.2); const k = KIND[weather]; if (k) { u.uFall.value.set(...k.fall); u.uBox.value.set(...k.box); u.uSize.value = k.size; u.uLong.value = k.long; u.uSpin.value = k.spin; u.uLeaf.value = k.leaf ?? 0; const [a, b] = k.leaf ? LEAVES[place] : k.tint; u.uTintA.value.set(...pick(a)); u.uTintB.value.set(...pick(b)); g.instanceCount = Math.floor(MAX * k.n * (stage.reduced ? 0.35 : 1) * (stage.lean ? 0.5 : 1)) } }
       amount += (want - amount) * Math.min(1, dt * 1.5)

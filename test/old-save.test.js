@@ -33,7 +33,7 @@ describe('a save from the first App Store version', () => {
     expect(isChapterUnlocked(localStorage, 2)).toBe(true)
   })
   test('opens the places that a best flight had already reached', () => {
-    expect(loadAtlas().places).toEqual(['city', 'harbor', 'storm', 'sunset', 'aurora', 'midnight'])
+    expect(loadAtlas().places).toEqual(['city', 'harbor', 'reef', 'storm', 'sunset', 'desk', 'aurora', 'midnight'])
   })
   test('flies with the folds it had, and still exports and checks out as a backup', () => {
     const run = createRun({ seed: 5, fx: getUpgradeEffects() }); run.launch(0.8)
