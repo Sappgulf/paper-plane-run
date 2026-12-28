@@ -21,7 +21,8 @@ import { applyDocumentA11y, loadSettings, saveSettings } from './settings.js'
 import { seasonInfo } from './seasonal.js'
 import { addLifetimeDistance, addLifetimeFever, addLifetimeGauntlets, addLifetimePopped, incrementRunCount } from './achievements.js'
 import { pictureBlob, pictureUrl } from './game/picture.js'
-import { copyNative, setScreenAwake, sharePhotoNative, shareNative } from './native-shell.js'
+import { createPace, heatCeiling } from './game/pace.js'
+import { copyNative, isNativeShell, setScreenAwake, sharePhotoNative, shareNative } from './native-shell.js'
 import { shareBaseUrl } from './share-url.js'
 import { createNotificationQueue } from './game/notification-queue.js'
 import { safeGetItem, safeSetItem, safeStorage } from './game/safe-storage.js'
@@ -81,7 +82,8 @@ function boot() {
   const season = () => seasonInfo(settings.forceSeason)
   let touchFirst = matchMedia?.('(pointer: coarse)').matches ?? false
 
-  const quality = settings.lowPower ? 'low' : (navigator.hardwareConcurrency ?? 8) <= 4 || (navigator.deviceMemory ?? 8) <= 3 ? 'mid' : 'high'
+  const apple = isNativeShell || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const quality = settings.lowPower ? 'low' : apple ? 'phone' : (navigator.hardwareConcurrency ?? 8) <= 4 || (navigator.deviceMemory ?? 8) <= 3 ? 'mid' : 'high'
   const stage = createStage({ canvas, quality })
   const show = createShow(stage)
   const hud = createHud(hudRoot)
@@ -391,17 +393,18 @@ function boot() {
   let pendingPlace = null, firstFlight = false
 
   /* ---------------- the clock ---------------- */
-  let last = 0, slow = 0, frames = 0, spent = 0, raf = 0
+  const pace = createPace()
+  let last = 0, ceiling = 1, raf = 0
   function frame(now) {
     raf = requestAnimationFrame(frame)
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); const raw = now - last; last = now
     if (!run || state === 'menu' || state === 'over' || hidden || paused) return
     // Trim the picture before the flight ever stutters.
-    if (raw < 200) { frames++; spent += raw; if (frames >= 90) { const avg = spent / frames; frames = 0; spent = 0; if (avg > 21 && (stage.scale ?? 1) > 0.55) { slow++; if (slow > 0) { stage.scale = Math.max(0.55, (stage.scale ?? 1) - 0.15); resize() } } } }
+    if (pace.frame(raw)) resize()
     tick(dt)
   }
   let resizeW = 0, resizeH = 0
-  function resize() { const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight; resizeW = w; resizeH = hh; stage.resize(w, hh, devicePixelRatio || 1) }
+  function resize() { const w = root.clientWidth || innerWidth, hh = root.clientHeight || innerHeight; resizeW = w; resizeH = hh; stage.scale = Math.min(pace.scale, ceiling, settings.lowPower ? 0.8 : 1); stage.resize(w, hh, devicePixelRatio || 1) }
   // Resizing wipes the canvas, so whatever is standing still has to be drawn again.
   const refit = () => { resize(); if (run && state !== 'menu' && (paused || state === 'over')) draw(0) }
   addEventListener('resize', refit); addEventListener('orientationchange', () => setTimeout(refit, 120))
@@ -650,9 +653,9 @@ function boot() {
   click('retry-btn', () => retry()); click('practice-again-btn', () => startMode('tutorial'))
   click('hangar-from-gameover', () => { const f = $('hangar-from-gameover').dataset.focusUpgrade || null; toMenu(false); shell?.openHangar?.('upgrades', { focusUpgradeId: f }) })
   click('menu-btn', () => toMenu()); click('share-btn', () => void shareFlight())
-  click('photo-save', () => { if (!photo) return; if (sharePhotoNative(photo)) return; const a = document.createElement('a'); a.href = photo; a.download = 'paper-plane.jpg'; a.click() })
+  click('photo-save', () => { if (!photo) return; if (sharePhotoNative(photo, 'paper-plane.jpg')) return; const a = document.createElement('a'); a.href = photo; a.download = 'paper-plane.jpg'; a.click() })
   click('photo-share', async () => {
-    if (!photo || sharePhotoNative(photo)) return
+    if (!photo || sharePhotoNative(photo, 'paper-plane.jpg')) return
     try { const f = new File([pictureBlob(photo)], 'paper-plane.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Paper Plane Run' }); $('share-status').textContent = 'Shared!' } else $('photo-save').click() } catch (e) { if (e?.name !== 'AbortError') $('share-status').textContent = 'Could not share the photo here. Save it instead.' }
   })
 
@@ -672,7 +675,7 @@ function boot() {
   async function syncSettings(next) {
     const result = await synchronizeRuntimeSettings(next, {
       persist: saveSettings, applyDocumentA11y,
-      applyPerformance: (v) => { stage.reduced = !!v.reducedMotion; document.documentElement.dataset.renderQuality = v.lowPower ? 'low' : stage.quality; stage.setDetail(v.lowPower) },
+      applyPerformance: (v) => { settings = { ...settings, ...v }; stage.reduced = !!v.reducedMotion; document.documentElement.dataset.renderQuality = v.lowPower ? 'low' : stage.quality; stage.setDetail(v.lowPower); if (stage.size) refit() },
     })
     settings = { ...settings, ...result.settings }
     audio.setMusic?.(settings.music !== false)
@@ -680,8 +683,17 @@ function boot() {
     return result
   }
 
-  document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden && state === 'flying') setPaused(true); audio.setPaused?.(hidden || paused) })
+  document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden && state === 'flying') setPaused(true); if (hidden) audio.sleep?.(); else void audio.wake?.(); audio.setPaused?.(hidden || paused) })
+  addEventListener('pageshow', () => void audio.wake?.())
+  // A phone call or another app can stop the sound for good; the next touch brings it back.
+  addEventListener('pointerdown', () => void audio.wake?.(), true)
   addEventListener('paperplane:native-paused', () => { if (['ready', 'flying'].includes(state)) setPaused(true) })
+  addEventListener('paperplane:native-runtime', ({ detail = {} }) => {
+    void audio.wake?.()
+    pace.halfRate(!!detail.lowPowerMode)
+    const want = detail.memoryPressure ? Math.min(ceiling, heatCeiling(detail)) : heatCeiling(detail)
+    if (want !== ceiling) { ceiling = want; refit() }
+  })
   addEventListener('paperplane:mute-changed', syncMute)
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (state === 'flying') setPaused(true); notes.show('Graphics paused. Reloading…', { duration: 4000 }); setTimeout(() => location.reload(), 1800) })
 

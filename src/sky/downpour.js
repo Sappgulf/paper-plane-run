@@ -46,7 +46,7 @@ const KIND = {
   wind: { n: 0.2, fall: [-13, -2.2, 3], size: 0.24, long: 1, spin: 1.4, strength: 1, box: [64, 40, 70], leaf: 1 },
 }
 export function createDownpour(stage) {
-  const MAX = { low: 340, mid: 620, high: 1000 }[stage.quality] ?? 1000
+  const MAX = { low: 340, mid: 620, phone: 620, high: 1000 }[stage.quality] ?? 1000
   const g = new InstancedBufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
   const seed = new Float32Array(MAX * 3), kind = new Float32Array(MAX)

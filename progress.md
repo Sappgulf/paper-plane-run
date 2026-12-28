@@ -765,3 +765,10 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 - New models: houses in nine shapes with shutters, doors, balconies, shops, dormers and laundry, plus harbor, farm and cloud-town styles; fanned and layered trees, poplars, palms, star-cut pines; clinker boats with filled sails, two-masters and trawlers; stairs, fences, walls, hedges, crops, flowerbeds, rocks, reeds and lamps. Hillsides show the corrugated edge of the card they are cut from. The plane has a second fold, ruled lines, turned-up tail tabs and wings that bend in a curve.
 - Routes changed with the scenery, so `ROUTE_VERSION` is 3.
 - Checked in Chrome at 1280x739, 390x739 and 844x390: 60 frames a second at full resolution over 44 seconds of flying, 60k to 90k triangles in about 25 draw calls.
+
+## 2026-12-28 — The new game in the iPhone app (2.0.0, build 23)
+- The app now carries the current game. New for the app: paste a race link, screens that clear the notch and Dynamic Island on their side, a roomier Hangar in landscape, sound that rests in the background and wakes after a call, pixel trims for heat, low power and memory, quiet reload after iOS frees the game in the background, edge swipes left to the game, and the photo-library permission text without which Save Image would close the app.
+- Frame pacing no longer mistakes a 30 Hz low-power screen for a slow chip, so the picture stays sharp.
+- Touch Aim did nothing in the new engine (touch always steers with a floating stick), so that choice is hidden on touch.
+- A 1.0.1 save made by the 1.0.1 code opens with everything in it (`test/old-save.test.js`).
+- Checked in Chrome in app mode at 393x739, 852x393, 1032x1376 and 1376x1032 with safe areas. Not compiled or run on iOS: no Mac here, and GitHub Actions cannot start because the account is locked over billing.

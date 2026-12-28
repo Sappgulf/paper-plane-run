@@ -95,6 +95,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
     private var runtimeObservers: [NSObjectProtocol] = []
     private var bootNavigation: WKNavigation?
     private var bootTimeout: DispatchWorkItem?
+    private var reloadWhenActive = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -205,10 +206,18 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
             ProcessInfo.thermalStateDidChangeNotification,
             Notification.Name.NSProcessInfoPowerStateDidChange,
             UIApplication.didBecomeActiveNotification,
+            // After a call or Siri, the game's sound has to be woken again.
+            AVAudioSession.interruptionNotification,
         ]
         runtimeObservers.append(contentsOf: notifications.map { name in
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                self?.sendNativeRuntimeSignal()
+                guard let self else { return }
+                if self.reloadWhenActive, UIApplication.shared.applicationState == .active {
+                    self.reloadWhenActive = false
+                    self.retryLoad()
+                    return
+                }
+                self.sendNativeRuntimeSignal()
             }
         })
         runtimeObservers.append(center.addObserver(
@@ -512,6 +521,14 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        // iOS often frees a waiting game's memory while it is in the background.
+        // Nothing went wrong there, so start again quietly on the way back in.
+        if UIApplication.shared.applicationState != .active {
+            print("[Nav] web content process freed in the background; reloading on return")
+            finishBoot()
+            reloadWhenActive = true
+            return
+        }
         print("[Nav] web content process terminated; awaiting pilot retry")
         presentLoadFailure()
     }

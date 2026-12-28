@@ -137,8 +137,9 @@ kbd {
 .pause-flight-tip { margin: 14px 0 8px; font-size: 12px; line-height: 1.5; color: #50616c; }
 .pause-key-hint { font-size: 10px; color: var(--ink-soft); margin-top: 12px; }
 @media (pointer: coarse) {
-  .pause-key-option,.pause-key-hint { display: none; }
+  .pause-key-option,.pause-key-hint,.manual-keys,.pointer-only { display: none !important; }
 }
+@media not all and (pointer: coarse) { .touch-option { display: none; } }
 
 #tutorial-title { display: block; font-size: 11px; letter-spacing: .04em; color: #ffe1a8; margin-bottom: 5px; }
 #tutorial-copy { display: block; font-weight: 700; }

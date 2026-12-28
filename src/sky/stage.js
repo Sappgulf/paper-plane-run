@@ -19,6 +19,8 @@ const lerp = (a, b, t) => a + (b - a) * t
 export const QUALITY = Object.freeze({
   low: { shadow: 1024, dpr: 1.25, ahead: 5, scraps: 70 },
   mid: { shadow: 1024, dpr: 1.5, ahead: 5, scraps: 140 },
+  // an iPhone or iPad says it has few cores, but it has the graphics for a sharp picture
+  phone: { shadow: 1024, dpr: 2, ahead: 5, scraps: 140 },
   high: { shadow: 2048, dpr: 2, ahead: 6, scraps: 260 },
 })
 
@@ -189,7 +191,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   stage.resize = (w, h, dpr = 1) => { stage.size = [w, h, dpr]; renderer.setPixelRatio(Math.min(dpr, stage.lean ? 1.25 : Q.dpr) * (stage.scale ?? 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
 
   /** Low-power mode: fewer pixels and no shadow pass, without rebuilding anything. */
-  stage.setDetail = (low) => { const was = stage.lean; stage.lean = !!low; stage.scale = low ? Math.min(stage.scale ?? 1, 0.8) : stage.scale ?? 1; if (was !== stage.lean && stage.size) stage.resize(...stage.size) }
+  stage.setDetail = (low) => { const was = stage.lean; stage.lean = !!low; if (was !== stage.lean && stage.size) stage.resize(...stage.size) }
   const casters = []
   stage.render = (dt, focus) => {
     stage.time += dt

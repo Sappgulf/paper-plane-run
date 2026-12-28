@@ -63,8 +63,10 @@ export class GameAudio {
   }
 
   async unlock() {
-    if (this.started) return
+    if (this.started) return this.wake()
     try {
+    // the Ring/Silent switch and other apps' music are respected, as a game should
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient' } catch {}
     const Ctx = window.AudioContext || window.webkitAudioContext
     if (!Ctx) return
     this.ctx = new Ctx()
@@ -120,8 +122,17 @@ export class GameAudio {
     } catch {}
   }
 
+  /** Put the sound to rest while nobody can hear it, and bring it back after a call, a lock or another app. */
+  sleep() { this.resting = true; void this.ctx?.suspend?.()?.catch?.(() => {}) }
+  async wake() {
+    this.resting = false
+    if (!this.ctx || this.ctx.state === 'running' || this.ctx.state === 'closed') return
+    try { await this.ctx.resume(); if (this.resting) await this.ctx.suspend() } catch {}
+  }
+
   setMuted(m) {
     this.muted = m
+    if (!m && this.wantsMusic) this.startMusic()
     safeSetItem('paper-plane-run-muted', m ? '1' : '0')
     if (this.master) this.master.gain.value = m ? 0 : 0.4
     // One source of truth for every mute path (HUD, keyboard, gamepad,
@@ -547,6 +558,7 @@ export class GameAudio {
 
   /** The band plays for as long as the flight lasts. */
   startMusic() {
+    this.wantsMusic = true
     if (!this.ctx || !this.musicOn || this.muted || !this.band) return
     this._musicFade && clearTimeout(this._musicFade); this._musicFade = null
     this.setIntensity(this.intensity)
@@ -554,6 +566,7 @@ export class GameAudio {
   }
 
   stopMusic(fade = true) {
+    this.wantsMusic = false
     if (!this.band) return
     if (!fade || !this.music) { this.band.stop(); return }
     const t = this._now()

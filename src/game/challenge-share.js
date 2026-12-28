@@ -174,6 +174,13 @@ export function decodeChallenge(code) {
   }
 }
 
+/** A race from whatever was pasted: a link, a message with a link in it, or the bare code. */
+export function readRaceLink(text) {
+  const raw = String(text || '').trim().slice(0, 8000)
+  const code = /[?&](?:c|challenge)=([\w%-]+)/.exec(raw)?.[1] ?? (/^[\w-]{24,}$/.test(raw) ? raw : '')
+  return decodeChallenge(code)
+}
+
 export function describeChallenge(challenge) {
   if (!challenge) return ''
   const fold = foldById(challenge.foldId)

@@ -95,7 +95,7 @@
             </div>
             <div class="menu-setup-col">
               <span class="chip-label">Controls</span>
-              <div class="diff-row control-row" role="group" aria-label="Control scheme">
+              <div class="diff-row control-row pointer-only" role="group" aria-label="Control scheme">
                 <button type="button" class="diff-btn ctrl-btn active" data-ctrl="mouse">Mouse</button>
                 <button type="button" class="diff-btn ctrl-btn" data-ctrl="joystick">Stick</button>
               </div>
@@ -105,6 +105,7 @@
             <div class="menu-footer"><label class="name-row">Callsign <input id="pilot-name" maxlength="16" placeholder="Pilot" autocomplete="nickname" /></label><button id="flight-guide-btn" type="button" class="linkish flight-guide-link">How to fly <span aria-hidden="true">↗</span></button></div>
           </details>
 
+          <button id="race-paste-btn" type="button" class="linkish hidden">Got a race link from a friend?</button>
           <div id="engine-status" class="engine-status hidden" role="status" aria-live="polite">
             <span id="engine-status-message"></span>
           </div>
@@ -124,10 +125,10 @@
           <h2 id="flight-guide-title">A good fold goes further.</h2>
           <p class="manual-intro">One plane. A sky full of choices.</p>
           <div class="manual-lessons">
-            <article><span class="manual-number">01</span><div><h3>Steer anywhere</h3><p>Move the mouse, use the arrows or WASD, or drag on the sky. The valley is wide, so go over, under and around.</p></div></article>
+            <article><span class="manual-number">01</span><div><h3>Steer anywhere</h3><p><span class="pause-key-option">Move the mouse, use the arrows or WASD, or drag</span><span class="touch-option">Drag anywhere</span> on the sky. The valley is wide, so go over, under and around.</p></div></article>
             <article><span class="manual-number">02</span><div><h3>Height is fuel</h3><p>You always sink. Dive for speed, then climb on that speed. Green streamers are rising air and give height for free.</p></div></article>
-            <article><span class="manual-number">03</span><div><h3>Tuck, then flare</h3><p>Hold <kbd>Space</kbd>, the mouse button or <b>Tuck</b> to dive. Let go to swoop back up. Closer to the ground pays more.</p></div></article>
-            <article><span class="manual-number">04</span><div><h3>Roll out of trouble</h3><p>Press <kbd>Q</kbd> or <kbd>E</kbd>, tap a direction twice, or use <b>Roll</b>. Nothing hits you while you spin.</p></div></article>
+            <article><span class="manual-number">03</span><div><h3>Tuck, then flare</h3><p>Hold <span class="pause-key-option"><kbd>Space</kbd>, the mouse button or </span><b>Tuck</b> to dive. Let go to swoop back up. Closer to the ground pays more.</p></div></article>
+            <article><span class="manual-number">04</span><div><h3>Roll out of trouble</h3><p><span class="pause-key-option">Press <kbd>Q</kbd> or <kbd>E</kbd>, tap a direction twice, or use</span><span class="touch-option">Tap</span> <b>Roll</b>. Nothing hits you while you spin.</p></div></article>
             <article><span class="manual-number">05</span><div><h3>Mind your folds</h3><p>Each knock costs a fold. Green tape brings one back. Lose the last and the flight is over.</p></div></article>
             <article><span class="manual-number">06</span><div><h3>Meet the giants</h3><p>A dragon, a whale or a flock of cranes may join you. Fly close to match them. Thunder shows where it will strike, so steer wide.</p></div></article>
             <article><span class="manual-number">07</span><div><h3>Choose your sky</h3><p>Every place ends at two hoops. Fly through one to pick where you go next. Three lost letters hide in each place.</p></div></article>
@@ -147,6 +148,16 @@
           <button id="race-go" type="button" class="cta-main">Race</button>
           <button id="race-later" type="button" class="linkish">Not now</button>
         </div>
+      </div>
+      <div id="race-paste" class="manual-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="race-paste-title">
+        <form id="race-paste-form" class="manual-card race-card">
+          <span class="chip-label">Race a friend</span>
+          <h2 id="race-paste-title">Got a race link?</h2>
+          <p id="race-paste-note" class="manual-intro" role="status">Paste the link your friend sent and fly their route beside them.</p>
+          <input id="race-paste-link" class="race-link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Paste link" aria-label="Race link" />
+          <button type="submit" class="cta-main">Open race</button>
+          <button id="race-paste-close" type="button" class="linkish">Not now</button>
+        </form>
       </div>
 
       <!-- LIVING JOURNEY -->
@@ -237,7 +248,7 @@
             <section id="tab-settings" class="hangar-page hidden" role="tabpanel" aria-labelledby="hangar-tab-settings">
               <p class="tagline">Season: <strong id="season-now">Today</strong></p>
               <div class="settings-list">
-                <label class="set-row">Controls
+                <label class="set-row pointer-only">Controls
                   <select id="set-control-mode">
                     <option value="mouse">Mouse aim</option>
                     <option value="joystick">Joystick</option>
@@ -245,7 +256,7 @@
                 </label>
                 <label class="set-row"><input type="checkbox" id="set-invert-y" /> Invert up/down</label>
                 <label class="set-row"><input type="checkbox" id="set-invert-x" /> Invert left/right</label>
-                <label class="set-row">Aim feel
+                <label class="set-row pointer-only">Aim feel
                   <select id="set-mouse-sens">
                     <option value="0.75">Relaxed</option>
                     <option value="1">Normal</option>
@@ -255,7 +266,7 @@
                 </label>
                 <label class="set-row"><input type="checkbox" id="set-reduced-motion" /> Reduced motion</label>
                 <label class="set-row"><input type="checkbox" id="set-large-stick" /> Larger sticks</label>
-                <label class="set-row"><input type="checkbox" id="set-auto-level" /> Auto-level (Shift)</label>
+                <label class="set-row pointer-only"><input type="checkbox" id="set-auto-level" /> Auto-level (Shift)</label>
                 <label class="set-row"><input type="checkbox" id="set-colorblind" /> Colorblind powers</label>
                 <label class="set-row"><input type="checkbox" id="set-low-power" /> Low-power graphics</label>
                 <label class="set-row"><input type="checkbox" id="set-music" /> Music</label>

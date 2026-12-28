@@ -17,6 +17,6 @@ for(const wallet of [0,60]) {
   if(wallet===60) await expect(page.locator('#stats-body')).toContainText('Upgrades ready to buy')
   else await expect(page.locator('#stats-body')).toContainText(/~\d+ runs? to your cheapest fold/)
   await tap(page.locator('#hangar-tab-settings'))
-  await expect(page.locator('#set-control-mode option[value="mouse"]')).toHaveText(info.project.name==='mobile'?'Touch Aim':'Mouse aim')
+  await expect(page.locator('#set-control-mode option[value="mouse"]')).toHaveText('Mouse aim')
  })
 }

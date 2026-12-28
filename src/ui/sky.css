@@ -124,6 +124,9 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
 .fh-chase.wake { background: #2f7a55; }
 .fh-race { padding: 4px 12px 5px; background: #2b2430; color: #fffaf0; border-radius: 4px 11px 5px 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
 .race-card { width: min(400px, 100%); text-align: center; } .race-card .cta-main { width: 100%; margin-top: 20px; } .race-line { margin-top: 12px; font: 700 clamp(34px, 9vw, 46px)/1 Georgia, 'Times New Roman', serif; color: #c0563a; }
+#race-paste { align-items: start; padding-top: max(12vh, calc(env(safe-area-inset-top) + 16px)); } /* clear of the keyboard */
+.race-link { width: 100%; margin-top: 16px; padding: 12px 14px; border: 2px dashed #b9ad95; border-radius: 6px 14px 7px 12px; background: #fff; color: #2b2430; font: 700 16px 'Nunito', system-ui, sans-serif; text-align: center; } .race-link:focus { outline: 3px solid #e6a33c; outline-offset: 1px; }
+#menu #race-paste-btn { display: block; margin: 8px auto 0; } #menu #race-paste-btn.hidden { display: none !important; }
 #hud:has(.fh-card.on) .fh-call { top: 49%; }
 
 /* On austinmadeit.com the page adds a way back to the project notes. Keep it off the menu. */
@@ -162,3 +165,16 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
   #gameover .photo-wrap { grid-column: 2; grid-row: 7 / span 8; margin: 6px 0 0; }
 }
 #game-root:has(#gameover:not(.hidden)) #challenge-toast { top: max(14px, env(safe-area-inset-top)); bottom: auto; }
+/* A phone on its side has the notch and the round corners at the two ends. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .panel, .manual-overlay { padding-left: max(16px, calc(env(safe-area-inset-left) + 6px)); padding-right: max(16px, calc(env(safe-area-inset-right) + 6px)); }
+  #menu { padding-left: max(28px, calc(env(safe-area-inset-left) + 6px)); padding-right: max(28px, calc(env(safe-area-inset-right) + 6px)); }
+  .fh-place { width: min(230px, 28vw); }
+  /* the Hangar keeps most of the short edge for what is in it */
+  #hangar-panel { --panel-top-clear: max(10px, env(safe-area-inset-top)); padding-right: max(66px, calc(env(safe-area-inset-right) + 60px)); padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px)); }
+  .hangar-card { max-height: 100%; padding: 10px 16px 2px; }
+  .hangar-top { grid-template-columns: auto auto 1fr; align-items: center; column-gap: 14px; row-gap: 4px; padding-bottom: 6px; margin-bottom: 6px; }
+  .hangar-top > .chip-label { display: none; } .hangar-top h2 { grid-column: 1; margin: 0; font-size: 24px; }
+  .hangar-group-switch { grid-column: 2; grid-row: 1; margin: 0; } .hangar-wallet { grid-column: 3; grid-row: 1; margin: 0; }
+  .hangar-body { min-height: 0; } .hangar-back { min-height: 36px; margin: 0 auto; padding: 4px 16px; }
+}

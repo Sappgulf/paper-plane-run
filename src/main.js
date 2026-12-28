@@ -62,7 +62,7 @@ import { seasonInfo } from './seasonal.js'
 import { dailyKey } from './rng.js'
 import { todaysTwist } from './twists.js'
 import { thisWeeksFold, weeklyKey } from './game/weekly-fold.js'
-import { decodeChallenge } from './game/challenge-share.js'
+import { readRaceLink } from './game/challenge-share.js'
 import { estimateRunsToAfford } from './game/economy.js'
 import {
   describeEarlyPathBanner,
@@ -193,8 +193,13 @@ window.addEventListener('paperplane:mute-changed', (event) => {
 const isStandalone =
   isNativeShell || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
 const isIos =
+  isNativeShell ||
   (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+// Tapping a small text box zooms the whole page on an iPhone and leaves it zoomed. Pinching still works in Safari.
+if (isIos) document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover')
+// The keyboard can leave the page pushed up once it has gone.
+if (isIos) document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 60))
 const installHint = $('install-hint')
 const installHintBody = $('install-hint-body')
 let deferredInstall = null
@@ -1268,8 +1273,6 @@ function renderSettings() {
     }
   }
   bind('set-control-mode', 'controlMode')
-  const aimOption = document.querySelector('#set-control-mode option[value="mouse"]')
-  if (aimOption) aimOption.textContent = isTouchPrimary ? 'Touch Aim' : 'Mouse aim'
   bind('set-invert-y', 'invertY')
   bind('set-invert-x', 'invertX')
   bind('set-mouse-sens', 'mouseSensitivity', { number: true })
@@ -1992,17 +1995,13 @@ function syncShellControlUi() {
   })
   syncSetupSummary()
   const mouseButton = document.querySelector('.ctrl-btn[data-ctrl="mouse"]')
-  if (mouseButton) mouseButton.textContent = isTouchPrimary ? '👆 Touch Aim' : '🖱 Mouse'
+  if (mouseButton) mouseButton.textContent = '🖱 Mouse'
   const blurb = $('ctrl-blurb')
   if (blurb) {
-    if (mode === 'joystick') {
-      blurb.textContent = isTouchPrimary
-        ? 'Drag anywhere on the sky to steer'
-        : 'Stick, arrows, or WASD · Mouse mode hides it'
-    } else if (isTouchPrimary) {
-      blurb.textContent = settings.invertY
-        ? 'Drag to bank · Y inverted'
-        : 'Drag to bank · gentle turns save height'
+    if (isTouchPrimary) {
+      blurb.textContent = `Drag anywhere on the sky to steer${settings.invertY ? ' · up and down are swapped' : ''}`
+    } else if (mode === 'joystick') {
+      blurb.textContent = 'Stick, arrows, or WASD · Mouse mode hides it'
     } else {
       blurb.textContent = settings.invertY
         ? 'Move cursor to bank · Y inverted'
@@ -2088,6 +2087,24 @@ if (import.meta.env.DEV && location.hash === '#test-postcard') {
   })
 }
 
+// Links open in the browser, so the app has its own way in: paste the link a friend sent.
+if (isNativeShell) {
+  const box = $('race-paste'), field = $('race-paste-link'), note = $('race-paste-note'), help = note?.textContent
+  const close = () => box?.classList.add('hidden')
+  const open = () => { field.value = ''; note.textContent = help; box.classList.remove('hidden'); field.focus() }
+  const take = () => {
+    const challenge = readRaceLink(field.value)
+    if (!challenge) { note.textContent = field.value.trim() ? 'That is not a race link. Copy the whole link your friend sent.' : help; field.focus(); return }
+    field.blur(); close(); inviteToRace(challenge)
+  }
+  $('race-paste-btn')?.classList.remove('hidden')
+  $('race-paste-btn')?.addEventListener('click', open)
+  $('race-paste-close')?.addEventListener('click', close)
+  $('race-paste-form')?.addEventListener('submit', (event) => { event.preventDefault(); take() })
+  field?.addEventListener('paste', () => setTimeout(() => { if (readRaceLink(field.value)) take() }))
+  bindDialogFocus(box, { onEscape: close })
+}
+
 // A friend's link opens on who sent it and what they flew, then starts on a tap,
 // so nobody is thrown into the air while the page is still loading.
 function inviteToRace(challenge) {
@@ -2106,7 +2123,7 @@ function inviteToRace(challenge) {
 function consumeLaunchMode() {
   try {
     const params = new URLSearchParams(location.search)
-    const challenge = decodeChallenge(params.get('c') || params.get('challenge') || '')
+    const challenge = readRaceLink(location.search)
     if (challenge) {
       params.delete('c')
       params.delete('challenge')

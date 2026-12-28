@@ -89,3 +89,23 @@ describe('GameAudio synthesizer', () => {
   })
 
 })
+
+describe('sound across a phone call', () => {
+  const context = (state) => ({ state, currentTime: 0, resume: vi.fn(async function () { this.state = 'running' }), suspend: vi.fn(async function () { this.state = 'suspended' }) })
+  test('comes back after the phone interrupts it', async () => {
+    const audio = new GameAudio(); audio.ctx = context('interrupted'); audio.started = true
+    await audio.unlock()
+    expect(audio.ctx.resume).toHaveBeenCalledOnce(); expect(audio.ctx.state).toBe('running')
+  })
+  test('rests in the background and leaves a running sound alone', async () => {
+    const audio = new GameAudio(); audio.ctx = context('running')
+    audio.sleep(); expect(audio.ctx.suspend).toHaveBeenCalledOnce()
+    await audio.wake(); await audio.wake()
+    expect(audio.ctx.resume).toHaveBeenCalledOnce()
+  })
+  test('unmuting in flight brings the music back', () => {
+    const audio = new GameAudio(); audio.setMuted(true); audio.startMusic(); audio.startMusic = vi.fn()
+    audio.setMuted(false); expect(audio.startMusic).toHaveBeenCalledOnce()
+    audio.band = { stop() {} }; audio.stopMusic(false); audio.setMuted(true); audio.setMuted(false); expect(audio.startMusic).toHaveBeenCalledOnce()
+  })
+})

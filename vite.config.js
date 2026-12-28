@@ -14,6 +14,8 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   build: {
     manifest: true,
+    // The iPhone app still runs on iOS 16.0, a little older than Vite's own floor.
+    ...(process.env.BASE_PATH === './' ? { target: 'safari16', cssTarget: 'safari16' } : {}),
     // Keep asset names stable-ish for SW cache of static icons
     assetsInlineLimit: 0,
     // The flight engine is lazy-loaded, but Three.js used to travel in the

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CHALLENGE_KINDS, CHALLENGE_MODES, decodeChallenge, describeChallenge, encodeChallenge, packGhostPath } from '../src/game/challenge-share.js'
+import { CHALLENGE_KINDS, CHALLENGE_MODES, decodeChallenge, describeChallenge, encodeChallenge, packGhostPath, readRaceLink } from '../src/game/challenge-share.js'
 
 function samplePath(distance = 400) {
   const path = []
@@ -142,4 +142,15 @@ describe('challenge share codec', () => {
       [16, 7.5, 10, 0.38],
     ])
   })
+})
+
+describe('a pasted race link', () => {
+  const code = encodeChallenge({ kind: 'classic', mode: 'normal', seed: 77, distance: 640, stars: 12, name: 'Mia', path: [[0, 0, 8, 0], [300, 4, 12, 11], [640, -3, 9, 24]], legs: ['harbor'], route: 3 })
+  test.each([
+    ['the link', `https://paper-plane-run.vercel.app/?c=${code}`],
+    ['the link from the site', `https://austinmadeit.com/demos/paper-plane-run/?c=${code}`],
+    ['a whole message', `I flew 640m in Paper Plane Run. Race me!\nhttps://paper-plane-run.vercel.app/?c=${code} go go`],
+    ['the bare code', `  ${code} `],
+  ])('opens from %s', (_, text) => expect(readRaceLink(text)).toMatchObject({ name: 'Mia', distance: 640, seed: 77 }))
+  test.each(['', 'hello', 'https://example.com/', 'https://paper-plane-run.vercel.app/?c=nope', null])('ignores %s', (text) => expect(readRaceLink(text)).toBeNull())
 })

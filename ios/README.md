@@ -46,6 +46,17 @@ check, and `npm run ios:generate` now runs it before regenerating the Xcode
 project. CI also compiles the Swift app on macOS so a broken `project.yml` or
 Swift source cannot merge green.
 
+## What the app does differently
+
+- **Race links** open in the browser, so the menu has "Got a race link from a
+  friend?", where a link can be pasted.
+- **Heat, low power and memory** signals reach the renderer, which draws fewer
+  pixels while the phone is hot or short of memory.
+- **Sound** follows the silent switch, rests in the background and is woken
+  after a call.
+- **Memory freed in the background** reloads the game quietly on return. In the
+  foreground it shows the retry card.
+
 ## Why this needed real fixes, not just "wrap it"
 
 Three things in the web build need explicit handling outside a normal HTTP
@@ -75,20 +86,33 @@ deployment, so the iOS build and native shell establish equivalent contracts:
 
 ## App Store build
 
-1. Run `npm ci`, `npm test`, and `npm run ios:generate` from the repo root.
-2. Build the Release configuration for iPhone and iPad. Verify that the offline
-   menu becomes interactive, a practice flight launches, backgrounding pauses
-   it, and the Help and Privacy pages open in Settings.
-3. Set your Apple Developer team in Xcode or pass `DEVELOPMENT_TEAM` on the
-   command line. Archive for a generic iOS device, then use Xcode Organizer to
-   validate and upload for App Store Connect.
-4. Use the privacy policy and support pages from the production game domain.
-   Confirm that they load before submitting the uploaded build with current
-   phone and tablet screenshots.
+On a Mac with Xcode, signed in to the Apple Developer team, from the repo root:
+
+```bash
+npm ci
+npm run ios:release
+```
+
+`scripts/ios-release.sh` builds the game into the app, finds the signing team
+from the certificates on that Mac (or takes `TEAM=ABCDE12345`), makes the
+Release archive and opens it in Xcode's Organizer. It uploads nothing. Press
+**Distribute App**, **App Store Connect**, **Upload** there.
+
+Before submitting, install the archive or run the app on a phone and check that:
+the menu works in airplane mode, a slingshot launch flies, leaving the app
+pauses the flight, sound comes back after a call and stays off with the silent
+switch, a flight photo saves, and an existing player's stars are still there.
+
+`ios/store/` holds the App Store text (`whats-new.txt`, `description.txt`) and
+pictures: `iphone-6.9` is 1320 x 2868 and `ipad-13` is 2064 x 2752.
 
 `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` live in `project.yml`.
 Increment the build number for each new upload. The game package includes
 `PaperPlaneRun/PrivacyInfo.xcprivacy`.
+
+Pilots' progress is WebKit storage for `paper-plane://game`, inside this bundle
+identifier. Changing the scheme, the host or the identifier would lose it.
+`test/old-save.test.js` opens a save made by version 1.0.1.
 
 ## Project layout
 
