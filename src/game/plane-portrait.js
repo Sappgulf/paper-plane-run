@@ -1,4 +1,5 @@
 import { FOLDS } from '../sky/folds.js'
+import { pictureUrl } from './picture.js'
 
 /** Skins point their Hangar portrait at this prefix instead of a photo file. */
 export const PLANE_PORTRAIT_PREFIX = 'paper:plane:'
@@ -103,7 +104,7 @@ export function drawPlanePortrait(ctx, size, { body, accent, silhouette } = {}) 
 }
 
 /**
- * Data URL of a skin's portrait, drawn once per skin and size. Returns '' where
+ * Picture address of a skin's portrait, drawn once per skin and size. Returns '' where
  * there is no canvas (tests, server rendering), so callers simply show no image.
  */
 export function planePortraitUrl(skin, { size = 256 } = {}) {
@@ -116,7 +117,7 @@ export function planePortraitUrl(skin, { size = 256 } = {}) {
   const ctx = canvas.getContext?.('2d')
   if (!ctx) return ''
   drawPlanePortrait(ctx, size, skin)
-  const url = canvas.toDataURL('image/png')
+  const url = pictureUrl(canvas.toDataURL('image/png'))
   portraitCache.set(key, url)
   return url
 }

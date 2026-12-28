@@ -749,4 +749,4 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 ## 2026-12-28 — A new sky
 - Replaced the flight engine. The plane now flies through seven modelled cut-paper valleys (80 m wide, 46 m high) with forks between places, folds instead of one-hit deaths, rolls, loops, landmarks, lost letters and five new Moves upgrades. Menus, saves, planes, upgrades, Journey, daily, weekly and the course editor carry over.
 - Removed the old engine's modules, tests, art and browser specs. New unit tests fly whole routes in Node; new browser specs cover menus and flights but have not been run here, because no local browser was available. Checked by hand in Chrome at 1280x683, 390x844 and 844x390: every mode, all seven places, a full Journey chapter, about 60 frames a second over a 70 second flight.
-- The previous version is at the tag `classic-v1`.
+- The previous version is commit `4dc5de5`.

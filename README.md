@@ -158,7 +158,7 @@ every place and flies whole routes with the pilot in `test/sky-pilot.js`. The br
 specs in `e2e/` cover the menus, the Hangar, saves, and launching, flying, pausing and
 landing on desktop and phone sizes.
 
-The version before this rebuild is kept at the git tag `classic-v1`.
+The version before this rebuild is commit `4dc5de5`.
 
 ## iOS
 

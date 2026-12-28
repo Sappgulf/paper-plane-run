@@ -20,6 +20,7 @@ import { getLayoutFinishDistance, parseCompact } from './editor.js'
 import { applyDocumentA11y, loadSettings, saveSettings } from './settings.js'
 import { seasonInfo } from './seasonal.js'
 import { addLifetimeDistance, addLifetimeFever, addLifetimeGauntlets, addLifetimePopped, incrementRunCount } from './achievements.js'
+import { pictureBlob, pictureUrl } from './game/picture.js'
 import { copyNative, setScreenAwake, sharePhotoNative, shareNative } from './native-shell.js'
 import { shareBaseUrl } from './share-url.js'
 import { createNotificationQueue } from './game/notification-queue.js'
@@ -545,7 +546,7 @@ function boot() {
       g.fillStyle = '#2b2430'; g.textBaseline = 'middle'; g.font = `800 ${u * 6}px Georgia, "Times New Roman", serif`; g.fillText(`${d}m`, u * 6, H - bh / 2 - u * 3)
       const w = g.measureText(`${d}m`).width; g.fillStyle = '#c0563a'; g.font = `800 ${u * 3}px Nunito, system-ui, sans-serif`; g.fillText(`${stars}★ · ${PLACE_NAMES[place]}`, u * 9 + w, H - bh / 2 - u * 4.6); g.fillStyle = '#6b6170'; g.fillText('Paper Plane Run', u * 9 + w, H - bh / 2 - u * 0.6)
       photo = c.toDataURL('image/jpeg', 0.88)
-      $('photo-img').src = photo; $('photo-caption').textContent = `${d}m · ${stars}★ · ${PLACE_NAMES[place]}`
+      const img = $('photo-img'); if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.src = pictureUrl(photo); $('photo-caption').textContent = `${d}m · ${stars}★ · ${PLACE_NAMES[place]}`
       wrap?.classList.remove('hidden')
     } catch { photo = null; wrap?.classList.add('hidden') }
   }
@@ -574,7 +575,7 @@ function boot() {
   click('photo-save', () => { if (!photo) return; if (sharePhotoNative(photo)) return; const a = document.createElement('a'); a.href = photo; a.download = 'paper-plane.jpg'; a.click() })
   click('photo-share', async () => {
     if (!photo || sharePhotoNative(photo)) return
-    try { const b = await (await fetch(photo)).blob(), f = new File([b], 'paper-plane.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Paper Plane Run' }); $('share-status').textContent = 'Shared!' } else $('photo-save').click() } catch (e) { if (e?.name !== 'AbortError') $('share-status').textContent = 'Could not share the photo here. Save it instead.' }
+    try { const f = new File([pictureBlob(photo)], 'paper-plane.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: 'Paper Plane Run' }); $('share-status').textContent = 'Shared!' } else $('photo-save').click() } catch (e) { if (e?.name !== 'AbortError') $('share-status').textContent = 'Could not share the photo here. Save it instead.' }
   })
 
   function retry() {
