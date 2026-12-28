@@ -780,3 +780,11 @@ Plan: `docs/superpowers/plans/2026-07-17-max-everything.md`
 - Nine places means new forks, so `ROUTE_VERSION` is 4. Race links number places by `PLACE_CODES`, which only grows at the end. Pilots who had already flown past the new places get them opened.
 - Pause has "Start over". Medal panel no longer hides its title on short phones, a flare always pays at least one star, and the row of places no longer overlaps on a phone held sideways.
 - Checked in Chrome in app mode at 375x667, 393x852, 440x956 and 874x402 with safe areas, all by touch events: launch, steer, roll, tuck, pause, resume, start over, crash, retry, results, menu, a full course. Drawing a frame costs the same as in Paper City. Not run on a real iPhone, not compiled in Xcode.
+
+## 2026-12-28 — Smoother, and tidier on every screen (build 25)
+- Drawing: the sky works out only the clouds and the hill that can be seen at each point, and is drawn after everything solid. Land outside the view, or too far off to throw a shadow into it, is skipped. A big screen is held to a pixel budget, so an iPad or a large display starts out smooth instead of trimming its way there. Everything that can appear is made ready on the first frame, so nothing is compiled mid-flight.
+- Pacing now steps in at 18.4 ms a frame rather than 21, ignores a lone long frame, and judges each flight afresh.
+- Rain and storm skies have wider cloud instead of stretched, mountain-shaped cloud.
+- A course's medal time on the results screen was being written over by the running distance count. Fixed.
+- Layout: Fly Again stays in view on short laptop windows; the sound button no longer covers Fly, and the height ruler no longer touches Tuck, on a phone held sideways; the fold row and place card no longer overlap on an iPad mini; support and restore links are big enough to tap.
+- Checked in Chrome with simulated touch at 360x640, 844x390, 744x1133, 820x1180 and 1180x820, and with mouse layouts at 1024x600, 1440x723 and 1920x1080. Not run on a real iPhone or iPad, not compiled in Xcode, and the browser specs in `e2e/` were not run.

@@ -283,8 +283,10 @@ html.a11y-reduced-motion #menu * { animation: none; }
 .backup-import summary { cursor: pointer; color: var(--club-blue); font-size: 13px; font-weight: 900; margin-bottom: 12px; }
 .backup-import .chip-label { margin: 12px 0 4px; }
 #backup-file { max-width: 100%; font-size: 12px; }
+.settings-links a { color: var(--club-blue); font-weight: 800; }
 @media (pointer: coarse) {
   .u-buy,.upgrade-tree-chip,.hangar-tab,.hangar-group-btn,.claim-btn,.editor-toolbar button { min-height: 44px; }
+  .settings-links a,.backup-import summary { display: inline-block; padding: 13px 4px; } .backup-import summary { display: list-item; margin-bottom: 2px; } #backup-file { min-height: 44px; }
 }
 
 :root {

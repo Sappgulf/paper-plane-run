@@ -63,13 +63,13 @@ html.a11y-reduced-motion .new-best-badge { animation: none !important; }
   border: 1.5px solid rgba(61,44,41,.1); background: rgba(255,250,242,.92);
   font-size: calc(var(--hud-fs-value) * 1.05); cursor: pointer;
   display: grid; place-items: center; padding: 0;
-  box-shadow: 0 6px 16px rgba(61,44,41,.1); backdrop-filter: blur(10px);
+  box-shadow: 0 6px 16px rgba(61,44,41,.1);
 }
 .icon-btn.pause-btn {
   right: max(54px, calc(env(safe-area-inset-right) + 46px));
   font-size: calc(var(--hud-fs-value) * 0.82); letter-spacing: -1px;
 }
-.icon-btn.install-btn { right: max(110px, calc(env(safe-area-inset-right) + 102px)); }
+.icon-btn.install-btn { right: max(58px, calc(env(safe-area-inset-right) + 50px)); } /* where Pause sits in flight: the two never show together */
 @media (pointer: coarse) {
   
   .icon-btn { min-width: 44px; min-height: 44px; }

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { QUALITY, sharpness } from '../src/sky/stage.js'
 import { PACE, createPace, heatCeiling } from '../src/game/pace.js'
 
 const run = (pace, ms, windows = 1) => { for (let i = 0; i < PACE.frames * windows; i++) pace.frame(typeof ms === 'function' ? ms(pace.scale) : ms) }
@@ -10,8 +11,19 @@ describe('frame pacing', () => {
     expect(p.scale).toBeLessThan(0.85); expect(p.scale).toBeGreaterThanOrEqual(PACE.min)
   })
   test('a screen held to 30 frames a second gets its sharpness back', () => { const p = createPace(); run(p, 33.4, 12); expect(p.scale).toBe(1) })
+  test('a busy minute is forgotten by the next flight', () => { const p = createPace(); run(p, 25, 12); expect(p.scale).toBe(1); p.fresh(); run(p, 25); expect(p.scale).toBeLessThan(1) })
   test('low-power mode never trims at all', () => { const p = createPace(); p.halfRate(true); for (let i = 0; i < 900; i++) expect(p.frame(33.4)).toBe(false) })
   test('a stall while the app was away does not count', () => { const p = createPace(); for (let i = 0; i < 900; i++) p.frame(4000); expect(p.scale).toBe(1) })
+  test('a screen that drops one frame in seven is helped, and a lone hiccup is not', () => {
+    const p = createPace(); let i = 0; run(p, () => (i++ % 7 ? 16.7 : 33.4)); expect(p.scale).toBeLessThan(1)
+    const q = createPace(); i = 0; run(q, () => (i++ % 90 === 40 ? 150 : 16.7), 6); expect(q.scale).toBe(1)
+  })
+  test('a big screen starts inside its budget and a phone keeps every dot', () => {
+    expect(sharpness(393, 852, 3, 2, QUALITY.phone.pixels)).toBe(2)
+    const pad = sharpness(1024, 1366, 2, 2, QUALITY.phone.pixels)
+    expect(pad).toBeGreaterThan(1.4); expect(1024 * 1366 * pad * pad).toBeLessThanOrEqual(QUALITY.phone.pixels * 1.001)
+    expect(sharpness(5120, 2880, 1, 2, QUALITY.high.pixels)).toBe(1)
+  })
   test('a hot phone draws less', () => {
     expect(heatCeiling()).toBe(1); expect(heatCeiling({ thermalState: 'fair' })).toBe(1)
     expect(heatCeiling({ thermalState: 'critical' })).toBeLessThan(heatCeiling({ thermalState: 'serious' }))

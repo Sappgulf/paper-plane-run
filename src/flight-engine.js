@@ -319,7 +319,7 @@ function boot() {
     remote = ['classic', 'daily', 'weekly'].includes(kind) && canPublishOnlineScore() ? startRemoteRun({ mode: diff.id, kind, seed }) : null
     generation++
     mastery = loadMastery(safeStorage).mastery
-    veil.style.opacity = 0; pendingPlace = null
+    veil.style.opacity = 0; pendingPlace = null; pace.fresh()
     firstFlight = kind === 'classic' && bestAtStart === 0 && safeGetItem(TAUGHT) !== '1'
   }
   const ghostKey = () => kind === 'race' ? `race-r${COURSES[run?.legs[0].zone ?? place].seed}-${place}` : `sky-r${ROUTE_VERSION}-${kind === 'daily' ? `daily-${period}-` : kind === 'weekly' ? `weekly-${period}-` : ''}${diff.id}`
@@ -447,7 +447,7 @@ function boot() {
       hud.update(run, dt)
       if (fallT > 2.6 || (landed && fallT > landed + 1)) { finish(); return }
     } else if (state === 'arriving') {
-      fallT += dt; show.home = fallT; s.pitch = 0.16; s.bank *= 0.96; s.vx *= 0.96; s.z -= s.v * dt; s.x += s.vx * dt; s.y += (fallT < 0.6 ? 1 : 7) * dt; s.y = Math.max(s.y, run.world.ground(s.x, s.z) + 5)
+      fallT += dt; show.home = fallT; s.pitch = 0.16; { const k = Math.exp(-2.45 * dt); s.bank *= k; s.vx *= k } s.z -= s.v * dt; s.x += s.vx * dt; s.y += (fallT < 0.6 ? 1 : 7) * dt; s.y = Math.max(s.y, run.world.ground(s.x, s.z) + 5)
       if (fallT > 2.1) { finish(); return }
     } else if (state === 'ready') { const g = navigator.getGamepads ? pollFirstActiveGamepad(navigator.getGamepads()) : null; launcher.gamepad(g ? !!g.tuck : null, g?.x ?? 0); if (state === 'ready') hang(dt) }
     draw(dt)
@@ -572,7 +572,8 @@ function boot() {
       }
     }
     $('gameover-title').textContent = arrived ? (journey.status === 'complete' ? 'Journey complete!' : 'Route complete!') : won ? reason : best ? 'What a flight!' : 'Down you come'
-    countUp($('final-score'), shown, `m · ${stars}★ · ${diff.label}${kind === 'daily' ? ' · Daily' : kind === 'weekly' ? ' · Weekly' : ''}`)
+    // a course writes its own time there, and a running count would write over it
+    if (kind !== 'race') countUp($('final-score'), shown, `m · ${stars}★ · ${diff.label}${kind === 'daily' ? ' · Daily' : kind === 'weekly' ? ' · Weekly' : ''}`)
     $('final-detail').textContent = arrived ? `Stamp earned${bonus ? ` · +${bonus}★ route bonus` : ''}` : reason === 'Tutorial complete!' ? 'You have the controls. Now take them into a real flight.' : `${reason}${record && run.legs.length > 1 ? ` · ${run.legs.length} places crossed` : ''}`
     $('retry-btn').textContent = kind === 'journey' ? (arrived ? (journey.status === 'complete' ? 'View Journey' : 'Continue Journey') : 'Retry Route') : reason === 'Tutorial complete!' ? 'Fly Classic' : 'Fly Again'
     $('practice-again-btn')?.classList.toggle('hidden', reason !== 'Tutorial complete!')

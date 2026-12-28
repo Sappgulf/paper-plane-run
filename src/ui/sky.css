@@ -65,7 +65,7 @@ html.a11y-large-stick #stick-base { width: 158px; height: 158px; margin: -79px 0
   .fh-ruler { height: 30vh; top: 42%; } .fh-powers { top: max(158px, calc(env(safe-area-inset-top) + 152px)); left: 14px; } .fh-call { top: 29%; } .fh-warn { top: 23.5%; } .fh-combo { top: 27%; } .fh-combo b { font-size: 36px; }
   #game-root.joystick-mode .fh-lesson { bottom: max(136px, calc(env(safe-area-inset-bottom) + 128px)); }
 }
-@media (max-height: 480px) { .fh-dist b { font-size: 30px; } .fh-powers { top: 92px; } .fh-lesson { bottom: 10px; padding: 7px 14px 9px; } .fh-lesson strong { font-size: 17px; } .fh-lesson span { font-size: 13px; } .fh-ruler { height: 46vh; } }
+@media (max-height: 480px) { .fh-dist b { font-size: 30px; } .fh-powers { top: 92px; } .fh-lesson { bottom: 10px; padding: 7px 14px 9px; } .fh-lesson strong { font-size: 17px; } .fh-lesson span { font-size: 13px; } .fh-ruler { height: 38vh; top: 43%; } }
 @keyframes fhPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
 @keyframes fhBeat { 50% { transform: scale(1.22); } }
 @keyframes fhShake { 25% { transform: translateX(-5px) rotate(-3deg); } 60% { transform: translateX(5px) rotate(3deg); } }
@@ -151,7 +151,8 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
   #gameover .menu-card:not(:has(.photo-wrap:not(.hidden))) > * { grid-column: 1; grid-row: auto; }
   #gameover .gameover-actions-primary { width: 100%; }
 }
-@media (max-width: 560px), (max-height: 480px) { .fh-folds:has(span:nth-child(6)) span { width: 15px; height: 15px; } }
+@media (min-width: 641px) and (max-width: 960px) { .fh-place { width: 30vw; } }
+@media (max-width: 960px), (max-height: 480px) { .fh-folds:has(span:nth-child(6)) span { width: 15px; height: 15px; } }
 @media (min-width: 880px) and (min-height: 520px) { #gameover .polaroid img { width: 100%; } #gameover .photo-wrap .btn-row { margin-top: 12px; } }
 @media (min-width: 561px) { #hud:has(.fh-race.on) .fh-warn, #hud:has(.fh-chase.on) .fh-warn { top: max(21%, 122px); } #hud:has(.fh-race.on) .fh-call, #hud:has(.fh-chase.on) .fh-call { top: max(27%, 160px); } }
 /* a phone on its side: the next flight is always one tap away, without scrolling */
@@ -167,7 +168,7 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
 /* A phone on its side has the notch and the round corners at the two ends. */
 @media (orientation: landscape) and (max-height: 540px) {
   .panel, .manual-overlay { padding-left: max(16px, calc(env(safe-area-inset-left) + 6px)); padding-right: max(16px, calc(env(safe-area-inset-right) + 6px)); }
-  #menu { padding-left: max(28px, calc(env(safe-area-inset-left) + 6px)); padding-right: max(28px, calc(env(safe-area-inset-right) + 6px)); }
+  #menu { padding-left: max(28px, calc(env(safe-area-inset-left) + 6px)); padding-right: max(64px, calc(env(safe-area-inset-right) + 58px)); } /* room for the sound button */
   .fh-place { width: min(230px, 28vw); }
   /* the Hangar keeps most of the short edge for what is in it */
   #hangar-panel { --panel-top-clear: max(10px, env(safe-area-inset-top)); padding-right: max(66px, calc(env(safe-area-inset-right) + 60px)); padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px)); }
@@ -197,3 +198,13 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
 #gameover[data-medal='gold'] #gameover-title { color: #a86c06; } #gameover[data-medal='silver'] #gameover-title { color: #586873; } #gameover[data-medal='bronze'] #gameover-title { color: #92501f; }
 @media (max-width: 640px) { .courses-list { grid-template-columns: 1fr; gap: 8px; } .course-card { min-height: 62px; } }
 .pause-actions { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; } .pause-actions .btn-secondary { padding: 10px 8px; font-size: 14px; white-space: nowrap; }
+
+/* a short window, like a laptop with its toolbars or an iPad on its side: the next flight stays in reach without scrolling */
+@media (min-width: 880px) and (min-height: 520px) and (max-height: 779px) {
+  #gameover .gameover-actions-primary { grid-row: 7; margin: 10px 0 12px; flex-direction: row; } #gameover .gameover-actions-primary > :not(.hidden) { flex: 1 1 0; min-width: 0; margin: 0; }
+  #run-summary { grid-row: 8; } #score-sync-status { grid-row: 9; } #flight-debrief { grid-row: 10; } #journey-result-progress { grid-row: 11; }
+  #gameover .polaroid img { max-height: 40vh; object-fit: cover; }
+}
+@media (min-width: 701px) and (min-height: 541px) and (max-height: 680px) {
+  #menu { padding-top: 22px; } #menu h1 { font-size: 40px; } #menu h1 br { display: none; } #menu .menu-hero { margin-bottom: 6px; }
+}

@@ -1,6 +1,6 @@
 /** Draws the world: light, sky, chunks, creatures, plane, scraps of paper. Knows nothing about rules. */
 import {
-  DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
+  Box3, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
 } from 'three'
 import { aimShadow, createPaperKit, setLinear, toGeometry } from './material.js'
 import { PALETTES } from './palettes.js'
@@ -16,12 +16,16 @@ const _m = new Matrix4(), _q = new Quaternion(), _e = new Euler(), _p = V(0, 0, 
 const lin = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255].map((v) => Math.pow(v, 2.2))
 const lerp = (a, b, t) => a + (b - a) * t
 
+/** How many dots to draw for each point of the page. A big screen is held to a budget, so an iPad or a 5K display starts out smooth. */
+export function sharpness(w, h, dpr, most, pixels) { return Math.min(dpr, most, Math.max(1, Math.sqrt(pixels / Math.max(1, w * h)))) }
+
+// `pixels` is the most the picture may hold, whatever the size of the screen
 export const QUALITY = Object.freeze({
-  low: { shadow: 1024, dpr: 1.25, ahead: 5, scraps: 70 },
-  mid: { shadow: 1024, dpr: 1.5, ahead: 5, scraps: 140 },
+  low: { shadow: 1024, dpr: 1.25, pixels: 1.6e6, ahead: 5, scraps: 70 },
+  mid: { shadow: 1024, dpr: 1.5, pixels: 2.4e6, ahead: 5, scraps: 140 },
   // an iPhone or iPad says it has few cores, but it has the graphics for a sharp picture
-  phone: { shadow: 1024, dpr: 2, ahead: 5, scraps: 140 },
-  high: { shadow: 2048, dpr: 2, ahead: 6, scraps: 260 },
+  phone: { shadow: 1024, dpr: 2, pixels: 3e6, ahead: 5, scraps: 140 },
+  high: { shadow: 2048, dpr: 2, pixels: 3.5e6, ahead: 6, scraps: 260 },
 })
 
 class Pool {
@@ -50,14 +54,17 @@ class Pool {
     const t = tint ?? WHITE; this.tint.array[this.n * 3] = t[0]; this.tint.array[this.n * 3 + 1] = t[1]; this.tint.array[this.n * 3 + 2] = t[2]
     this.n++
   }
-  flush() {
+  flush(warm = false) {
+    // Once, before the first flight, everything that can ever appear is drawn at no size at all, so
+    // the graphics chip has it ready and nothing stutters the first time it flies past.
+    if (warm && !this.n) this.put(NOWHERE)
     this.mesh.count = this.n
     this.mesh.visible = this.n > 0
     if (this.n) { this.mesh.instanceMatrix.clearUpdateRanges(); this.mesh.instanceMatrix.addUpdateRange(0, this.n * 16); this.mesh.instanceMatrix.needsUpdate = true; this.tint.clearUpdateRanges(); this.tint.addUpdateRange(0, this.n * 3); this.tint.needsUpdate = true }
     this.n = 0
   }
 }
-const WHITE = [1, 1, 1]
+const WHITE = [1, 1, 1], NOWHERE = new Matrix4().makeScale(0, 0, 0)
 
 export function createStage({ canvas, quality = 'high', preserve = false }) {
   const Q = QUALITY[quality] ?? QUALITY.high
@@ -162,12 +169,21 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     mesh.frustumCulled = false
     mesh.userData.cast = true
     scene.add(mesh)
-    const item = { mesh, z0: c.z0, movers: c.movers, lights: c.lights }
+    const item = { mesh, z0: c.z0, movers: c.movers, lights: c.lights, box: reach(mesh.geometry.getAttribute('position').array) }
     stage.chunks.push(item)
     return item
   }
   stage.dropChunk = (item) => { scene.remove(item.mesh); item.mesh.geometry.dispose(); stage.chunks.splice(stage.chunks.indexOf(item), 1) }
   stage.clearChunks = () => { while (stage.chunks.length) stage.dropChunk(stage.chunks[0]) }
+
+  /* Only what can be seen is drawn, and only what can throw a shadow into view goes in the shadow picture. */
+  const frustum = new Frustum(), _box = new Box3(), corner = V(0, 0, 0)
+  const inView = (b) => { const far = Math.max(0, camera.position.z - b.min.z); _box.copy(b); _box.min.y -= far * far * U.uBend.value.y; return frustum.intersectsBox(_box) }
+  const inShade = (b) => {
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9
+    for (let i = 0; i < 8; i++) { corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(U.uShadowM.value); x0 = Math.min(x0, corner.x); x1 = Math.max(x1, corner.x); y0 = Math.min(y0, corner.y); y1 = Math.max(y1, corner.y) }
+    return x1 > -1 && x0 < 1 && y1 > -1 && y0 < 1
+  }
 
   const signs = new Map()
   stage.addFish = (x, y, z, yaw, s, tint, beat, rx = 0) => { stage.fish.add(x, y, z, rx, yaw, 0, s, tint); stage.fishTails.add(x + Math.sin(yaw) * 1.05 * s, y, z + Math.cos(yaw) * 1.05 * s, rx, yaw + Math.sin(beat) * 0.55, 0, s, tint) }
@@ -199,17 +215,20 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     for (const m of signs.values()) if (m.userData.seen !== t) m.visible = false
   }
 
-  stage.resize = (w, h, dpr = 1) => { stage.size = [w, h, dpr]; renderer.setPixelRatio(Math.min(dpr, stage.lean ? 1.25 : Q.dpr) * (stage.scale ?? 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
+  stage.resize = (w, h, dpr = 1) => { stage.size = [w, h, dpr]; renderer.setPixelRatio(sharpness(w, h, dpr, stage.lean ? 1.25 : Q.dpr, Q.pixels) * (stage.scale ?? 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
 
   /** Low-power mode: fewer pixels and no shadow pass, without rebuilding anything. */
   stage.setDetail = (low) => { const was = stage.lean; stage.lean = !!low; if (was !== stage.lean && stage.size) stage.resize(...stage.size) }
   const casters = []
+  let warm = true
   stage.render = (dt, focus) => {
     stage.time += dt
     U.uTime.value = stage.time
     stage.flash = Math.max(0, (stage.flash ?? 0) - dt * 3.2); { const k = stage.reduced ? 0 : stage.flash * stage.flash * 1.6; U.uFlash.value.set(k * 0.92, k * 0.9, k * 1.1); U.uClouds.value = cur.clouds[0]; const lit = 1 + k * 0.6; U.uSkyMid.value.set(...cur.skyMid).multiplyScalar(lit); U.uSkyTop.value.set(...cur.skyTop).multiplyScalar(lit) }
     stage.downpour.update(stage.place, stage.sky.weather, focus.v ?? 0, dt, cur.night[0])
-    for (const p of stage.pools) p.flush()
+    if (warm && !signs.size) { const m = stage.makeSign?.('city'); if (m) { m.scale.setScalar(0); m.frustumCulled = false; signs.set('city', m); scene.add(m) } } else if (!warm) signs.get('city')?.scale.setScalar(1)
+    for (const p of stage.pools) p.flush(warm)
+    if (warm) { warm = false; renderer.compile(scene, camera) }
     U.uCam.value.copy(camera.position)
     kit.sky.position.copy(camera.position)
     camera.updateMatrixWorld()
@@ -217,6 +236,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     if (casting) {
       aimShadow(kit, _p.set(focus.x * 0.5, 6, focus.z - 40))
       casters.length = 0
+      for (const c of stage.chunks) c.mesh.visible = inShade(c.box)
       scene.traverseVisible((o) => { if (o.isMesh && !o.userData.cast) { casters.push(o); o.visible = false } })
       scene.overrideMaterial = kit.depth
       renderer.setRenderTarget(kit.shadow.target)
@@ -226,12 +246,20 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
       renderer.setRenderTarget(null)
       for (const o of casters) o.visible = true
     }
+    frustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    for (const c of stage.chunks) c.mesh.visible = inView(c.box)
     U.uShadowOn.value = casting ? 1 : 0
     renderer.clear()
     renderer.render(scene, camera)
   }
   stage.dispose = () => { stage.clearChunks(); renderer.dispose() }
   return stage
+}
+/** The box around a cut chunk, with room for leaves that sway. */
+function reach(p) {
+  const b = new Box3(V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)), { min, max } = b
+  for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < min.x) min.x = x; if (x > max.x) max.x = x; if (y < min.y) min.y = y; if (y > max.y) max.y = y; if (z < min.z) min.z = z; if (z > max.z) max.z = z }
+  return b.expandByScalar(1)
 }
 const FISH = [lin(0xf7a04a), lin(0xf0d25a), lin(0x6fc6d8), lin(0xf08aa8)], JELLY = [lin(0xffb7d0), lin(0xb7d9ff), lin(0xffd9a0), lin(0xc9b7ff)]
 const LANTERN = [lin(0xff9a5c), lin(0xffc46b), lin(0xff7a6b), lin(0xf9e0a0)]

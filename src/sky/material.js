@@ -54,7 +54,8 @@ vec3 skyBase(vec3 d){
   vec3 c = mix(uSkyLow, uSkyMid, smoothstep(0.0, 0.2, h));
   c = mix(c, uSkyTop, smoothstep(0.14, 0.62, h));
   float s = max(dot(normalize(vec3(d.x, d.y*1.2, d.z)), uSunView), 0.0);
-  c += uSunGlow * (pow(s, 5.0)*0.34 + pow(s, 40.0)*0.4);
+  float s2 = s*s, s5 = s2*s2*s, s10 = s5*s5, s20 = s10*s10;
+  c += uSunGlow * (s5*0.34 + s20*s20*0.4);
   return c;
 }
 vec3 finish(vec3 c){
@@ -291,13 +292,13 @@ void main(){
     col += base*uSunCol*(web*0.46 + soft*0.12)*max(N.y*0.8 + 0.2, 0.0)*s*uDeep*(1.0 - smoothstep(70.0, 170.0, vD));
     col *= mix(vec3(1.0), vec3(0.96, 1.0, 1.02), uDeep);
   }
-  float rim = pow(1.0-abs(dot(V,N)), 3.0);
+  float rim = 1.0-abs(dot(V,N)); rim *= rim*rim;
   col += base*uSunGlow*rim*0.25*max(dot(V,uSunView),0.0);
   col += spec*uSunGlow*1.8*mix(1.0, s, 0.6);
   col = mix(col, vCol.rgb*0.0 + base*2.1 + 0.04, glow);
   col += uFlash*base;
   float f = 1.0 - exp(-pow(vD*uFogK, 1.7));
-  col = mix(col, skyBase(vec3(V.x, max(V.y, 0.015), V.z)), clamp(f, 0.0, 1.0));
+  if (f > 0.004) col = mix(col, skyBase(vec3(V.x, max(V.y, 0.015), V.z)), clamp(f, 0.0, 1.0)); // up close there is no haze to work out
   outColor = vec4(finish(col), uOpacity);
 }`
 
@@ -342,12 +343,14 @@ float ridge(float a, float k){
 // One bank of clouds: stacked round-topped sheets, each casting on the one behind.
 float puff(float x, float s){ float i=floor(x), m=0.0; for(int j=-1;j<=1;j++){ float c=i+float(j)+0.5; float r=0.45+0.5*hash(vec2(c,s)); float q=(x-c)/(0.75); m=max(m, r*sqrt(max(0.0,1.0-q*q))); } return m; }
 void cloudBank(inout vec3 c, vec3 d, float el, float az, float base, float size, float seed, float amt){
-  float x = az*size + uScroll.x*size*0.35 + uTime*0.004*size;
-  float mask = smoothstep(0.36, 0.7, n1(x*0.23 + seed*7.0));
-  float h = max(0.0, puff(x, seed)*mask*amt - 0.13);
   float y = (el-base)*size*0.55;
+  if (y < -0.05 || y > 1.3) return; // nowhere near this bank
+  float x = az*size + uScroll.x*size*0.35 + uTime*0.004*size;
+  // a heavy sky has more cloud in it, not taller cloud
+  float mask = smoothstep(0.36, 0.7, n1(x*0.23 + seed*7.0) + max(0.0, amt-1.0)*0.22);
+  float h = max(0.0, puff(x, seed)*mask*min(amt, 1.2) - 0.13);
   float in_ = step(0.0, y)*step(y, h);
-  float drop = step(0.0, y+0.05)*(1.0-smoothstep(h, h+0.22, y))*step(0.02,h);
+  float drop = step(0.0, y+0.05)*(1.0-smoothstep(h, h+0.22, y))*smoothstep(0.0,0.14,h);
   c = mix(c, c*0.86, drop*(1.0-in_)*0.55);
   if (in_ > 0.5) {
     float rimm = smoothstep(0.10, 0.0, h - y);
@@ -361,6 +364,9 @@ void main(){
   vec3 d = normalize(vDir);
   float el = d.y + uHorizon, az = atan(d.x, -d.z);
   vec3 c = skyBase(d);
+  // under the horizon the haze turns into whatever the land is lying on
+  vec3 low = el < 0.0 ? mix(skyBase(vec3(d.x, 0.015, d.z)), uWaterB*uFloorLight, smoothstep(-0.02,-0.20,el)*0.8) : vec3(0.0);
+  if (el < -0.03) { outColor = vec4(finish(low), 1.0); return; }
   vec4 g = texture(uGrain, vec2(az*1.3, d.y*1.6)*1.7);
   c *= 0.965 + 0.07*g.g + (g.r-0.5)*0.05;
   if (uStars > 0.01 && d.y > 0.0) {
@@ -398,24 +404,27 @@ void main(){
   cloudBank(c, d, el, az, 0.36, 8.0, 1.0, 1.0*uClouds);
   cloudBank(c, d, el, az, 0.235, 11.0, 2.0, 1.0*uClouds);
   cloudBank(c, d, el, az, 0.13, 15.0, 3.0, 0.95*uClouds);
-  vec3 rc[4]; rc[0]=uRidge0; rc[1]=uRidge1; rc[2]=uRidge2; rc[3]=uRidge3;
-  for (int i=0;i<4;i++){
-    float k=float(i);
-    float a = az*(0.8+0.22*k) + uScroll.x*(0.25+0.3*k) + k*3.7;
-    float h = (0.115 - 0.020*k)*uRidgeKind.w*(0.35+ridge(a, k+1.0));
-    float y = el - h + 0.012*k;
-    float shadow = smoothstep(0.030, 0.0, y)*step(0.0,y);
-    c = mix(c, c*0.84, shadow*0.55);
-    if (y < 0.0) {
-      vec4 gg = texture(uGrain, vec2(az*4.0+k, el*4.0));
-      vec3 r = rc[i]*(0.93+0.14*gg.g+(gg.r-0.5)*0.08);
-      r = mix(r, r*1.18+0.04, smoothstep(-0.0045, -0.001, y));
-      r = mix(r, skyBase(vec3(d.x,0.02,d.z)), smoothstep(-0.02,-0.11,y)*0.75);
-      c = r;
+  // the hills, nearest first: whatever stands behind one that is already there need not be worked out
+  if (el < 0.23*uRidgeKind.w + 0.04) {
+    vec3 rc[4]; rc[0]=uRidge0; rc[1]=uRidge1; rc[2]=uRidge2; rc[3]=uRidge3;
+    float dim = 1.0;
+    for (int i=3;i>=0;i--){
+      float k=float(i);
+      float a = az*(0.8+0.22*k) + uScroll.x*(0.25+0.3*k) + k*3.7;
+      float h = (0.115 - 0.020*k)*uRidgeKind.w*(0.35+ridge(a, k+1.0));
+      float y = el - h + 0.012*k;
+      if (y < 0.0) {
+        vec4 gg = texture(uGrain, vec2(az*4.0+k, el*4.0));
+        vec3 r = rc[i]*(0.93+0.14*gg.g+(gg.r-0.5)*0.08);
+        r = mix(r, r*1.18+0.04, smoothstep(-0.0045, -0.001, y));
+        c = mix(r, skyBase(vec3(d.x,0.02,d.z)), smoothstep(-0.02,-0.11,y)*0.75);
+        break;
+      }
+      dim *= 1.0 - 0.088*smoothstep(0.030, 0.0, y);
     }
+    c *= dim;
   }
-  // under the horizon the haze turns into whatever the land is lying on
-  if (el < 0.0) c = mix(c, mix(skyBase(vec3(d.x, 0.015, d.z)), uWaterB*uFloorLight, smoothstep(-0.02,-0.20,el)*0.8), smoothstep(0.0,-0.03,el));
+  if (el < 0.0) c = mix(c, low, smoothstep(0.0,-0.03,el));
   outColor = vec4(finish(c), 1.0);
 }`
 
@@ -461,7 +470,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const skyMat = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: U, side: BackSide, depthWrite: false })
   const sky = new Mesh(new SphereGeometry(1, 24, 16), skyMat)
   sky.frustumCulled = false
-  sky.renderOrder = -10
+  sky.renderOrder = 10 // after everything solid, so nothing is painted behind a hill
   const cam = new OrthographicCamera(-62, 62, 62, -62, 1, 320)
   // The shader always holds the shadow map, so it must exist on the card even when nothing is cast into it.
   const prime = (renderer) => { renderer.setRenderTarget(target); renderer.clear(true, true, false); renderer.setRenderTarget(null) }

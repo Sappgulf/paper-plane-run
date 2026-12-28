@@ -5,18 +5,20 @@
  * pixels cannot help there, so two trims that change nothing are taken back and
  * the slower beat is accepted.
  */
-export const PACE = Object.freeze({ frames: 90, slow: 21, min: 0.55, step: 0.15 })
+export const PACE = Object.freeze({ frames: 90, slow: 18.4, min: 0.55, step: 0.15 })
 
 export function createPace() {
-  let count = 0, spent = 0, limit = PACE.slow, before = 0, from = 1, tries = 0
+  let count = 0, spent = 0, usual = PACE.slow, limit = usual, before = 0, from = 1, tries = 0
   const pace = {
     scale: 1,
     /** The screen itself is running at 30, so 33 ms a frame is on time. */
-    halfRate(on) { limit = on ? 40 : PACE.slow; before = tries = 0 },
+    halfRate(on) { limit = usual = on ? 40 : PACE.slow; before = tries = 0 },
+    /** A new flight: whatever kept the last one slow may be over, so judge again. */
+    fresh() { limit = usual; count = spent = before = tries = 0 },
     /** Feed it every frame's length in ms. True when the scale changed. */
     frame(ms) {
       if (!(ms > 0) || ms >= 200) return false
-      count++; spent += ms
+      count++; spent += Math.min(ms, 50) // one long frame is a hiccup, not a slow device
       if (count < PACE.frames) return false
       const avg = spent / count
       count = 0; spent = 0
