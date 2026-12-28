@@ -9,7 +9,7 @@ import { createRun } from '../src/sky/run.js'
 import { ringPilot } from './ring-pilot.js'
 
 const fly = (zone, skill = 1, wander = 0, power = 0.9) => {
-  const run = createRun({ kind: 'race', zone, seed: raceSeed(zone), length: RACE_LENGTH })
+  const run = createRun({ kind: 'race', zone, seed: raceSeed(zone), length: RACE_LENGTH, initialChunks: 3 })
   run.launch(power, 0, power > 0.84 && power < 0.97)
   for (let n = 0; n < 9000 && !run.ended && run.s.alive; n++) { const i = ringPilot(run, skill); run.step({ ...i, x: i.x + Math.sin(n / 37) * wander, y: i.y + Math.cos(n / 51) * wander }, 1 / 100); run.tend(1); run.events.length = 0 }
   return run
@@ -31,8 +31,11 @@ describe('medal courses', () => {
     expect(clean.foes).toEqual([])
   })
   test('the same course every time, and a missed ring costs time', () => {
-    const lay = () => createRun({ kind: 'race', zone: 'harbor', seed: raceSeed('harbor'), length: RACE_LENGTH }).rings.map((r) => [r.x, r.y, r.z])
-    expect(lay()).toEqual(lay())
+    const options = { kind: 'race', zone: 'harbor', seed: raceSeed('harbor'), length: RACE_LENGTH }
+    const staged = createRun({ ...options, initialChunks: 3 })
+    expect(staged.chunks).toHaveLength(3)
+    for (let i = 3; i <= staged.ahead; i++) staged.tend(1)
+    expect(staged.rings).toEqual(createRun(options).rings)
     const run = createRun({ kind: 'race', zone: 'city', seed: raceSeed('city'), length: RACE_LENGTH }); run.launch(0.9, 1)
     while (!run.ringsMissed && run.s.alive) run.step({ x: 1, y: 0.2, tuck: false }, 1 / 100)
     expect(run.clock()).toBeCloseTo(run.s.time + MISS, 5)

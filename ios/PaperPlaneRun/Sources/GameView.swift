@@ -271,7 +271,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
 
     private func configureLoadingView() {
         loadingView.subviews.forEach { $0.removeFromSuperview() }
-        loadingView.backgroundColor = UIColor(red: 0x79 / 255, green: 0xA9 / 255, blue: 0xBD / 255, alpha: 1)
+        loadingView.backgroundColor = UIColor(red: 0xC8 / 255, green: 0xDF / 255, blue: 0xF5 / 255, alpha: 1)
         loadingView.translatesAutoresizingMaskIntoConstraints = false
 
         let artwork = UIImageView(image: UIImage(named: "LaunchArtwork"))
@@ -282,28 +282,24 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
 
         let title = UILabel()
         title.text = "Paper Plane Run"
-        title.font = UIFont(name: "Georgia", size: 32) ?? .systemFont(ofSize: 32, weight: .medium)
-        title.textColor = .white
-        title.shadowColor = UIColor.black.withAlphaComponent(0.45)
-        title.shadowOffset = CGSize(width: 0, height: 1)
+        title.font = UIFont(name: "Georgia-Bold", size: 30) ?? .systemFont(ofSize: 30, weight: .semibold)
+        title.textColor = UIColor(red: 0x22 / 255, green: 0x3A / 255, blue: 0x41 / 255, alpha: 1)
         title.adjustsFontSizeToFitWidth = true
         title.minimumScaleFactor = 0.75
 
-        let subtitle = UILabel()
-        subtitle.text = "A LITTLE PAPER. A BIG SKY."
-        subtitle.font = .systemFont(ofSize: 11, weight: .semibold)
-        subtitle.textColor = .white
-        subtitle.shadowColor = UIColor.black.withAlphaComponent(0.45)
-        subtitle.shadowOffset = CGSize(width: 0, height: 1)
-
         let spinner = UIActivityIndicatorView(style: .medium)
-        spinner.color = .white
+        spinner.color = UIColor(red: 0xA8 / 255, green: 0x47 / 255, blue: 0x30 / 255, alpha: 1)
+        spinner.accessibilityLabel = "Loading game"
         spinner.startAnimating()
 
-        let stack = UIStackView(arrangedSubviews: [title, subtitle, spinner])
+        let stack = UIStackView(arrangedSubviews: [title, spinner])
         stack.axis = .vertical
         stack.alignment = .center
         stack.spacing = 10
+        stack.backgroundColor = UIColor(red: 0xFB / 255, green: 0xF6 / 255, blue: 0xE9 / 255, alpha: 1)
+        stack.layer.cornerRadius = 20
+        stack.isLayoutMarginsRelativeArrangement = true
+        stack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 14, leading: 24, bottom: 14, trailing: 24)
         stack.translatesAutoresizingMaskIntoConstraints = false
         loadingView.addSubview(stack)
 
@@ -324,7 +320,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
             artwork.leadingAnchor.constraint(equalTo: loadingView.leadingAnchor),
             artwork.trailingAnchor.constraint(equalTo: loadingView.trailingAnchor),
             stack.centerXAnchor.constraint(equalTo: loadingView.centerXAnchor),
-            stack.topAnchor.constraint(equalTo: loadingView.safeAreaLayoutGuide.topAnchor, constant: 48),
+            stack.bottomAnchor.constraint(equalTo: loadingView.safeAreaLayoutGuide.bottomAnchor, constant: -28),
             stack.leadingAnchor.constraint(greaterThanOrEqualTo: loadingView.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: loadingView.trailingAnchor, constant: -20),
         ])
@@ -547,18 +543,20 @@ final class GameViewController: UIViewController, WKScriptMessageHandler, WKUIDe
         presentLoadFailure()
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if let navigation, navigation === bootNavigation {
             waitForGameShell(navigation)
-        } else {
-            sendNativeRuntimeSignal()
         }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if bootNavigation == nil { sendNativeRuntimeSignal() }
     }
 
     private func waitForGameShell(_ navigation: WKNavigation) {
         guard bootNavigation === navigation else { return }
-        // WebKit can finish a custom-scheme navigation while the bundled
-        // deferred module is still running. The boot timeout owns failure.
+        // The menu can be interactive while larger assets are still loading.
+        // The boot timeout owns failure.
         webView.evaluateJavaScript("document.documentElement.dataset.shell === 'ready'") { [weak self] value, _ in
             guard let self, self.bootNavigation === navigation else { return }
             guard value as? Bool == true else {

@@ -113,7 +113,7 @@ export function createRun(o = {}) {
     let next = run.chunks.length ? run.chunks[run.chunks.length - 1].index + 1 : 0
     while (budget > 0 && next <= here + run.ahead && next < total && (!fork || legOf(next) < run.legs.length)) { addChunk(next); next++; budget-- }
   }
-  run.tend()
+  run.tend(o.initialChunks ?? 9)
 
   const ev = run.events
   run.roll = (dir, up) => tryRoll(s, dir, up, ev)

@@ -24,7 +24,7 @@ export const QUALITY = Object.freeze({
   low: { shadow: 1024, dpr: 1.25, pixels: 1.6e6, ahead: 5, scraps: 70 },
   mid: { shadow: 1024, dpr: 1.5, pixels: 2.4e6, ahead: 5, scraps: 140 },
   // an iPhone or iPad says it has few cores, but it has the graphics for a sharp picture
-  phone: { shadow: 1024, dpr: 2, pixels: 3e6, ahead: 5, scraps: 140 },
+  phone: { shadow: 1024, shadowInterval: 1 / 30, dpr: 2, pixels: 3e6, ahead: 5, scraps: 140 },
   high: { shadow: 2048, dpr: 2, pixels: 3.5e6, ahead: 6, scraps: 260 },
 })
 
@@ -118,7 +118,10 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
 
   /** A friend flies their own plane. */
   stage.setFriend = (skin) => { if (stage.friend.geometry !== stage.ghost.geometry) stage.friend.geometry.dispose(); stage.friend.geometry = toGeometry(M.planeModel(skin.silhouette ?? 'classic', skin.body, skin.accent)) }
+  let currentSkin
   stage.setSkin = (skin) => {
+    if (skin === currentSkin) return
+    currentSkin = skin
     const old = stage.planeMesh.geometry
     stage.planeMesh.geometry = toGeometry(M.planeModel(skin.silhouette ?? 'classic', skin.body, skin.accent))
     stage.mates.forEach((m) => { m.geometry = stage.planeMesh.geometry })
@@ -174,7 +177,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     return item
   }
   stage.dropChunk = (item) => { scene.remove(item.mesh); item.mesh.geometry.dispose(); stage.chunks.splice(stage.chunks.indexOf(item), 1) }
-  stage.clearChunks = () => { while (stage.chunks.length) stage.dropChunk(stage.chunks[0]) }
+  stage.clearChunks = () => { while (stage.chunks.length) stage.dropChunk(stage.chunks[0]); lastShadow = -Infinity }
 
   /* Only what can be seen is drawn, and only what can throw a shadow into view goes in the shadow picture. */
   const frustum = new Frustum(), _box = new Box3(), corner = V(0, 0, 0)
@@ -218,9 +221,9 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   stage.resize = (w, h, dpr = 1) => { stage.size = [w, h, dpr]; renderer.setPixelRatio(sharpness(w, h, dpr, stage.lean ? 1.25 : Q.dpr, Q.pixels) * (stage.scale ?? 1)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
 
   /** Low-power mode: fewer pixels and no shadow pass, without rebuilding anything. */
-  stage.setDetail = (low) => { const was = stage.lean; stage.lean = !!low; if (was !== stage.lean && stage.size) stage.resize(...stage.size) }
+  stage.setDetail = (low) => { const was = stage.lean; stage.lean = !!low; if (was !== stage.lean && stage.size) { lastShadow = -Infinity; stage.resize(...stage.size) } }
   const casters = []
-  let warm = true
+  let warm = true, lastShadow = -Infinity
   stage.render = (dt, focus) => {
     stage.time += dt
     U.uTime.value = stage.time
@@ -233,7 +236,9 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     kit.sky.position.copy(camera.position)
     camera.updateMatrixWorld()
     const casting = !!Q.shadow && !stage.lean
-    if (casting) {
+    if (casting && stage.time - lastShadow + 0.001 >= (Q.shadowInterval ?? 0)) {
+      // Reuse both the depth map and its transform between mobile shadow passes.
+      lastShadow = stage.time
       aimShadow(kit, _p.set(focus.x * 0.5, 6, focus.z - 40))
       casters.length = 0
       for (const c of stage.chunks) c.mesh.visible = inShade(c.box)

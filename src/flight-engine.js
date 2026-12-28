@@ -300,7 +300,7 @@ function boot() {
     const letters = ['classic', 'daily', 'weekly'].includes(kind) ? { ...atlas.letters } : null
     // everyone flies a course in the same plain plane, so a time means the same for everybody
     const plain = kind === 'race'
-    run = createRun({ view: true, kind, seed, diff: plain ? 'normal' : diff.id, zone, length, fx: plain ? {} : fx, flare: plain ? 1 : PLANE_TRAITS[skin.silhouette]?.flareMul ?? 1, twist: twist ?? {}, bias, layout, letters, ahead: stage.Q.ahead, pilot: route?.pilotId, danger: route?.risk === 'risky' ? 1.3 : kind === 'journey' ? 0.85 : 1 })
+    run = createRun({ view: true, kind, seed, diff: plain ? 'normal' : diff.id, zone, length, fx: plain ? {} : fx, flare: plain ? 1 : PLANE_TRAITS[skin.silhouette]?.flareMul ?? 1, twist: twist ?? {}, bias, layout, letters, ahead: stage.Q.ahead, initialChunks: 3, pilot: route?.pilotId, danger: route?.risk === 'risky' ? 1.3 : kind === 'journey' ? 0.85 : 1 })
     stage.clearChunks(); stage.setSkin(skin)
     show.setTrail(fx.trailLevel ?? 0, fx.synergyGold, skin.accent)
     stage.fogMul = 1 / Math.max(0.45, (twist?.fogMul ?? 1) * (fx.fogDistanceMul ?? 1))
@@ -453,7 +453,15 @@ function boot() {
     } else if (state === 'arriving') {
       fallT += dt; show.home = fallT; s.pitch = 0.16; { const k = Math.exp(-2.45 * dt); s.bank *= k; s.vx *= k } s.z -= s.v * dt; s.x += s.vx * dt; s.y += (fallT < 0.6 ? 1 : 7) * dt; s.y = Math.max(s.y, run.world.ground(s.x, s.z) + 5)
       if (fallT > 2.1) { finish(); return }
-    } else if (state === 'ready') { const g = navigator.getGamepads ? pollFirstActiveGamepad(navigator.getGamepads()) : null; launcher.gamepad(g ? !!g.tuck : null, g?.x ?? 0); if (state === 'ready') hang(dt) }
+    } else if (state === 'ready') {
+      const g = navigator.getGamepads ? pollFirstActiveGamepad(navigator.getGamepads()) : null
+      launcher.gamepad(g ? !!g.tuck : null, g?.x ?? 0)
+      if (state === 'ready') {
+        hang(dt)
+        run.tend(1)
+        if (run.added.length) feedStage()
+      }
+    }
     draw(dt)
   }
 
