@@ -6,6 +6,7 @@
  * falls. Height buys speed, speed buys height back at a loss, and rising air
  * is the only free gift.
  */
+export const WIND_MARGIN = 7
 export const SKIM_STEP = 38
 export const SKIM_MAX = 5
 export const EDGE_X = 40
@@ -23,7 +24,7 @@ export const DIFFS = Object.freeze({
 const NO_FX = Object.freeze({
   accelMul: 1, sinkMul: 1, speedMul: 1, scoreMul: 1, magnetBonus: 0, shieldDurationMul: 1, planeScale: 1.2, nearMissBonus: 0,
   boostGraceSeconds: 0, boostHitboxScale: 0.78, guardianCharges: 0, flareChargeRate: 1, flarePayoutMul: 1, feverThresholdBonus: 0,
-  feverDurationBonus: 0, streakWindowBonus: 0, streakBonus: 0, windPushMul: 1, updraftStrengthMul: 1, windWarningBonus: 0, gateStarBonus: 0,
+  feverDurationBonus: 0, streakWindowBonus: 0, streakBonus: 0, windPushMul: 1, updraftStrengthMul: 1, windWarningBonus: 0, windStarBonus: 0, gateStarBonus: 0,
   skimTierStarBonus: 0, nearMissPayBonus: 0, comboHoldBonus: 0, rollLevel: 0, loopLevel: 0, bounceCharges: 0, secondWinds: 0,
   weaponLevel: 0, weaponCooldown: 1.2, weaponRange: 60, weaponDarts: 1, weaponPierceCount: 0,
 })
@@ -42,7 +43,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     archChain: 0, skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
     wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { bestStreak: 0, wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, bestArchChain: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
+    stats: { bestStreak: 0, wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, bestArchChain: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, steadyWinds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
   }
 }
 
@@ -192,8 +193,17 @@ export function stepFlight(s, input, dt, world, ev = []) {
   for (const w of world.gusts) {
     const into = w.z - s.z
     if (!w.told && into > -s.v * (1.1 + s.fx.windWarningBonus) && into < 0) { w.told = true; ev.push({ t: 'gust', w }) }
-    if (into > 0 && into < w.len) { s.wind = w; s.x += w.dir * w.push * fx.windPushMul * Math.sin((into / w.len) * Math.PI) * dt; w.met = true }
-    else if (w.met && !w.past && into >= w.len) { w.past = true; s.stats.winds++; ev.push({ t: 'gustEnd', w }) }
+    if (w.past || into <= 0) continue
+    if (into < w.len) {
+      if (!w.met) {
+        w.met = true
+        w.entryX = s.x
+        w.entryHits = s.stats.hits
+        w.held = true
+      }
+      s.wind = w
+      s.x += w.dir * w.push * fx.windPushMul * Math.sin((into / w.len) * Math.PI) * dt
+    } else if (w.met) s.wind = w
   }
 
   // --- moves
@@ -256,6 +266,19 @@ export function stepFlight(s, input, dt, world, ev = []) {
   if (s.winds2 > 0 && low < 5 && s.v < 17 && s.alive) { s.winds2--; s.vy = 15; s.v = Math.max(s.v, trim); s.pitch = 0.3; s.safe = Math.max(s.safe, 0.6); ev.push({ t: 'secondWind' }) }
 
   if (s.alive) hitWorld(s, world.hits, ev)
+  // Measure the whole crossing after steering and collision response.
+  if (s.wind) {
+    const w = s.wind
+    if (Math.abs(s.x - w.entryX) > WIND_MARGIN || s.stats.hits !== w.entryHits) w.held = false
+    if (s.alive && w.z - s.z >= w.len) {
+      w.past = true
+      s.wind = null
+      s.stats.winds++
+      const pay = w.held ? 3 + fx.windStarBonus : 0
+      if (pay) { s.stats.steadyWinds++; s.stars += pay }
+      ev.push({ t: 'gustEnd', w, pay })
+    }
+  }
   return ev
 }
 
@@ -329,7 +352,8 @@ function hitWorld(s, hits, ev) {
       } else if (ny > Math.abs(nx)) { s.vy = Math.max(s.vy, 9); s.pitch = Math.max(0.15, s.pitch) } else if (ny < -Math.abs(nx)) s.vy = Math.min(s.vy, -5)
       else s.vx = nx * 15
       const word = { house: 'Folded into a rooftop', tower: 'Met a tower head on', leaf: 'Tangled in the treetops', rock: 'Creased on the rocks', boat: 'Ran into a ship', sail: 'Caught in the sails', scrap: 'Lost in the scrap', ice: 'Clipped the ice' }[h.kind] ?? 'Clipped a wall'
-      if (hurt(s, word, ev, h.kind)) h.met = true
+      h.met = true
+      hurt(s, word, ev, h.kind)
       if (!s.alive) return
     } else if (gap < near && !h.met && s.safe <= 0) { h.close = Math.min(h.close ?? 9, gap) }
   }

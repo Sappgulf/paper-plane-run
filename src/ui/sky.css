@@ -24,6 +24,13 @@
 .fh-folds.pop { animation: fhShake .4s; }
 .fh-mid { position: absolute; top: max(14px, calc(env(safe-area-inset-top) + 8px)); left: 50%; transform: translateX(-50%); }
 .fh-place { width: min(280px, 40vw); padding: 7px 14px 8px; background: var(--hud-paper); border-radius: 5px 14px 7px 12px; box-shadow: 0 3px 0 rgba(43,36,48,.26); text-align: center; }
+.fh-place[data-wind="hold"] .fh-name { display: flex; align-items: center; justify-content: space-between; white-space: nowrap; color: #205b50; }
+.fh-place[data-wind="hold"] .fh-name::after {
+  content: ''; width: 48%; height: 10px; border-radius: 5px;
+  background: radial-gradient(circle at var(--drift) 50%, #243449 0 3px, transparent 3.5px),
+    linear-gradient(90deg, #f5ae68 14%, #86d4bf 14% 86%, #f5ae68 86%);
+}
+.fh-place[data-wind="drift"] .fh-name { color: #9a4226; }
 .fh-name { display: block; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-size: 16px; line-height: 1.15; }
 .fh-track { position: relative; display: block; height: 5px; margin: 6px 0 4px; border-radius: 4px; background: rgba(43,36,48,.16); }
 .fh-track i { position: absolute; inset: 0; border-radius: 4px; background: #c0563a; transform-origin: left; }
@@ -59,7 +66,7 @@
 .fh-power b { font-variant-numeric: tabular-nums; color: #ffdd95; }
 .fh-power.ending b { color: #ff997c; }
 .fh-power i { grid-column: 1 / -1; height: 4px; margin-top: 3px; border-radius: 3px; background: var(--c); transform-origin: left; }
-.fh-combo { position: absolute; right: max(46px, calc(env(safe-area-inset-right) + 44px)); top: 42%; opacity: 0; transform: translateX(20px); transition: opacity .18s, transform .18s; text-align: right; color: var(--hud-paper); text-shadow: 0 2px 0 rgba(43,36,48,.45); }
+.fh-combo { padding: 4px 8px 6px; background: #2b2430d9; border-radius: 6px 12px 6px 10px; position: absolute; right: max(46px, calc(env(safe-area-inset-right) + 44px)); top: 42%; opacity: 0; transform: translateX(20px); transition: opacity .18s, transform .18s; text-align: right; color: var(--hud-paper); text-shadow: 0 2px 0 rgba(43,36,48,.45); }
 .fh-combo.on { opacity: 1; transform: none; } .fh-combo.pop b { animation: fhPop .25s ease-out; }
 .fh-combo b { display: block; font: 700 44px/.9 Georgia, 'Times New Roman', serif; } .fh-combo span { font-weight: 900; font-size: 13px; }
 .fh-combo i { display: block; height: 5px; margin-top: 4px; background: rgba(43,36,48,.35); border-radius: 4px; overflow: hidden; } .fh-combo u { display: block; height: 100%; background: #ffd25a; transform-origin: right; }
@@ -88,7 +95,7 @@ html.a11y-large-stick #stick-base { width: 158px; height: 158px; margin: -79px 0
 #roll-btn { width: 70px; height: 70px; right: max(122px, calc(env(safe-area-inset-right) + 112px)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px)); }
 @media (max-width: 640px) {
   .fh-left { left: 14px; } .fh-mid { left: 14px; right: auto; top: max(96px, calc(env(safe-area-inset-top) + 90px)); transform: none; } .fh-place { width: 150px; padding: 5px 10px 6px; text-align: left; } .fh-name { font-size: 14px; } .fh-next { font-size: 11px; }
-  .fh-ruler { height: 30vh; top: 42%; } .fh-powers { top: max(158px, calc(env(safe-area-inset-top) + 152px)); left: 14px; } .fh-call { top: 29%; } .fh-warn { top: 23.5%; } .fh-combo { top: 27%; } .fh-combo b { font-size: 36px; }
+  .fh-ruler { height: 30vh; top: 42%; } .fh-powers { top: max(158px, calc(env(safe-area-inset-top) + 152px)); left: 14px; } .fh-call { top: 29%; } .fh-warn { top: 23.5%; } .fh-combo { top: 43%; } .fh-combo b { font-size: 28px; }
   #game-root.joystick-mode .fh-lesson { bottom: max(136px, calc(env(safe-area-inset-bottom) + 128px)); }
 }
 @media (max-width: 640px) and (orientation: portrait) {
@@ -101,6 +108,11 @@ html.a11y-large-stick #stick-base { width: 158px; height: 158px; margin: -79px 0
     left: calc(50% + 12px); width: max-content; max-width: calc(100vw - 208px);
     padding: 6px 9px; white-space: normal; text-align: center; font-size: 14px;
   }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .fh-warn { top: 92px; }
+  .fh-call { top: 130px; }
+  .fh-combo b { font-size: 26px; }
 }
 @media (max-height: 480px) { .fh-dist b { font-size: 30px; } .fh-powers { top: 92px; } .fh-lesson { bottom: 10px; padding: 7px 14px 9px; } .fh-lesson strong { font-size: 17px; } .fh-lesson span { font-size: 13px; } .fh-ruler { height: 38vh; top: 43%; } }
 @keyframes fhPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }

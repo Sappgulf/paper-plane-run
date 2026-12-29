@@ -169,6 +169,16 @@ export const haloModel = () => cut((g) => {
   }
 })
 export const ringModel = (c) => cut((g) => { const N = 28; for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832, P = (t, r, z) => [Math.cos(t) * r, Math.sin(t) * r, z], col = i % 2 ? c : 0xfffaf0; g.quad(P(a, 1, 0.05), P(a, 1.14, 0.05), P(b, 1.14, 0.05), P(b, 1, 0.05), col, { plain: true, glow: 0.4 }); g.quad(P(b, 1, -0.05), P(b, 1.14, -0.05), P(a, 1.14, -0.05), P(a, 1, -0.05), col, { plain: true, glow: 0.4 }) } })
+// A folded arrowhead and two creased tails, pointing downwind along +X.
+export const windRibbon = () => cut(g => {
+  const opts = { plain: true, glow: 0.45 }
+  for (const side of [-1, 1]) {
+    const wing = [-0.05, side * 0.54, 0], fold = [0.24, 0, 0.28]
+    both(g, [1.35, 0, 0], wing, fold, side > 0 ? 0xfff8de : 0x65cfc8, opts)
+    both(g, fold, wing, [-0.48, side * 0.19, 0.06], 0x29758b, opts)
+    both(g, [-0.48, side * 0.19, 0.06], fold, [-2.65, side * 0.31, -0.22], 0xdffff4, opts)
+  }
+})
 export const gustModel = () => cut((g) => both(g, [-1.6, 0.05, 0], [-1.6, -0.05, 0], [2.4, 0, 0], 0xffffff, { plain: true, glow: 0.6 }))
 /** One bead of the dotted line a launch will follow. */
 /** A bell of layered paper with ribbons trailing under it. */

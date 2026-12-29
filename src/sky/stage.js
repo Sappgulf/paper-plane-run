@@ -131,6 +131,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   P('letters', M.letterModel(), 6); P('lanterns', M.lanternModel(), 90, { cast: false }); P('sails', M.sailsModel(), 24)
   P('gear0', gearArrays(0), 8); P('gear1', gearArrays(1), 8)
   P('train', M.trainModel(), 3); P('hooks', M.hookModel(), 4); P('beams', M.beamModel(), 3, { mat: 'veil', cast: false })
+  P('windRibbons', M.windRibbon(), 32, { cast: false })
   P('wakeFoam', M.wakeModel(), 1, { mat: 'veil', cast: false })
   P('liftMarkers', M.liftMarkerModel(), 36, { cast: false })
   P('curls', M.ribbonModel(), 160, { mat: 'veil', cast: false }); P('scraps', M.scrapModel(), 420, { cast: false })

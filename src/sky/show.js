@@ -420,7 +420,19 @@ export function createShow(stage) {
           d.z + Math.sin(a * 1.7) * q * 1.6, 0, 0, 0, 0.35 + (j % 3) * 0.25)
       }
     }
-    for (const w of run.gusts) if (seen(w.z, 200, 60)) for (let i = 0; i < 26; i++) { const u = ((i * 0.381 + t * 0.9) % 1), x = w.dir * (u * 96 - 48); stage.streaks.add(x, 5 + ((i * 7.3) % 34), w.z - ((i * 13.7) % w.len), 0, w.dir > 0 ? 0 : Math.PI, 0, [2.4, 2.6, 1]) }
+    for (const w of run.gusts) if (seen(w.z, 200, w.len + 6)) {
+      const clock = stage.reduced ? 0 : t
+      const yaw = w.dir > 0 ? 0 : Math.PI
+      for (let i = 0; i < 26; i++) {
+        const u = (i * 0.381 + clock * (w.push / 32)) % 1
+        const x = w.dir * (u * 96 - 48), z = w.z - (i * 13.7) % w.len
+        const y = 5 + (i * 7.3) % 34
+        if (i % 4 === 0) {
+          const scale = Math.min(1, u * 8, (1 - u) * 8) * clamp((s.z - z) / 10, 0, 1)
+          if (scale > 0) stage.windRibbons.add(x, y, z, 0.3 * Math.sin(clock * 3 + i), yaw, 0, scale)
+        } else stage.streaks.add(x, y, z, 0, yaw, 0, [2.4, 2.6, 1])
+      }
+    }
     // speed you can see: strips of air, more of them the faster you go
     const rush = stage.reduced ? 0 : (show.shot < 1.1 ? Math.round((1.1 - show.shot) * 14 * show.shotPower) : 0) + Math.round(clamp((s.v - 31) / 20, 0, 1) * 13) + (s.boost > 0 ? 5 : 0)
     for (let i = 0; i < rush; i++) { const u = (i * 0.618 + t * 2.4) % 1, a = i * 2.4; stage.streaks.add(s.x + Math.cos(a) * (7 + (i % 5) * 2), s.y + Math.sin(a) * (5 + (i % 4) * 2), s.z - 46 + u * 60, 0, Math.PI / 2, 0, [2.2, 1, 1]) }

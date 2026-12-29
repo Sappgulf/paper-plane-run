@@ -50,7 +50,7 @@ import { RACE_LENGTH, RINGS, raceSeed } from './sky/race.js'
 import { CHASE } from './sky/chase.js'
 import { skyWords } from './sky/weather.js'
 import { createRun, LAYOUT_SCALE } from './sky/run.js'
-import { trimSpeed } from './sky/flight.js'
+import { feverAt, trimSpeed } from './sky/flight.js'
 import { createStage } from './sky/stage.js'
 import { createShow } from './sky/show.js'
 import { pulledTo } from './sky/launchpad.js'
@@ -454,7 +454,16 @@ function boot() {
           hud.call(`${CHASE[e.kind].won}  +${CHASE[e.kind].stars}★${extra ? ` ${extra}` : ''}`, { rank: 9, tone: 'gold', time: 2.6 })
         } else hud.call(CHASE[e.kind].lost, { rank: 3, time: 1.6 })
         break
-      case 'gust': audio.windGust?.(); hud.warn(`Wind from the ${e.w.dir > 0 ? 'left' : 'right'}`, -e.w.dir, 1.8); if (settings.haptics) Haptic.wind(); break
+      case 'gust': audio.windGust?.(); hud.warn(`Wind from the ${e.w.dir > 0 ? 'left' : 'right'}`, -e.w.dir, 6, e.w); if (settings.haptics) Haptic.wind(); break
+      case 'gustEnd':
+        if (e.pay) {
+          audio.gateClear?.()
+          hud.starPop()
+          hud.call(`Held the line  +${e.pay}★`, { rank: 3, tone: 'gold' })
+          show.burst(s.x, s.y, s.z, 12, { gold: true, vz: -s.v * 0.65 })
+          if (settings.haptics) Haptic.collect()
+        }
+        break
       case 'boing': audio.boing?.(); hud.call('Boing!', { rank: 2 }); break
       case 'spring': audio.boing?.(); hud.call('Spring fold!', { rank: 3 }); show.burst(s.x, s.y, s.z, 14, { up: 8 }); break
       case 'secondWind': audio.boostRoar?.(); hud.call('Second wind!', { rank: 4 }); show.burst(s.x, s.y, s.z, 18, { up: 6 }); break
@@ -554,7 +563,7 @@ function boot() {
     if (hud.best && !bestCalled && Math.floor(s.dist) > hud.best && hud.best > 60) { bestCalled = true; audio.newRecord?.(); hud.call('New best!', { rank: 6, tone: 'gold', time: 2 }); show.burst(s.x, s.y, s.z, 34, { gold: true, speed: 14, vz: -s.v }) }
     recorder.push(s.dist, s.x, s.y, s.time)
     const sp = clamp((s.v - 20) / 40, 0, 1)
-    audio.setFlightWind?.(0.2 + sp * 0.8); audio.setIntensity?.(clamp(s.combo / 8 + (s.fever > 0 ? 0.6 : 0) + sp * 0.3, 0, 1)); audio.setAltitudeTier?.(s.y > 30 ? 2 : s.y > 14 ? 1 : 0)
+    audio.setFlightWind?.(0.2 + sp * 0.8); audio.setIntensity?.(clamp(s.combo / feverAt(s) + (s.fever > 0 ? 0.6 : 0) + sp * 0.3, 0, 1)); audio.setAltitudeTier?.(s.y > 30 ? 2 : s.y > 14 ? 1 : 0)
     if (kind === 'layout') run.shown = Math.min(s.dist, run.length) / LAYOUT_SCALE
     if (kind === 'tutorial') teach()
     if (firstFlight) hintFirst()
@@ -733,6 +742,7 @@ function boot() {
     box.innerHTML = ''
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
+    if (s.stats.winds) rows.push(['Gusts held', `${s.stats.steadyWinds} of ${s.stats.winds}`])
     if (s.stats.bestStreak >= 3) rows.push(['Best star streak', String(s.stats.bestStreak)])
     if (s.stats.bestArchChain > 1) rows.push(['Best perfect streak', String(s.stats.bestArchChain)])
     if (s.stats.skims) rows.push(['Skim tiers', s.stats.cleanExits ? `${s.stats.skims} · ${s.stats.cleanExits} clean climb${s.stats.cleanExits === 1 ? '' : 's'}` : String(s.stats.skims)])

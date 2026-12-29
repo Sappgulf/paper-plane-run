@@ -523,7 +523,10 @@ describe('exact upgrade contracts', () => {
           expect(effects.streakBonus).toBe(level)
         }
         if (contract.id === 'wealth') expect(effects.doubleStarBonus).toBeCloseTo(values.doubleStarPercent / 100)
-        if (contract.id === 'reader') expect(effects.windWarningBonus).toBeCloseTo(values.warningBonusSeconds)
+        if (contract.id === 'reader') {
+          expect(effects.windWarningBonus).toBeCloseTo(values.warningBonusSeconds)
+          expect(effects.windStarBonus).toBe(level)
+        }
         if (contract.id === 'bounty') expect(effects.gateStarBonus).toBe(values.starBonus)
         if (contract.id === 'lens') expect(effects.fogDistanceMul).toBeCloseTo(1 + values.drawPercent / 100)
         if (contract.id === 'purse') expect(effects.skimTierStarBonus).toBe(values.tierStars)

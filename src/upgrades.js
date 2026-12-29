@@ -173,7 +173,7 @@ export const UPGRADES = [
     id: 'reader',
     name: 'Gust Reader',
     icon: '🔭',
-    blurb: 'Wind warnings come earlier, so you can lean in time',
+    blurb: 'Earlier warnings and +1★ per level for holding your line in a gust',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.reader,
   },
@@ -446,7 +446,7 @@ const UPGRADE_FORMULAS = {
       ? 'Gust warnings at base length'
       : `Wind warning +${warningBonusSeconds.toFixed(2)}s`
     return effect(label, { warningBonusSeconds }, {
-      windWarningBonus: warningBonusSeconds,
+      windWarningBonus: warningBonusSeconds, windStarBonus: level,
     })
   },
   bounty(level) {

@@ -39,6 +39,10 @@ the next roll. Pausing or losing a fold clears that input.
 Hit a flying hazard in the first half of a roll to earn 3★ plus 1★ per
 Barrel Roll level, once per roll. Boost, Star Rush and recovery time disable the bonus.
 
+**Crosswinds.** Lean against the wind arrow. Keep the dot inside the gauge
+by staying within seven metres of your entry line without losing a fold.
+Earn 3★ plus one per Gust Reader level. Gust Guard reduces the push.
+
 **Star streaks.** Collect another star before the timer runs out. Every ten
 pickups earn two extra stars. Each Steady Hands level adds 0.4 seconds and
 one bonus star per ten. Star Rush and Golden Hour multiply the pickup value,

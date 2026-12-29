@@ -215,3 +215,48 @@ test('letting go during a tailwind settles the turn within five metres', () => {
   expect(s.x - x).toBeGreaterThan(3)
   expect(s.x - x).toBeLessThan(5)
 })
+
+describe('crosswind control', () => {
+  const gust = () => ({ z: -8, len: 54, dir: 1, push: 15 })
+  test.each([0, 3])('holds a line once with Gust Reader level %i', level => {
+    const s = createFlight({ fx: { windStarBonus: level } })
+    const w = gust(), world = open({ gusts: [w] }), ev = []
+    for (let i = 0; i < 240; i++) {
+      const into = (w.z - s.z) / w.len
+      const lean = Math.sin(Math.PI * Math.max(0, Math.min(1, into + 0.12)))
+      stepFlight(s, { x: -0.56 * lean }, 1 / 60, world, ev)
+    }
+    expect(ev.filter(e => e.t === 'gust')).toHaveLength(1)
+    expect(ev.filter(e => e.t === 'gustEnd')).toHaveLength(1)
+    expect(s.stats.winds).toBe(1)
+    expect(s.stats.steadyWinds).toBe(1)
+    expect(s.stars).toBe(3 + level)
+    expect(s.wind).toBeNull()
+  })
+  test('drifting out then returning to the entry line still misses the bonus', () => {
+    const s = createFlight(), w = gust(), world = open({ gusts: [w] })
+    fly(s, {}, 1.6, world)
+    expect(s.x).toBeGreaterThan(7)
+    s.x = 0; s.z = -63
+    const ev = fly(s, {}, 0.1, world)
+    expect(ev.find(e => e.t === 'gustEnd').pay).toBe(0)
+    expect(s.stars).toBe(0)
+  })
+  test('losing a fold breaks the hold even if the plane stays in line', () => {
+    const s = createFlight(), w = { ...gust(), push: 1 }, world = open({ gusts: [w] })
+    fly(s, {}, 0.8, world)
+    hurt(s, 'collision', [])
+    fly(s, {}, 3, world)
+    expect(s.stats.winds).toBe(1)
+    expect(s.stars).toBe(0)
+  })
+})
+
+test('an approach that ends in a shield hit is not a near miss', () => {
+  const s = createFlight()
+  s.shield = 5
+  const wall = { t: 0, x: 2.9, z: -10, y0: 0, y1: 35, a: 2, b: 0.12, c: 1, s: 0 }
+  const events = fly(s, {}, 1.4, open({ hits: [wall] }))
+  expect(events.some(e => e.t === 'shieldHit')).toBe(true)
+  expect(s.stats.nearMisses).toBe(0)
+})

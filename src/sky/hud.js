@@ -1,6 +1,6 @@
 /** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
 import { LEG, PLACE_NAMES } from './course.js'
-import { comboWindow, flareReward, streakWindow, SKIM_MAX, SKIM_STEP } from './flight.js'
+import { WIND_MARGIN, feverAt, comboWindow, flareReward, streakWindow, SKIM_MAX, SKIM_STEP } from './flight.js'
 
 const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
 export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
@@ -49,7 +49,7 @@ export function createHud(root) {
 
   const last = {}, most = {}
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v) } }
-  let callT = 0, callRank = 0, cardT = 0, warnT = 0
+  let callT = 0, callRank = 0, cardT = 0, warnT = 0, warnedGust = null
   const bump = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls) }
   const hud = {
     el,
@@ -57,7 +57,7 @@ export function createHud(root) {
     /** One short line in the middle of the sky. A louder one replaces a quieter one. */
     call(text, { rank = 1, tone = '', time = 1.1 } = {}) { if (callT > 0.25 && rank < callRank) return; callRank = rank; callT = time; el.call.textContent = text; el.call.className = `fh-call ${tone}`; bump(el.call, 'on') },
     card(small, big, line, time = 2.6) { const [a, b, c] = el.card.children; a.textContent = small; b.textContent = big; c.textContent = line; cardT = time; bump(el.card, 'on') },
-    warn(text, side = 0, time = 1.6) { el.warn.textContent = text; el.warn.className = `fh-warn on ${side < 0 ? 'from-left' : side > 0 ? 'from-right' : ''}`; warnT = time },
+    warn(text, side = 0, time = 1.6, gust = null) { warnedGust = gust; el.warn.textContent = text; el.warn.className = `fh-warn on ${side < 0 ? 'from-left' : side > 0 ? 'from-right' : ''}`; warnT = time },
     lesson(title, text) { const [a, b] = el.lesson.children; a.textContent = title; b.textContent = text; el.lesson.classList.toggle('on', !!title) },
     /** Clear the middle of the screen for whatever just happened. */
     hush() { el.card.classList.remove('on'); el.warn.classList.remove('on'); el.lesson.classList.remove('on'); el.chase.classList.remove('on'); cardT = warnT = 0 },
@@ -79,7 +79,13 @@ export function createHud(root) {
       set('s', s.stars, (v) => { el.stars.lastChild.textContent = v })
       set('f', `${s.folds}/${s.maxFolds}`, () => { el.folds.innerHTML = Array.from({ length: Math.min(9, s.maxFolds) }, (_, i) => `<span class="${i < s.folds ? '' : 'gone'}">${FOLD_SVG}</span>`).join(''); el.folds.setAttribute('aria-label', `${s.folds} of ${s.maxFolds} folds left`); el.folds.classList.toggle('last', s.folds === 1) })
       const zone = run.zoneAt(s.z)
-      set('z', zone, (v) => { el.name.textContent = PLACE_NAMES[v] })
+      const wind = s.wind
+      const drift = wind ? s.x - wind.entryX : 0
+      const arrow = wind?.dir > 0 ? '→' : '←'
+      const title = !wind ? PLACE_NAMES[zone] : wind.held ? `${arrow} +${3 + s.fx.windStarBonus}★` : `Wind ${arrow}`
+      set('z', title, v => { el.name.textContent = v })
+      set('wind', wind ? (wind.held ? 'hold' : 'drift') : '', v => { el.place.dataset.wind = v })
+      if (wind?.held) el.place.style.setProperty('--drift', `${50 + 46 * drift / WIND_MARGIN}%`)
       const leg = run.length ? 0 : run.legs.length - 1, from = run.length ? 0 : run.legs[leg].from, span = run.length || LEG
       const t = Math.max(0, Math.min(1, (s.dist - from) / span)), left_ = Math.max(0, Math.ceil((from + span - s.dist) / 10) * 10)
       el.fill.style.transform = `scaleX(${t.toFixed(3)})`
@@ -117,7 +123,15 @@ export function createHud(root) {
         el.roll.textContent = v
       })
       set('low', s.y - g < 6 ? 'low' : s.inDraft ? 'rise' : '', (v) => { el.ruler.dataset.state = v })
-      set('c', s.combo, (v) => { el.combo.classList.toggle('on', v > 1); if (v > 1) { el.comboN.textContent = `${v}×`; bump(el.combo, 'pop') } })
+      set('c', s.fever > 0 ? -s.combo : s.combo, () => {
+        const v = s.combo
+        el.combo.classList.toggle('on', v > 1)
+        if (v > 1) {
+          el.comboN.textContent = `${v}×`
+          el.comboN.nextElementSibling.textContent = s.fever > 0 || v >= feverAt(s) ? 'close calls' : `${feverAt(s) - v} to rush`
+          bump(el.combo, 'pop')
+        }
+      })
       if (s.combo > 1) el.comboFill.style.transform = `scaleX(${Math.min(1, Math.max(0, s.comboT / comboWindow(s))).toFixed(2)})`
       for (const k of ['fever', 'shield', 'boost', 'magnet']) {
         const on = s[k] > 0
@@ -131,7 +145,10 @@ export function createHud(root) {
       }
       if (callT > 0 && (callT -= dt) <= 0) el.call.classList.remove('on')
       if (cardT > 0 && (cardT -= dt) <= 0) el.card.classList.remove('on')
-      if (warnT > 0 && (warnT -= dt) <= 0) el.warn.classList.remove('on')
+      if (warnT > 0 && (warnedGust?.met || (warnT -= dt) <= 0)) {
+        warnT = 0; warnedGust = null
+        el.warn.classList.remove('on')
+      }
     },
   }
   return hud
