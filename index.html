@@ -67,7 +67,7 @@
             <span class="menu-eyebrow">The Paper Flight Club · Est. today</span>
             <span class="launch-mark" aria-hidden="true">↗</span>
             <h1>Paper Plane <br />Run<span class="title-period" aria-hidden="true">.</span></h1>
-            <p class="tagline">Fold something small.<br />Go somewhere extraordinary.</p>
+            <p class="tagline">Ride the updrafts. Collect stars.<br />Reach new places to unlock takeoff points.</p>
           </div>
 
 
@@ -75,12 +75,12 @@
           <div id="takeoff" class="takeoff" role="group" aria-label="Take off from"></div>
 
           <div class="menu-actions">
-            <button id="journey-btn" type="button" class="action-pill journey-main-cta" aria-describedby="journey-launch-copy"><span>Journey <b aria-hidden="true">↗</b></span><small id="journey-launch-copy">A story in four flights</small></button>
-            <button id="courses-btn" type="button" class="action-pill"><span>Medal courses <b aria-hidden="true">↗</b></span><small id="courses-copy">Rings against the clock</small></button>
-            <button id="tutorial-btn" type="button" class="action-pill" title="Learn the controls with rings and no hazards"><span>Tutorial <b aria-hidden="true">↗</b></span><small>Learn to ride the wind</small></button>
-            <button id="daily-btn" type="button" class="action-pill" title="Same route for everyone today. Compare scores"><span>Daily <b aria-hidden="true">↗</b></span><small>One route. A fresh challenge.</small></button>
-            <button id="weekly-btn" type="button" class="action-pill" title="This week's folded map, the same for everyone"><span>Weekly <b aria-hidden="true">↗</b></span><small>A new map every Monday</small></button>
-            <button id="hangar-btn" type="button" class="action-pill action-hangar" data-cta="secondary" title="Upgrades, skins, missions, achievements &amp; settings"><span>Hangar <b aria-hidden="true">↗</b></span><small>Make your next fold better · <span id="wallet-stars" class="hangar-wallet-chip">0</span>★</small></button>
+            <button id="journey-btn" type="button" class="action-pill journey-main-cta" aria-describedby="journey-launch-copy"><span>Journey <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/></svg></span><small id="journey-launch-copy">A story in four flights</small></button>
+            <button id="courses-btn" type="button" class="action-pill"><span>Medal courses <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h5l3 6 M19 3h-5l-3 6 M12 9a6 6 0 1 0 .01 0 M10 15l2-2v4"/></svg></span><small id="courses-copy">Rings against the clock</small></button>
+            <button id="tutorial-btn" type="button" class="action-pill" title="Learn the controls with rings and no hazards"><span>Tutorial <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 8v8"/></svg></span><small>Learn to ride the wind</small></button>
+            <button id="daily-btn" type="button" class="action-pill" title="Same route for everyone today. Compare scores"><span>Daily <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 .01 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1"/></svg></span><small>One route. A fresh challenge.</small></button>
+            <button id="weekly-btn" type="button" class="action-pill" title="This week's folded map, the same for everyone"><span>Weekly <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 15l3 3 5-5"/></svg></span><small>A new map every Monday</small></button>
+            <button id="hangar-btn" type="button" class="action-pill action-hangar" data-cta="secondary" title="Upgrades, skins, missions, achievements &amp; settings"><span>Hangar <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 20V9l10-6 10 6v11 M6 20V10h12v10 M6 14h12 M6 18h12"/></svg></span><small>Make your next fold better · <span id="wallet-stars" class="hangar-wallet-chip">0</span>★</small></button>
           </div>
 
           <details class="menu-section menu-setup">
@@ -370,6 +370,7 @@
         <div class="pause-card">
           <span class="chip-label">Flight on hold</span>
           <h2>Paused</h2>
+          <span id="pause-place" class="zone-stamp" aria-hidden="true"></span>
           <p id="pause-context" class="detail">Take a breath. The paper sky can wait.</p>
           <div class="pause-flight-stats"><span><b id="pause-distance">0m</b> flown</span><span><b id="pause-stars">0★</b> collected</span></div>
           <p class="pause-flight-tip">Hold <span class="pause-key-option"><kbd>Space</kbd> or </span><b>Tuck</b> to dive, let go to flare. <span class="pause-key-option"><kbd>Q</kbd> <kbd>E</kbd> or </span><b>Roll</b> dodges.</p>

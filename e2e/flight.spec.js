@@ -19,10 +19,13 @@ for (const [button, kind] of [['start-btn', 'classic'], ['daily-btn', 'daily'], 
     await expect(page.locator('#pause-overlay')).toBeVisible()
     const held = await readFlight(page)
     expect(held.paused).toBe(true)
+    await expect(page.locator('#pause-place')).toHaveAttribute('data-zone', held.place)
+    await expect(page.locator('#pause-context')).toContainText(`${held.folds} of`)
     await page.waitForTimeout(400)
     expect((await readFlight(page)).distance).toBe(held.distance)
     await tap(page.locator('#pause-menu'))
     await expect(page.locator('#menu')).toBeVisible()
+    await expect(page.locator('#pause-btn')).toHaveAttribute('aria-pressed', 'false')
     expect(errors).toEqual([])
   })
 }

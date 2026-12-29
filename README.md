@@ -23,11 +23,15 @@ the only free height there is. The air close to the ground holds you up for a fe
 seconds, then wears out. See [`src/sky/flight.js`](src/sky/flight.js).
 
 **Tuck and flare.** Hold to fold the wings and drop fast. Let go and the speed comes
-back as a climb and a few stars, more of them the lower you dared to go.
+back as a climb and a few stars, more of them the lower you dared to go. The charge bar shows the reward for releasing now.
+It turns gold below seven metres once a flare is charged.
 
 **Rolls and loops.** Every plane can roll out of trouble. The Moves tree in the Hangar
 turns the roll into a shove that knocks hazards away, adds a loop, a spring that
 bounces off the ground, a second wind and wingmates who collect with you.
+
+The roll timer counts down to the next dodge. Tap up to 150 ms early to queue
+the next roll. Pausing or losing a fold clears that input.
 
 **Folds.** A knock costs a fold, not the flight: four on Easy, three on Normal, two on
 Hard. Tape found on the way mends one.

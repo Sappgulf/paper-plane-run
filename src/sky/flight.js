@@ -35,7 +35,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     dist: 0, time: 0, alive: true, done: false, reason: '',
     folds, maxFolds: folds, safe: 0, shield: 0, boost: 0, magnet: 0, grace: 0,
     tuck: 0, tucking: false, tuckTime: 0, tuckDrop: 0, flareGlow: 0,
-    rollT: 0, rollDir: 1, rollCool: 0, loopT: 0, loopCool: 0,
+    rollT: 0, rollDir: 1, rollCool: 0, queuedRoll: null, loopT: 0, loopCool: 0,
     combo: 0, comboT: 0, maxCombo: 0, fever: 0, fevers: 0,
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
@@ -54,14 +54,28 @@ export const comboWindow = (s) => 4.2 + s.fx.comboHoldBonus + s.fx.feverDuration
 export const feverAt = (s) => Math.max(4, 8 - s.fx.feverThresholdBonus)
 export const feverTime = (s) => 6 + s.fx.feverDurationBonus
 
+/** Preview the exact reward a release at this clearance would earn. */
+export function flareReward(s, clearance) {
+  const charge = clamp(s.tuckTime / 0.9, 0, 1)
+  const low = clearance < 7
+  const pay = charge > 0.35 ? Math.max(1, Math.round((low ? 3 : 1) * charge * s.fx.flarePayoutMul * s.flareMul)) : 0
+  return { charge, low, pay }
+}
+
 /** Ask for a barrel roll. Up on the stick with the loop upgrade makes it a loop. */
 export function tryRoll(s, dir, up, ev) {
   if (!s.alive || s.rollT > 0 || s.loopT > 0) return false
   if (up && s.fx.loopLevel > 0 && s.loopCool <= 0) {
+    s.queuedRoll = null
     s.loopT = 1.25; s.loopCool = 7; s.stats.loops++
     ev.push({ t: 'loop' }); return true
   }
-  if (s.rollCool > 0) return false
+  if (s.rollCool > 0) {
+    // Keep the last tap just before recovery, without shortening the cooldown.
+    if (s.rollCool <= 0.15) s.queuedRoll = dir
+    return false
+  }
+  s.queuedRoll = null
   s.rollT = 0.62; s.rollDir = dir || (s.bank >= 0 ? 1 : -1); s.rollCool = Math.max(1.1, 2.6 - s.fx.rollLevel * 0.45); s.stats.rolls++
   ev.push({ t: 'roll', dir: s.rollDir })
   return true
@@ -80,6 +94,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   for (const k of ['safe', 'shield', 'boost', 'magnet', 'grace', 'rollCool', 'loopCool', 'flareGlow', 'fever', 'wobble']) {
     if (s[k] > 0) { s[k] = Math.max(0, s[k] - dt); if (s[k] === 0) { if (k === 'boost') { s.grace = 0.35 + fx.boostGraceSeconds } if (k === 'fever' || k === 'boost' || k === 'shield' || k === 'magnet') ev.push({ t: 'over', kind: k }) } }
   }
+  if (s.queuedRoll !== null && s.rollCool === 0) tryRoll(s, s.queuedRoll, false, ev)
   if (s.comboT > 0) { s.comboT -= dt; if (s.comboT <= 0) { s.combo = 0; ev.push({ t: 'comboEnd' }) } }
   if (s.streakT > 0) { s.streakT -= dt; if (s.streakT <= 0) s.streak = 0 }
 
@@ -90,13 +105,12 @@ export function stepFlight(s, input, dt, world, ev = []) {
   if (s.tucking) { s.tuckTime += dt * fx.flareChargeRate; s.tuckDrop += Math.max(0, -s.vy) * dt }
   const floor = world.ground(s.x, s.z), high = s.y - floor
   if (wasTuck && !s.tucking) {
-    const charge = clamp(s.tuckTime / 0.9, 0, 1)
-    if (charge > 0.35) {
-      const low = high < 7
+    const { charge, low, pay } = flareReward(s, high)
+    if (pay) {
       s.pitch = Math.max(s.pitch, 0.12 + 0.34 * charge)
       s.vy = Math.max(s.vy, (5 + 7 * charge) * fx.flarePayoutMul * s.flareMul)
       s.flareGlow = 0.7; s.stats.flares++
-      ev.push({ t: 'flare', charge, low, pay: Math.max(1, Math.round((low ? 3 : 1) * charge * fx.flarePayoutMul * s.flareMul)) })
+      ev.push({ t: 'flare', charge, low, pay })
     }
     s.tuckTime = 0; s.tuckDrop = 0
   }
@@ -212,6 +226,7 @@ export function hurt(s, reason, ev, kind = 'wall') {
   if (!s.alive || s.safe > 0) return false
   if (s.shield > 0) { s.shield = 0; s.safe = 1.1; ev.push({ t: 'shieldHit', kind }); return false }
   s.folds--; s.stats.hits++
+  s.queuedRoll = null
   s.combo = 0; s.comboT = 0; s.streak = 0; s.boost = 0
   if (s.folds <= 0) { s.alive = false; s.reason = reason; ev.push({ t: 'crash', reason, kind }); return true }
   s.safe = 1.7; s.wobble = 0.55; s.v = Math.max(14, s.v * 0.72)

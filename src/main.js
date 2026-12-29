@@ -374,20 +374,25 @@ function renderTakeoff() {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'takeoff-stop'
-    button.dataset.place = known ? id : 'unknown'
+    button.dataset.place = id
     button.disabled = !known
     button.setAttribute('aria-pressed', String(atlas.last === id))
-    button.setAttribute('aria-label', known ? `${PLACE_NAMES[id]}, ${atlas.letters[id]} of 3 lost letters found` : 'A place you have not reached yet')
-    button.title = known ? `${PLACE_NAMES[id]} · letters ${atlas.letters[id]}/3` : 'Fly further to find this place'
+    button.setAttribute('aria-label', known ? `${PLACE_NAMES[id]}, ${atlas.letters[id]} of 3 lost letters found` : `${PLACE_NAMES[id]}, locked`)
+    button.title = known ? `${PLACE_NAMES[id]} · letters ${atlas.letters[id]}/3` : `${PLACE_NAMES[id]} · Reach this place to unlock it`
     const dots = document.createElement('i')
     for (let n = 0; n < 3; n++) { const dot = document.createElement('u'); if (n < atlas.letters[id]) dot.className = 'on'; dots.append(dot) }
     button.append(dots)
-    button.addEventListener('click', (event) => { event.stopPropagation(); chooseStart(id); renderTakeoff() })
+    button.addEventListener('click', (event) => {
+      event.stopPropagation()
+      chooseStart(id)
+      renderTakeoff()
+      if (event.detail === 0) box.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true })
+    })
     box.append(button)
   }
   const found = lettersFound(atlas)
   const copy = $('fly-copy')
-  if (copy) copy.textContent = `From ${PLACE_NAMES[atlas.last]}, as far as you can go${found ? ` · ${found}/${PLACE_ORDER.length * 3} letters` : ''}`
+  if (copy) copy.textContent = `${PLACE_NAMES[atlas.last]} · ${atlas.places.length}/${PLACE_ORDER.length} places${found ? ` · ${found}/${PLACE_ORDER.length * 3} letters` : ''}`
 }
 
 function showMenu() {

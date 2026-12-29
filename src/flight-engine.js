@@ -227,6 +227,7 @@ function boot() {
     $('pause-btn')?.classList.toggle('hidden', !['ready', 'flying'].includes(state))
     const buttons = state === 'flying' && usesStick()
     tuckBtn?.classList.toggle('hidden', !buttons); rollBtn?.classList.toggle('hidden', !buttons)
+    $('pause-btn')?.setAttribute('aria-pressed', String(paused))
     root.dataset.flight = state
     root.classList.toggle('joystick-mode', usesStick()); root.classList.toggle('mouse-mode', !usesStick())
     if (state !== 'flying') letGo()
@@ -239,7 +240,19 @@ function boot() {
     box?.classList.toggle('hidden', !v)
     $('pause-btn')?.setAttribute('aria-pressed', String(v))
     if (!v && state === 'flying') wake = 0.9
-    if (v) { letGo(); $('pause-distance').textContent = `${Math.floor(run?.s.dist ?? 0)}m`; $('pause-stars').textContent = `${run?.s.stars ?? 0}★`; syncMute(); $('pause-resume')?.focus() } else if (state === 'flying') canvas.focus({ preventScroll: true })
+    if (v) {
+      letGo()
+      taps.left = taps.right = 0
+      const s = run.s
+      s.queuedRoll = null
+      const zone = run.zoneAt(s.z)
+      $('pause-context').textContent = [PLACE_NAMES[zone], state === 'ready' ? 'Ready to launch' : `${s.folds} of ${s.maxFolds} folds left`].join(' · ')
+      $('pause-place').dataset.zone = zone
+      $('pause-distance').textContent = `${Math.floor(run.shown ?? s.dist)}m`
+      $('pause-stars').textContent = `${s.stars}★`
+      syncMute()
+      $('pause-resume')?.focus()
+    } else if (state === 'flying') canvas.focus({ preventScroll: true })
     if (state === 'ready') launcher.setPaused(v)
   }
   const syncMute = () => { const m = audio.muted; const b = $('mute-btn'); if (b) { b.dataset.muted = String(m); b.setAttribute('aria-label', m ? 'Unmute' : 'Mute') } const p = $('pause-mute'); if (p) p.textContent = m ? 'Unmute' : 'Mute' }

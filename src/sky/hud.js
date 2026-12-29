@@ -1,6 +1,6 @@
 /** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
 import { LEG, PLACE_NAMES } from './course.js'
-import { comboWindow } from './flight.js'
+import { comboWindow, flareReward } from './flight.js'
 
 const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
 export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
@@ -24,8 +24,13 @@ export function createHud(root) {
 
   el.ruler = h('div', 'fh-ruler', '<span class="fh-air"></span><span class="fh-ground"></span><span class="fh-me"></span>')
   el.ruler.setAttribute('role', 'img')
+  el.air = el.ruler.querySelector('.fh-air')
   el.me = el.ruler.querySelector('.fh-me'); el.ground = el.ruler.querySelector('.fh-ground')
 
+  const moves = h('div', 'fh-moves')
+  el.dive = h('div', 'fh-dive', '<b></b><i></i>')
+  el.roll = h('div', 'fh-roll')
+  moves.append(el.dive, el.roll)
   el.powers = h('div', 'fh-powers')
   el.combo = h('div', 'fh-combo', '<b></b><span>close calls</span><i><u></u></i>')
   el.comboN = el.combo.querySelector('b'); el.comboFill = el.combo.querySelector('u')
@@ -33,7 +38,7 @@ export function createHud(root) {
   el.warn = h('div', 'fh-warn')
   el.card = h('div', 'fh-card', '<small></small><strong></strong><span></span>')
   el.lesson = h('div', 'fh-lesson', '<strong></strong><span></span>')
-  root.append(left, mid, el.ruler, el.powers, el.combo, el.call, el.warn, el.card, el.lesson)
+  root.append(left, mid, moves, el.ruler, el.powers, el.combo, el.call, el.warn, el.card, el.lesson)
 
   const last = {}, most = {}
   const set = (k, v, fn) => { if (last[k] !== v) { last[k] = v; fn(v) } }
@@ -41,7 +46,7 @@ export function createHud(root) {
   const bump = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls) }
   const hud = {
     el,
-    reset({ best = 0, goal = '' } = {}) { for (const k in last) delete last[k]; el.call.className = 'fh-call'; el.card.classList.remove('on'); el.warn.className = 'fh-warn'; el.lesson.classList.remove('on'); el.powers.innerHTML = ''; callT = cardT = warnT = callRank = 0; hud.best = best; hud.goal = goal },
+    reset({ best = 0, goal = '' } = {}) { for (const k in last) delete last[k]; for (const k in most) delete most[k]; el.call.className = 'fh-call'; el.card.classList.remove('on'); el.warn.className = 'fh-warn'; el.lesson.classList.remove('on'); el.powers.innerHTML = ''; callT = cardT = warnT = callRank = 0; hud.best = best; hud.goal = goal },
     /** One short line in the middle of the sky. A louder one replaces a quieter one. */
     call(text, { rank = 1, tone = '', time = 1.1 } = {}) { if (callT > 0.25 && rank < callRank) return; callRank = rank; callT = time; el.call.textContent = text; el.call.className = `fh-call ${tone}`; bump(el.call, 'on') },
     card(small, big, line, time = 2.6) { const [a, b, c] = el.card.children; a.textContent = small; b.textContent = big; c.textContent = line; cardT = time; bump(el.card, 'on') },
@@ -70,6 +75,22 @@ export function createHud(root) {
       if (live) { el.chase.lastChild.firstChild.style.transform = `scaleX(${Math.max(0.02, Math.min(1, c.fill)).toFixed(3)})`; set('wake', c.wake, (v) => el.chase.classList.toggle('wake', v)) }
       const g = run.world.ground(s.x, s.z)
       el.me.style.bottom = `${Math.min(100, (s.y / 46) * 100)}%`; el.ground.style.height = `${Math.min(80, (g / 46) * 100)}%`
+      const clearance = s.y - g
+      set('height', Math.max(0, Math.round(clearance)), v => {
+        el.air.dataset.height = `${v}m`
+        el.ruler.setAttribute('aria-label', `${v} metres above ground`)
+      })
+      set('diving', s.tucking, v => { el.dive.hidden = !v })
+      if (s.tucking) {
+        const { charge, low, pay } = flareReward(s, clearance)
+        set('flare', pay ? `Release +${pay}★` : 'Charging', v => { el.dive.firstChild.textContent = v })
+        set('daring', low && pay > 0, v => el.dive.classList.toggle('daring', v))
+        el.dive.lastChild.style.transform = `scaleX(${charge.toFixed(2)})`
+      }
+      set('roll', s.queuedRoll !== null ? 'Roll queued' : s.rollCool > 0 ? `Roll ${(Math.ceil(s.rollCool * 10) / 10).toFixed(1)}s` : '', v => {
+        el.roll.hidden = !v
+        el.roll.textContent = v
+      })
       set('low', s.y - g < 6 ? 'low' : s.inDraft ? 'rise' : '', (v) => { el.ruler.dataset.state = v })
       set('c', s.combo, (v) => { el.combo.classList.toggle('on', v > 1); if (v > 1) { el.comboN.textContent = `${v}×`; bump(el.combo, 'pop') } })
       if (s.combo > 1) el.comboFill.style.transform = `scaleX(${Math.min(1, Math.max(0, s.comboT / comboWindow(s))).toFixed(2)})`

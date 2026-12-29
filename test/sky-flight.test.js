@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DIFFS, createFlight, hurt, probe, scoreOf, stepFlight, trimSpeed, tryRoll } from '../src/sky/flight.js'
+import { DIFFS, createFlight, flareReward, hurt, probe, scoreOf, stepFlight, trimSpeed, tryRoll } from '../src/sky/flight.js'
 
 const open = (o = {}) => ({ ground: () => 0, water: () => true, hits: [], drafts: [], gusts: [], ...o })
 const fly = (s, input, seconds, world = open(), ev = []) => { for (let t = 0; t < seconds; t += 1 / 60) stepFlight(s, input, 1 / 60, world, ev); return ev }
@@ -61,4 +61,45 @@ describe('upgrades change the flight', () => {
   test('a spring fold saves the first landing', () => { const s = createFlight({ fx: { bounceCharges: 1 } }); s.y = 1; const ev = fly(s, { x: 0, y: -1 }, 0.3); expect(ev.some((e) => e.t === 'spring')).toBe(true); expect(s.folds).toBe(3) })
   test('second wind lifts a slow, low plane', () => { const s = createFlight({ fx: { secondWinds: 1 } }); s.y = 4; s.v = 12; const ev = fly(s, { x: 0, y: 0.3 }, 0.5); expect(ev.some((e) => e.t === 'secondWind')).toBe(true); expect(s.y).toBeGreaterThan(6) })
   test('guardian adds folds and score counts risk', () => { expect(createFlight({ fx: { guardianCharges: 2 } }).folds).toBe(5); const s = createFlight(); s.dist = 100; s.bonus = 20; expect(scoreOf(s)).toBe(120) })
+})
+
+describe('roll timing', () => {
+  test('an early tap waits for recovery and fires exactly once in the requested direction', () => {
+    const s = createFlight(), events = []
+    s.rollCool = 0.12
+    tryRoll(s, -1, false, events)
+    fly(s, { x: 0, y: 0 }, 0.08, open(), events)
+    expect(s.stats.rolls).toBe(0)
+    fly(s, { x: 0, y: 0 }, 0.2, open(), events)
+    expect(events.filter(e => e.t === 'roll')).toEqual([{ t: 'roll', dir: -1 }])
+  })
+  test('a press well before recovery never starts a surprise roll', () => {
+    const s = createFlight()
+    s.rollCool = 0.3
+    tryRoll(s, 1, false, [])
+    fly(s, { x: 0, y: 0 }, 0.5)
+    expect(s.stats.rolls).toBe(0)
+  })
+})
+
+test('taking a hit clears a pending roll', () => {
+  const s = createFlight()
+  s.rollCool = 0.11
+  tryRoll(s, 1, false, [])
+  hurt(s, 'wall', [])
+  fly(s, { x: 0, y: 0 }, 0.3)
+  expect(s.stats.rolls).toBe(0)
+})
+
+test.each([
+  [0.25, 5, 0],
+  [0.9, 7, 1],
+  [0.9, 6.99, 3],
+  [0.45, 5, 2],
+])('release after %ss at %sm previews and pays %i stars', (time, height, stars) => {
+  const s = createFlight()
+  Object.assign(s, { tucking: true, tuckTime: time, y: height })
+  expect(flareReward(s, height).pay).toBe(stars)
+  const events = stepFlight(s, { x: 0, y: 0 }, 0.01, open())
+  expect(events.find(e => e.t === 'flare')?.pay ?? 0).toBe(stars)
 })

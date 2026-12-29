@@ -170,19 +170,27 @@ export function createShow(stage) {
     stage.mates.forEach((m, i) => { m.visible = i < mates && mode !== 'fall'; if (!m.visible) return; const q = i ? 1 : -1; m.position.set(ease(m.position.x || s.x, s.x + q * (4.4 + Math.sin(t * 1.3 + i)), 6, dt), ease(m.position.y || s.y, s.y - 0.4 + Math.sin(t * 1.9 + i * 2) * 0.5, 6, dt), s.z + 2.6); m.rotation.set(rx * 0.7, ry, rz * 0.8, 'YXZ'); m.scale.setScalar(size * 0.46) })
 
     // wingtip ribbons
+    // Sample by distance so a slow frame cannot stretch a ribbon across the valley.
     const on = (mode === 'fly' || mode === 'home') && s.v > 20 && !stage.reduced
     for (const [i, q] of [[0, -1], [1, 1]]) {
       const c = Math.cos(rz), sn = Math.sin(rz), w = 1.62 * size * (1 - 0.5 * s.tuck)
       const list = tips[i]
-      if (on) list.unshift([s.x + q * w * c, s.y + q * w * sn + 0.3, s.z + 1.3]); else list.pop()
+      if (on) {
+        const point = [s.x + q * w * c, s.y + q * w * sn + 0.3, s.z + 1.3]
+        if (list.length > 1 && list[1][2] - point[2] < 0.65) list[0] = point
+        else list.unshift(point)
+      } else list.pop()
       if (list.length > N + 1) list.length = N + 1
     }
     let o = 0
-    const wide = (0.024 + 0.05 * Math.min(1, Math.max(0, (s.v - 24) / 30)) + (show.trail ?? 0) * 0.035) * (s.boost > 0 ? 2 : 1)
+    const flare = s.flareGlow / 0.7
+    const reach = 8 + 3 * flare + (s.boost > 0 ? 3 : 0)
+    const wide = (0.024 + 0.095 * flare + (s.inDraft ? 0.035 : 0) + 0.05 * Math.min(1, Math.max(0, (s.v - 24) / 30)) + (show.trail ?? 0) * 0.035) * (s.boost > 0 ? 2 : 1)
     for (const list of tips) for (let i = 0; i < N; i++) {
       const a = list[i], b = list[i + 1]
       if (!a || !b) { for (let j = 0; j < 18; j++) pos[o++] = 0; continue }
-      const wa = wide * (1 - i / N), wb = wide * (1 - (i + 1) / N)
+      const wa = wide * Math.max(0, 1 - (a[2] - list[0][2]) / reach)
+      const wb = wide * Math.max(0, 1 - (b[2] - list[0][2]) / reach)
       for (const [e, k] of [[a, -wa], [a, wa], [b, wb], [a, -wa], [b, wb], [b, -wb]]) { pos[o++] = e[0] + k; pos[o++] = e[1] + k * 0.4; pos[o++] = e[2] }
     }
     geo.attributes.position.needsUpdate = true
