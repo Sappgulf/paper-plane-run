@@ -49,7 +49,7 @@
 .fh-skim { position: absolute; right: 29px; bottom: 0; padding: 5px 8px; min-width: 85px; text-align: center; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; background: #2b2430; color: #ffdf88; border-radius: 5px 11px 5px 9px; box-shadow: 0 2px 0 #2b243044; }
 .fh-skim i { display: block; height: 3px; background: #80e3dc; border-radius: 3px; margin-top: 3px; transform-origin: left; }
 .fh-ruler[data-state='low'] { background-color: #ffd6bc; }
- .fh-ruler[data-state='rise'] .fh-me { border-right-color: #3f9a62; }
+.fh-ruler[data-state='rise'] .fh-me { border-right-color: #3f9a62; }
 .fh-powers { position: absolute; left: max(18px, env(safe-area-inset-left)); top: 112px; display: grid; gap: 6px; }
 .fh-power { display: grid; grid-template-columns: 1fr auto; width: 116px; padding: 4px 9px 6px; background: rgba(35,30,54,.91); color: #fffaf0; border-radius: 4px 10px 5px 9px; box-shadow: 0 2px 0 rgba(43,36,48,.3); font-weight: 900; font-size: 13px; animation: fhPop .3s ease-out; }
 .fh-power b { font-variant-numeric: tabular-nums; color: #ffdd95; }
@@ -88,7 +88,10 @@ html.a11y-large-stick #stick-base { width: 158px; height: 158px; margin: -79px 0
   #game-root.joystick-mode .fh-lesson { bottom: max(136px, calc(env(safe-area-inset-bottom) + 128px)); }
 }
 @media (max-width: 640px) and (orientation: portrait) {
-  .fh-powers { top: max(165px, calc(env(safe-area-inset-top) + 159px)); gap: 4px; }
+  #hud { --below-route: max(168px, calc(env(safe-area-inset-top) + 162px)); }
+  .fh-powers { top: var(--below-route); gap: 4px; }
+  .fh-warn { top: max(23.5%, var(--below-route)); }
+  .fh-call { top: max(29%, calc(var(--below-route) + 39px)); }
   .fh-power { width: 92px; padding: 3px 6px 4px; font-size: 12px; }
   .fh-powers:not(:empty) ~ :is(.fh-call, .fh-warn) {
     left: calc(50% + 12px); width: max-content; max-width: calc(100vw - 208px);
