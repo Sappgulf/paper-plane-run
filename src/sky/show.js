@@ -1,5 +1,6 @@
 /** Turns a run into pictures: camera, plane, creatures, paper scraps, trails. */
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
+import { FOLDS } from './folds.js'
 import { PLACE_NAMES } from './course.js'
 import { FISH, JELLY, SIGN, lin } from './stage.js'
 import { REST, TIP } from './launchpad.js'
@@ -84,7 +85,7 @@ export function createShow(stage) {
   const col = new BufferAttribute(new Uint8Array(N * 12 * 4).fill(255), 4, true); geo.setAttribute('aCol', col)
   geo.setAttribute('aUv', new BufferAttribute(new Float32Array(N * 12 * 4), 4)); geo.setAttribute('aFx', new BufferAttribute(new Uint8Array(N * 12 * 4).map((_, i) => (i % 4 === 1 ? 200 : 0)), 4))
   const wake = new Mesh(geo, kit.veil); wake.frustumCulled = false; scene.add(wake)
-  const tips = [[], []]
+  const tips = [[], []], tip = new Vector3()
   const paintWake = (hexes) => { const a = col.array; for (let i = 0; i < a.length; i += 4) { const h = hexes[Math.floor(i / 4 / 6) % hexes.length]; a[i] = (h >> 16) & 255; a[i + 1] = (h >> 8) & 255; a[i + 2] = h & 255 } col.needsUpdate = true }
   show.setTrail = (level, gold, accent) => { show.trail = level; paintWake(gold ? [0xffd25a, 0xfff1c0] : level > 1 ? [accent, 0xffffff] : [0xffffff]) }
   show.setTrail(0, false, 0xffffff)
@@ -158,7 +159,7 @@ export function createShow(stage) {
     const p = stage.plane, size = 0.92 + (s.fx.planeScale ?? 1.2) * 0.28
     let rx = s.pitch * 0.85, ry = -s.vx * 0.012, rz = -s.bank - s.roll
     if (s.loopT > 0) rx += (1 - s.loopT / 1.25) * Math.PI * 2
-    if (s.wobble > 0) { rz += Math.sin(t * 34) * s.wobble * 0.5; rx += Math.sin(t * 27) * s.wobble * 0.25 }
+    if (s.wobble > 0 && !stage.reduced) { rz += Math.sin(t * 34) * s.wobble * 0.5; rx += Math.sin(t * 27) * s.wobble * 0.25 }
     const p0 = show.pull ?? 0, a0 = show.aim ?? 0, tense = clamp((p0 - 0.8) / 0.2, 0, 1) * (stage.reduced ? 0 : 1)
     if (mode === 'ready') { rx = 0.06 + Math.sin(t * 1.4) * 0.02 * (1 - p0) + p0 * 0.24; ry = a0 * p0 * 0.5; rz = Math.sin(t * 0.9) * 0.04 * (1 - p0) - a0 * p0 * 0.22 + Math.sin(t * 71) * tense * 0.03 }
     if (mode === 'home') { rz = Math.sin(Math.min(1, show.home * 1.1) * Math.PI) * -0.3 + (show.home > 0.6 ? Math.min(1, (show.home - 0.6) / 0.75) * Math.PI * 2 : 0) }
@@ -184,10 +185,15 @@ export function createShow(stage) {
     // Sample by distance so a slow frame cannot stretch a ribbon across the valley.
     const on = (mode === 'fly' || mode === 'home') && s.v > 20 && !stage.reduced
     for (const [i, q] of [[0, -1], [1, 1]]) {
-      const c = Math.cos(rz), sn = Math.sin(rz), w = 1.62 * size * (1 - 0.5 * s.tuck)
+      const fold = FOLDS[show.skin.silhouette] ?? FOLDS.classic
       const list = tips[i]
       if (on) {
-        const point = [s.x + q * w * c, s.y + q * w * sn + 0.3, s.z + 1.3]
+        // Match the FLEX vertex shader before applying the plane's tuck and rotation.
+        const bend = kit.fold.uniforms.uFlex.value
+        const x = q * fold.span, z = fold.tip
+        const y = fold.lift + x*x * (bend.x + Math.sin(stage.time * bend.z + q * 0.9 - z * 1.7) * bend.y)
+          + x * bend.w * Math.max(z, 0) * 0.5
+        const point = tip.set(x, y, z).multiply(p.scale).applyQuaternion(p.quaternion).add(p.position).toArray()
         if (list.length > 1 && list[1][2] - point[2] < 0.65) list[0] = point
         else list.unshift(point)
       } else if (stage.reduced) list.length = 0
@@ -311,7 +317,17 @@ export function createShow(stage) {
   show.world = (run, dt, t) => {
     const s = run.s
     stage.drawMovers(t)
-    if (line) { const far = s.z - line.position.z; line.visible = far > -12 && far < 300; if (line.visible) { line.position.y = 31 + Math.sin(t * 0.8) * 0.25; line.rotation.x = Math.sin(t * 1.3) * 0.05 } }
+    if (line) {
+      // Clear the flight path before the banner can pass between pilot and camera.
+      const ahead = s.z - line.position.z
+      line.visible = ahead > 0 && ahead < 300
+      if (line.visible) {
+        const approach = clamp(ahead / 36, 0, 1)
+        line.scale.setScalar(approach * (2 - approach))
+        line.position.y = Math.max(31, s.y + 6) + (1 - approach) * 5 + Math.sin(t * 0.8) * 0.25
+        line.rotation.x = Math.sin(t * 1.3) * 0.05
+      }
+    }
     const seen = (z, a = 330, b = 14) => z > s.z - a && z < s.z + b
     // Taper missed pickups behind the wings before they fill the chase camera.
     const pickupScale = z => clamp(1 - (z - s.z) / 6, 0, 1)

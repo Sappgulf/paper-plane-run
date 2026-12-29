@@ -315,7 +315,7 @@ function boot() {
     // everyone flies a course in the same plain plane, so a time means the same for everybody
     const plain = kind === 'race'
     run = createRun({ view: true, kind, seed, diff: plain ? 'normal' : diff.id, zone, length, fx: plain ? {} : fx, flare: plain ? 1 : PLANE_TRAITS[skin.silhouette]?.flareMul ?? 1, twist: twist ?? {}, bias, layout, letters, ahead: stage.Q.ahead, initialChunks: 3, pilot: route?.pilotId, danger: route?.risk === 'risky' ? 1.3 : kind === 'journey' ? 0.85 : 1 })
-    stage.clearChunks(); stage.setSkin(skin)
+    stage.clearChunks(); stage.setSkin(skin); show.skin = skin
     show.setTrail(fx.trailLevel ?? 0, fx.synergyGold, skin.accent)
     stage.fogMul = 1 / Math.max(0.45, (twist?.fogMul ?? 1) * (fx.fogDistanceMul ?? 1))
     if (run.legs[0].sky.weather === 'mist') stage.fogMul = Math.min(1.15, stage.fogMul)

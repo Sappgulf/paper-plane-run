@@ -260,14 +260,22 @@ export function probe(h, x, y, z) {
     const ox = Math.max(qx, 0), oy = Math.max(qy, 0), oz = Math.max(qz, 0)
     gap = Math.hypot(ox, oy, oz) + Math.min(Math.max(qx, qy, qz), 0)
     nx = 0; nz = 0
-    if (qx > qy && qx > qz) nx = Math.sign(lx) || 1; else if (qz > qy) nz = Math.sign(lz) || 1; else ny = Math.sign(y - cy) || 1
+    // Outside an edge or corner, push away from the closest point on the box.
+    if (gap > 0) {
+      nx = Math.sign(lx) * ox / gap
+      ny = Math.sign(y - cy) * oy / gap
+      nz = Math.sign(lz) * oz / gap
+    } else if (qx > qy && qx > qz) nx = Math.sign(lx) || 1; else if (qz > qy) nz = Math.sign(lz) || 1; else ny = Math.sign(y - cy) || 1
   } else {
     const k = Math.hypot(lx / h.a, lz / h.b) || 1e-6, d = Math.hypot(lx, lz) || 1e-6
     const qr = d - d / k
     const or = Math.max(qr, 0), oy = Math.max(qy, 0)
     gap = Math.hypot(or, oy) + Math.min(Math.max(qr, qy), 0)
     nx = lx / d; nz = lz / d
-    if (qy > qr) { nx = 0; nz = 0; ny = Math.sign(y - cy) || 1 }
+    if (or > 0 && oy > 0) {
+      nx *= or / gap; nz *= or / gap
+      ny = Math.sign(y - cy) * oy / gap
+    } else if (qy > qr) { nx = 0; nz = 0; ny = Math.sign(y - cy) || 1 }
   }
   return [gap, h.c * nx + h.s * nz, ny, -h.s * nx + h.c * nz]
 }
@@ -295,7 +303,7 @@ function hitWorld(s, hits, ev) {
         const lx = h.c * (s.x - h.x) - h.s * (s.z - h.z), sgn = Math.abs(h.x) < 1 && h.a > 14 ? 0 : Math.sign(lx) || 1
         if (h.a < 14) { s.vx = sgn * 17 * h.c; s.x += sgn * 0.4 * h.c }
         else if (s.y > (h.y0 + h.y1) / 2) s.vy = 16; else s.vy = -9
-      } else if (ny > 0) { s.vy = Math.max(s.vy, 9); s.pitch = Math.max(0.15, s.pitch) } else if (ny < 0) s.vy = Math.min(s.vy, -5)
+      } else if (ny > Math.abs(nx)) { s.vy = Math.max(s.vy, 9); s.pitch = Math.max(0.15, s.pitch) } else if (ny < -Math.abs(nx)) s.vy = Math.min(s.vy, -5)
       else s.vx = nx * 15
       const word = { house: 'Folded into a rooftop', tower: 'Met a tower head on', leaf: 'Tangled in the treetops', rock: 'Creased on the rocks', boat: 'Ran into a ship', sail: 'Caught in the sails', scrap: 'Lost in the scrap', ice: 'Clipped the ice' }[h.kind] ?? 'Clipped a wall'
       if (hurt(s, word, ev, h.kind)) h.met = true

@@ -158,3 +158,12 @@ test('expiring boost grants the full protection window before countdown', () => 
   stepFlight(s, {}, 0.01, open())
   expect(s.grace).toBeCloseTo(0.34)
 })
+
+test.each([0, 1])('glancing off a roof edge separates along the contact normal for shape %i', (t) => {
+  const roof = { t, x: 0, z: 0, y0: 0, y1: 4, a: 2, b: 2, c: 1, s: 0 }
+  const [gap, nx, ny, nz] = probe(roof, -2.3, 4.4, 0)
+  expect(gap).toBeCloseTo(0.5)
+  expect(nx).toBeCloseTo(-0.6)
+  expect(ny).toBeCloseTo(0.8)
+  expect(nz).toBeCloseTo(0)
+})
