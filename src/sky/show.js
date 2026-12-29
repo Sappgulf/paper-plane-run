@@ -108,6 +108,7 @@ export function createShow(stage) {
   show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.vyWas = undefined; stage.plane.visible = true }
 
   show.camera = (s, dt, mode, aspect) => {
+    kit.U.uPilot.value.set(s.x, s.y, s.z, mode === 'fly' ? (s.rollT > 0 || s.loopT > 0 ? 1.8 : 0.1) : 0)
     const portrait = aspect < 0.8, back = portrait ? 12.5 : 9.6, high = portrait ? 4.4 : 3.1
     const fast = Math.max(0, Math.min(1, (s.v - 26) / 34))
     if (mode === 'ready') {
@@ -121,14 +122,20 @@ export function createShow(stage) {
       // under the ribbon with it, then let the plane go on ahead and watch it climb away
       cam.x = ease(cam.x, s.x * 0.7, 2, dt); cam.y = ease(cam.y, s.y + 1.5, 1.6, dt); cam.z = Math.min(cam.z, ease(cam.z, s.z + 24, 1.5, dt)); cam.lx = ease(cam.lx, s.x, 5, dt); cam.ly = ease(cam.ly, s.y + 1, 4, dt); cam.roll = ease(cam.roll, 0, 3, dt); cam.fov = ease(cam.fov, 58, 1.6, dt)
     } else {
-      const follow = portrait ? 0.96 : 0.88
+      const follow = portrait ? 0.99 : 0.88
       cam.x = ease(cam.x, s.x * follow - s.vx * 0.02, 9, dt)
+      // Keep the wings in frame on narrow phones, even during a fast roll.
+      if (portrait) {
+        const margin = Math.max(0.75, back * aspect * 0.35)
+        cam.x = clamp(cam.x, s.x - margin, s.x + margin)
+      }
       cam.y = ease(cam.y, mode === 'home' ? Math.min(18, s.y + high) : s.y + high - s.vy * 0.045, 7, dt)
       // straight after a launch the plane leaps away and the camera has to catch it
       let whip = 0; if (show.shot !== undefined && show.shot < 2.2) { const q = show.shot; whip = (q < 0.2 ? q / 0.2 : Math.exp(-(q - 0.2) * 2.9)) * (stage.reduced ? 2 : 9) * (0.4 + 0.6 * show.shotPower) }
       const want = s.z + back + fast * 2.2 + (s.boost > 0 ? 1.4 : 0) + whip
       cam.z = show.shot < 0.5 ? Math.min(cam.z, ease(cam.z, want, 26, dt)) : want
       cam.lx = ease(cam.lx, s.x * 0.96 + s.vx * 0.13, 8, dt); cam.ly = ease(cam.ly, s.y + 1.1 + s.vy * 0.12, 8, dt)
+      if (portrait) cam.lx = clamp(cam.lx, s.x - 2, s.x + 2)
       cam.punch = Math.max(0, (cam.punch ?? 0) - dt * 2.6)
       cam.fov = ease(cam.fov, (portrait ? 78 : 64) + fast * 15 + (s.boost > 0 ? 7 : 0) + cam.punch * 9 - s.tuck * 3, 5, dt)
       cam.roll = ease(cam.roll, stage.reduced ? 0 : -s.bank * 0.17, 6, dt)
@@ -301,14 +308,48 @@ export function createShow(stage) {
     stage.drawMovers(t)
     if (line) { const far = s.z - line.position.z; line.visible = far > -12 && far < 300; if (line.visible) { line.position.y = 31 + Math.sin(t * 0.8) * 0.25; line.rotation.x = Math.sin(t * 1.3) * 0.05 } }
     const seen = (z, a = 330, b = 14) => z > s.z - a && z < s.z + b
-    for (const p of run.stars) if (seen(p.z, 260)) (p.gold ? stage.gold : stage.stars).add(p.x, p.y + (p.pulled ? 0 : Math.sin(t * 2.4 + p.z) * 0.18), p.z, 0, t * 2.2 + p.z * 0.2, 0, p.gold ? 1.7 : 1.02)
-    for (const p of run.gifts) if (seen(p.z)) stage[`gift_${p.kind}`].add(p.x, p.y + Math.sin(t * 2 + p.z) * 0.3, p.z, 0, Math.sin(t * 1.4) * 0.5, 0, 1.15)
-    for (const p of run.letters) if (seen(p.z)) { stage.letters.add(p.x, p.y + Math.sin(t * 2) * 0.35, p.z, 0, t * 1.6, 0.08, 1.7); stage.rings.add(p.x, p.y, p.z, 0, 0, t, 2.6) }
+    // Taper missed pickups behind the wings before they fill the chase camera.
+    const pickupScale = z => clamp(1 - (z - s.z) / 6, 0, 1)
+    for (const p of run.stars) if (seen(p.z, 260, 6)) {
+      const y = p.y + (p.pulled ? 0 : Math.sin(t * 2.4 + p.z) * 0.18)
+      const size = (p.gold ? 1.7 : 1.02) * pickupScale(p.z)
+      const pool = p.gold ? stage.gold : stage.stars
+      pool.add(p.x, y, p.z, 0, t * 2.2 + p.z * 0.2, 0, size)
+    }
+    for (const p of run.gifts) if (seen(p.z, 330, 6)) {
+      stage[`gift_${p.kind}`].add(p.x, p.y + Math.sin(t * 2 + p.z) * 0.3, p.z, 0, Math.sin(t * 1.4) * 0.5, 0, 1.15 * pickupScale(p.z))
+    }
+    for (const p of run.letters) if (seen(p.z, 330, 6)) {
+      const scale = pickupScale(p.z)
+      stage.letters.add(p.x, p.y + Math.sin(t * 2) * 0.35, p.z, 0, t * 1.6, 0.08, 1.7 * scale)
+      stage.rings.add(p.x, p.y, p.z, 0, 0, t, 2.6 * scale)
+    }
     for (const p of run.rings) if (seen(p.z, 300, 6)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)
     for (const d of run.drafts) if (seen(d.z, 360, 26)) {
-      const n = 11
-      for (let i = 0; i < n; i++) { const u = (i / n + t * 0.16 + d.seed) % 1, y = d.y + u * (d.top - d.y), r = d.r * (0.62 + 0.3 * Math.sin(u * 7 + i)), k = Math.sin(u * Math.PI); stage.curls.add(d.x, y, d.z, 0, t * 1.9 + i * 2.4, 0, [r, 1.5 + k * 0.9, r * 1.4])
-        for (let j = 0; j < 7; j++) { const v = (j / 7 + t * 0.34 + d.seed) % 1, a = j * 2.4 + t * 1.2, q = d.r * 0.55; stage.scraps.add(d.x + Math.cos(a) * q, d.y + v * (d.top - d.y), d.z + Math.sin(a) * q * 1.4, t * 3 + j, a, 0, 1.1 * Math.sin(v * Math.PI), MINT); if (stage.place === 'reef') stage.bubbles.add(d.x + Math.cos(a * 1.7) * q * 1.3, d.y + v * (d.top - d.y), d.z + Math.sin(a * 1.7) * q * 1.6, 0, 0, 0, 0.35 + (j % 3) * 0.25) } }
+      const clock = stage.reduced ? 0 : t
+      const height = d.top - d.y
+      for (let i = 0; i < 11; i++) {
+        const u = (i / 11 + clock * 0.16 + d.seed) % 1
+        const radius = d.r * (0.62 + 0.3 * Math.sin(u * 7 + i))
+        stage.curls.add(d.x, d.y + u * height, d.z, 0, clock * 1.9 + i * 2.4, 0,
+          [radius, 1.5 + Math.sin(u * Math.PI) * 0.9, radius * 1.4])
+      }
+      if (!d.claimed && d.z < s.z) {
+        for (let i = 0; i < 5; i++) {
+          const u = (i / 5 + clock * 0.12) % 1
+          stage.liftMarkers.add(d.x, d.y + u * height, d.z, 0, 0, 0,
+            d.r / 3 * Math.min(1, Math.sin(u * Math.PI) * 3))
+        }
+      }
+      // One orbit per column, independent of the number of ribbon segments.
+      for (let j = 0; j < 7; j++) {
+        const v = (j / 7 + clock * 0.34 + d.seed) % 1, a = j * 2.4 + clock * 1.2
+        const q = d.r * 0.55, y = d.y + v * height
+        stage.scraps.add(d.x + Math.cos(a) * q, y, d.z + Math.sin(a) * q * 1.4,
+          clock * 3 + j, a, 0, 1.1 * Math.sin(v * Math.PI), MINT)
+        if (stage.place === 'reef') stage.bubbles.add(d.x + Math.cos(a * 1.7) * q * 1.3, y,
+          d.z + Math.sin(a * 1.7) * q * 1.6, 0, 0, 0, 0.35 + (j % 3) * 0.25)
+      }
     }
     for (const w of run.gusts) if (seen(w.z, 200, 60)) for (let i = 0; i < 26; i++) { const u = ((i * 0.381 + t * 0.9) % 1), x = w.dir * (u * 96 - 48); stage.streaks.add(x, 5 + ((i * 7.3) % 34), w.z - ((i * 13.7) % w.len), 0, w.dir > 0 ? 0 : Math.PI, 0, [2.4, 2.6, 1]) }
     // speed you can see: strips of air, more of them the faster you go

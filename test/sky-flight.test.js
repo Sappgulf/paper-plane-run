@@ -103,3 +103,29 @@ test.each([
   const events = stepFlight(s, { x: 0, y: 0 }, 0.01, open())
   expect(events.find(e => e.t === 'flare')?.pay ?? 0).toBe(stars)
 })
+
+test('releasing a hard bank settles within five metres without snapping to a stop', () => {
+  const s = createFlight()
+  fly(s, { x: 1, y: 0 }, 0.6)
+  const start = s.x
+  fly(s, { x: 0, y: 0 }, 1)
+  expect(s.x - start).toBeGreaterThan(2)
+  expect(s.x - start).toBeLessThan(5)
+})
+
+test.each([[0, 1], [4, 0], [10, 0]])('updraft at %im offset awards its centre once or never', (x, count) => {
+  const s = createFlight()
+  const events = fly(s, { x: 0, y: 0 }, 1.6, open({ drafts: [{ x, z: -20, r: 9, top: 41 }] }))
+  expect(events.filter(e => e.t === 'core')).toHaveLength(count)
+  expect(events.filter(e => e.t === 'draft')).toHaveLength(x < 9 ? 1 : 0)
+})
+
+test('a barrel roll dodges a building as well as moving traffic', () => {
+  const wall = { t: 0, x: 1, z: -4, y0: 0, y1: 30, a: 3, b: 1, c: 1, s: 0, kind: 'house' }
+  for (const rolling of [false, true]) {
+    const s = createFlight()
+    if (rolling) tryRoll(s, 1, false, [])
+    fly(s, { x: 0, y: 0 }, 0.8, open({ hits: [{ ...wall }] }))
+    expect(s.folds).toBe(rolling ? 3 : 2)
+  }
+})

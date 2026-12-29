@@ -93,3 +93,12 @@ describe('nothing holds the plane', () => {
     }
   })
 })
+
+test('crossing the gold arrows banks the updraft bonus just once', () => {
+  const run = createRun({ seed: 8 })
+  run.launch(0.8)
+  run.drafts = [{ x: 0, z: run.s.z - 1, r: 9, top: 41 }]
+  for (let i = 0; i < 8; i++) run.step({ x: 0, y: 0 }, 0.01)
+  expect(run.events.filter(e => e.t === 'core')).toHaveLength(1)
+  expect(run.s.stars).toBe(3)
+})

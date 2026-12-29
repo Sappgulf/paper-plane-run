@@ -118,7 +118,7 @@ function boot() {
   const flying = () => state === 'flying' && !paused && !hidden
 
   const dropStick = () => { stick.id = null; stick.x = stick.y = 0; stickEl?.classList.add('hidden') }
-  const letGo = () => { keys.clear(); dropStick(); held.tuck = false; held.tuckId = null; held.mouse = false }
+  const letGo = () => { keys.clear(); aim.live = false; taps.left = taps.right = 0; dropStick(); held.tuck = false; held.tuckId = null; held.mouse = false }
   const doRoll = (dir = 0, up = false) => { if (flying()) run.roll(dir, up) }
 
   // A tablet with a trackpad reports a fine pointer until a finger lands on it.
@@ -136,6 +136,7 @@ function boot() {
     try { canvas.setPointerCapture(e.pointerId) } catch { /* synthetic pointer */ }
   })
   canvas.addEventListener('pointermove', (e) => {
+    if (!flying()) return
     if (e.pointerId === stick.id) {
       const R = settings.largeStick ? 78 : 58, dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy), k = l > R ? R / l : 1
       stick.x = (dx * k) / R; stick.y = (-dy * k) / R
@@ -242,7 +243,6 @@ function boot() {
     if (!v && state === 'flying') wake = 0.9
     if (v) {
       letGo()
-      taps.left = taps.right = 0
       const s = run.s
       s.queuedRoll = null
       const zone = run.zoneAt(s.z)
@@ -371,6 +371,14 @@ function boot() {
       case 'ring': if (kind === 'race') {
         if (e.ok) { const row = run.ringsInRow = (run.ringsInRow ?? 0) + 1; audio.hoopWhoosh?.(); if (row % 5 === 0) audio.starStreak?.(Math.min(4, row / 5)); show.punch(0.55); show.burst(s.x, s.y, s.z - 2, 12, { gold: true, vz: -s.v * 0.7 }); if (row % 5 === 0) hud.call(`${row} rings in a row`, { rank: 2, tone: 'gold' }); if (settings.haptics) Haptic.collect() } else { run.ringsInRow = 0; audio.windGust?.(); hud.call(`Missed a ring  +${MISS} s`, { rank: 5, tone: 'bad', time: 1.3 }); if (settings.haptics) Haptic.nearMiss() }
       } else if (e.ok) { audio.hoopWhoosh?.(); show.burst(s.x, s.y, s.z, 12, { vz: -s.v * 0.7 }); hud.call('Through the ring  +1★', { rank: 2 }) } break
+      case 'core':
+        audio.hoopWhoosh?.()
+        hud.starPop()
+        hud.call(`Perfect lift  +${e.pay}★`, { rank: 3, tone: 'gold' })
+        show.punch(0.55)
+        show.burst(s.x, s.y - 1, s.z, 16, { gold: true, speed: 6, up: 9, vz: -s.v * 0.7 })
+        if (settings.haptics) Haptic.collect()
+        break
       case 'draft': audio.windGust?.(); hud.call('Rising air', { rank: 1, tone: 'sky' }); break
       case 'flare': audio.flare?.(e.charge); show.punch(0.5 + e.charge * 0.6); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
       case 'skim': audio.gateClear?.(); hud.call(`Skimming  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
@@ -527,7 +535,7 @@ function boot() {
     if (!passed && s.dist > end) { passed = true; audio.newRecord?.(); hud.call(`You beat ${friend.name}!`, { rank: 8, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 40, { gold: true, speed: 14, vz: -s.v }) }
   }
   /** Three quiet tips on a pilot's very first flight, then never again. */
-  const firstHints = () => [[10, 82, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [98, 172, 'Green streamers lift you', 'You always sink a little, so ride them when you can.'], [186, 246, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
+  const firstHints = () => [[10, 82, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [98, 172, 'Green streamers lift you', 'Aim for the gold arrows to earn 3 stars.'], [186, 246, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
   function hintFirst() { const h = firstHints().find(([a, b]) => run.s.dist > a && run.s.dist < b); hud.lesson(h ? h[2] : '', h ? h[3] : ''); if (run.s.dist > 260) firstFlight = false }
   const goalWord = (k) => ({ 'near-miss': 'Close calls', 'star-trail': 'Stars', 'shortcut-gates': 'Arches' })[k] ?? 'Goal'
   const telemetry = (done) => ({ completed: done, nearMisses: run.s.stats.nearMisses, shortcutGatesCleared: run.s.stats.threads, shortcutGatesTotal: 3, formationsCleared: run.s.stats.gauntlets, shieldUsed: !!run.s.usedShield, collectedJourneyStars: run.s.stars, rivalBeaten: done && !!rival && getRivalRaceResult(rival).won })

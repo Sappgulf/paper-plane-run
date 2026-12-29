@@ -165,7 +165,7 @@ export function createRun(o = {}) {
       const c = run.chunks.find((q) => q.gates.includes(g.g)); if (c) c.gates.forEach((q) => { q.done = true })
       s.stats.gauntlets = Math.floor(s.stats.threads / 3)
     }
-    for (const g of ev) if ((g.t === 'flare' || g.t === 'skim' || g.t === 'loop') && !g.banked) { g.banked = true; g.pay = g.pay ?? 4; s.stars += g.pay; s.bonus += g.pay * 2 }
+    for (const g of ev) if ((g.t === 'core' || g.t === 'flare' || g.t === 'skim' || g.t === 'loop') && !g.banked) { g.banked = true; g.pay = g.pay ?? 4; s.stars += g.pay; s.bonus += g.pay * 2 }
 
     // stars, gifts, letters
     const pull = 2.6 + (s.fx.magnetBonus ?? 0) * 3.4 + (s.magnet > 0 ? 17 : 0) + (s.fever > 0 ? 5 : 0) + (s.loopT > 0 ? 12 : 0)

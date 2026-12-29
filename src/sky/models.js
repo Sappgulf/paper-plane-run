@@ -88,6 +88,15 @@ export const sailsModel = () => cut((g) => { for (let i = 0; i < 4; i++) { const
 export const trainModel = () => cut((g) => { for (let i = 0; i < 6; i++) { const x = i * 7.4; g.box(x, 0.4, 0, 6.8, i ? 2.7 : 2.3, 2.5, i ? 0xc9463c : 0x3a4c74, { pat: i ? PAT.windows : 0, top: i ? 0xf2e4cc : 0x2c3a5c }); if (!i) { g.drum(-1.8, 2.6, 0, 0.45, 0.6, 1.4, 7, 0x2c3a5c); g.box(1.8, 2.6, 0, 2.6, 1.2, 2.5, 0xc9463c, { top: 0xf2e4cc }) } } })
 export const beamModel = () => cut((g) => { const R = 46; g.tri([0, 0, 0], [R, -3, 5], [R, 3, 5], 0xffe9b0, { plain: true, glow: 0.9 }); g.tri([0, 0, 0], [R, 3, -5], [R, -3, -5], 0xffe9b0, { plain: true, glow: 0.9 }); g.tri([0, 0, 0], [R, 3, 5], [R, 3, -5], 0xffe9b0, { plain: true, glow: 0.9 }) })
 export const hookModel = () => cut((g) => { g.box(0, -11, 0, 0.12, 11, 0.12, 0x4d4452); g.box(0, -14.6, 0, 6, 2.8, 2.8, 0x4a87a0, { pat: PAT.planks, floor: true }); g.box(0, -11.8, 0, 3, 0.2, 0.2, 0x4d4452) })
+// Two facets per side make the lift marker read as folded paper from below.
+export const liftMarkerModel = () => cut((g) => {
+  for (const side of [-1, 1]) {
+    const peak = [0, 0.72, 0], fold = [0, 0.08, 0.32], tip = [side, -0.12, 0]
+    const opts = { plain: true, glow: 0.45 }
+    both(g, peak, tip, fold, side < 0 ? 0xffed99 : 0xffb630, opts)
+    both(g, fold, tip, [side * 0.86, -0.52, -0.15], 0xb76819, opts)
+  }
+})
 export const ribbonModel = () => cut((g) => { // one curl of rising air, a thin streamer that narrows at both ends
   const N = 16; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 1.1, u = ((i + 1) / N) * Math.PI * 1.1, w = (k) => 0.42 * Math.sin((k / N) * Math.PI), P = (a, k, d) => [Math.cos(a), k * 0.13 + d, Math.sin(a)]; g.quad(P(t, i, -w(i) * 0.5), P(u, i + 1, -w(i + 1) * 0.5), P(u, i + 1, w(i + 1) * 0.5), P(t, i, w(i) * 0.5), i > N - 5 ? 0xf4fff2 : 0xa9eebc, { plain: true, glow: 0.7 }) } })
 export const scrapModel = () => cut((g) => { g.tri([-0.3, -0.2, 0], [0.3, -0.25, 0.05], [0.05, 0.35, 0], 0xffffff, { plain: true }); g.tri([0.3, -0.25, 0.05], [-0.3, -0.2, 0], [0.05, 0.35, 0], 0xe8e0d4, { plain: true }) })

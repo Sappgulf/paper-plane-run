@@ -118,6 +118,7 @@ in vec3 vN; in vec4 vCol; in vec4 vUv; flat in vec4 vFx; in vec3 vW; in vec4 vSh
 uniform sampler2D uGrain; uniform sampler2DShadow uShadow;
 flat in float vStill;
 uniform float uShadowOn, uTime, uNight, uFogK, uOpacity, uEdge, uSnow, uWet, uDeep;
+uniform vec4 uPilot;
 uniform vec3 uCam, uSun, uSunCol, uAmbSky, uAmbGround, uWaterA, uWaterB, uFlash;
 ${SKY_FN}
 layout(location=0) out vec4 outColor;
@@ -132,6 +133,14 @@ float sh(vec3 c){
   return s*0.25;
 }
 void main(){
+  // Cut only fixed scenery between the lens and the wings. Keep the
+  // ground intact on low passes and leave the shadow pass untouched.
+  if (vStill > 0.5 && uPilot.w > 0.0 && vW.z > uPilot.z - uPilot.w && vW.y > uPilot.y - 0.6) {
+    float along = clamp((uCam.z - vW.z) / max(0.1, uCam.z - uPilot.z), 0.0, 1.0);
+    vec2 offset = vW.xy - mix(uCam.xy, uPilot.xy, along);
+    float radius = 0.45 + 2.9 * along;
+    if (dot(offset, offset) < radius * radius) discard;
+  }
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(vW - uCam);
@@ -441,6 +450,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   const U = {
     uGrain: { value: grain }, uShadow: { value: depthTexture }, uShadowOn: f1(1), uShadowM: { value: new Matrix4() },
     uTime: f1(), uNight: f1(), uFogK: f1(0.0034), uEdge: f1(1), uSnow: f1(), uWet: f1(), uDeep: f1(),
+    uPilot: { value: new Vector4(0, 0, 0, 0) },
     uBend: { value: new Vector4(0, 0.0004, 0, 0) }, uCam: v3(), uSun: v3(), uSunView: v3(),
     uSunCol: v3(), uAmbSky: v3(), uAmbGround: v3(), uSkyTop: v3(), uSkyMid: v3(), uSkyLow: v3(), uSunGlow: v3(),
     uWaterA: v3(), uWaterB: v3(), uFlash: v3(), uFloorLight: v3(),

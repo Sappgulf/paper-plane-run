@@ -31,7 +31,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
   const folds = diff.folds + e.guardianCharges
   return {
     diff, fx: e, twist,
-    x: 0, y: 17, z: 0, vx: 0, vy: 0, v: diff.speedBase, pitch: 0, bank: 0, yaw: 0, roll: 0,
+    x: 0, y: 17, z: 0, vx: 0, vy: 0, v: diff.speedBase, pitch: 0, bank: 0, steered: false, yaw: 0, roll: 0,
     dist: 0, time: 0, alive: true, done: false, reason: '',
     folds, maxFolds: folds, safe: 0, shield: 0, boost: 0, magnet: 0, grace: 0,
     tuck: 0, tucking: false, tuckTime: 0, tuckDrop: 0, flareGlow: 0,
@@ -131,9 +131,15 @@ export function stepFlight(s, input, dt, world, ev = []) {
   s.v = clamp(s.v + dv * dt, 9, trim + 34)
 
   // --- bank
-  s.bank = ease(s.bank, ix * (1.08 - s.tuck * 0.35), 5.6 * fx.accelMul * (s.wobble > 0 ? 0.5 : 1), dt)
+  // Ease out of a turn faster than entering it, including a thumb sliding
+  // back through neutral. Keep the full bank and turn radius at full input.
+  // Preserve the slingshot's lateral impulse until the pilot takes control.
+  if (ix !== 0) s.steered = true
+  const centering = s.steered ? clamp(1 - Math.abs(ix) * 2, 0, 1) : 0
+  const rollRate = (5.6 + 4.4 * centering) * fx.accelMul * (s.wobble > 0 ? 0.5 : 1)
+  s.bank = ease(s.bank, ix * (1.08 - s.tuck * 0.35), rollRate, dt)
   const side = (0.62 * s.v + 9) * Math.sin(s.bank) * 1.05
-  s.vx = ease(s.vx, side, 7.5, dt)
+  s.vx = ease(s.vx, side, 7.5 + 4 * centering, dt)
 
   // --- sink
   const slow = Math.max(0, (19 - s.v) / 7)
@@ -152,6 +158,12 @@ export function stepFlight(s, input, dt, world, ev = []) {
     if (q < 1 && s.y < d.top) { const k = (1 - q * 0.55) * clamp((d.top - s.y) / 7, 0, 1); s.lift = Math.max(s.lift, 21 * k * fx.updraftStrengthMul * (world.lift ?? 1)); draft = d }
   }
   if (draft && !draft.used) { draft.used = true; s.stats.updrafts++; ev.push({ t: 'draft', d: draft }) }
+  // Cross the inner third of the column for a precision bonus. The outer
+  // stream still lifts the plane, and circling through cannot pay twice.
+  if (draft && !draft.claimed && Math.hypot(s.x - draft.x, s.z - draft.z) <= draft.r / 3) {
+    draft.claimed = true
+    ev.push({ t: 'core', pay: 3 })
+  }
   s.inDraft = !!draft
   vyWant += s.lift
   s.vy = ease(s.vy, vyWant, s.tucking ? 9 : 5.2, dt)
@@ -269,7 +281,7 @@ function hitWorld(s, hits, ev) {
       // One wall costs one fold. While the paper flashes, or a tailwind carries it, the plane brushes past
       // and is never held back, or it could be pinned between a wall and the edge of the valley.
       const fast = s.boost > 0 || s.grace > 0
-      if (fast || s.safe > 0) {
+      if (fast || s.safe > 0 || s.rollT > 0 || s.loopT > 0) {
         s.x += nx * push * 0.25; s.y += ny * push * 0.25; s.safe = Math.max(s.safe, 0.15); h.met = true
         if (fast && !h.hot) { h.hot = 1; ev.push({ t: 'glance' }) }
         continue

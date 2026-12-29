@@ -19,7 +19,8 @@ for a short tailwind. The plane is flying on the same frame you release. See
 
 **Height is fuel.** A paper plane only ever falls. Diving turns height into speed and
 climbing spends that speed again, always at a loss. Green streamers mark rising air,
-the only free height there is. The air close to the ground holds you up for a few
+the only free height there is. Cross the centre of the column marked by gold
+arrows to earn three stars once per updraft. The air close to the ground holds you up for a few
 seconds, then wears out. See [`src/sky/flight.js`](src/sky/flight.js).
 
 **Tuck and flare.** Hold to fold the wings and drop fast. Let go and the speed comes
