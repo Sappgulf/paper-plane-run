@@ -123,6 +123,24 @@ export const ribbonModel = () => cut((g) => { // one curl of rising air, a thin 
   const N = 16; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 1.1, u = ((i + 1) / N) * Math.PI * 1.1, w = (k) => 0.42 * Math.sin((k / N) * Math.PI), P = (a, k, d) => [Math.cos(a), k * 0.13 + d, Math.sin(a)]; g.quad(P(t, i, -w(i) * 0.5), P(u, i + 1, -w(i + 1) * 0.5), P(u, i + 1, w(i + 1) * 0.5), P(t, i, w(i) * 0.5), i > N - 5 ? 0xf4fff2 : 0xa9eebc, { plain: true, glow: 0.7 }) } })
 export const scrapModel = () => cut((g) => { g.tri([-0.3, -0.2, 0], [0.3, -0.25, 0.05], [0.05, 0.35, 0], 0xffffff, { plain: true }); g.tri([0.3, -0.25, 0.05], [-0.3, -0.2, 0], [0.05, 0.35, 0], 0xe8e0d4, { plain: true }) })
 export const dartModel = () => cut((g) => { both(g, [0.18, 0, 0.7], [-0.18, 0, 0.7], [0, 0, -0.9], 0x3a4c74, { glow: 0.3 }) })
+// Two folded crests trail the wingtips, tapering to points behind the plane.
+export const wakeModel = () => cut(g => {
+  const foam = { plain: true, glow: 0.48 }
+  for (const side of [-1, 1]) {
+    const section = i => {
+      const t = i / 8, x = 0.85 + 3 * t, z = 1 + 7 * t
+      const w = Math.sin(Math.PI * t) * 0.28
+      return [[side * (x - w), 0, z], [side * x, w * 0.85, z], [side * (x + w), 0, z]]
+    }
+    let a = section(0)
+    for (let i = 1; i <= 8; i++) {
+      const b = section(i)
+      g.quad(a[0], b[0], b[1], a[1], 0x8ce3ef, foam)
+      g.quad(a[1], b[1], b[2], a[2], 0xfffdf3, foam)
+      a = b
+    }
+  }
+})
 // Four tapered paper ribbons with a raised fold down each spine.
 export const haloModel = () => cut((g) => {
   const point = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z]

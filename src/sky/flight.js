@@ -6,6 +6,8 @@
  * falls. Height buys speed, speed buys height back at a loss, and rising air
  * is the only free gift.
  */
+export const SKIM_STEP = 38
+export const SKIM_MAX = 5
 export const EDGE_X = 40
 export const TOP_Y = 46
 const G = 25
@@ -40,7 +42,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
     wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0, chases: 0 },
+    stats: { wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
   }
 }
 
@@ -221,7 +223,8 @@ export function stepFlight(s, input, dt, world, ev = []) {
 
   // --- the ground
   const h = world.ground(s.x, s.z)
-  if (s.y < h + 0.75) {
+  const grounded = s.y < h + 0.75
+  if (grounded) {
     if (h - world.ground(px, pz) > 2.2) { // flew into the side of a terrace: shoved back toward the valley
       s.x = px - Math.sign(px || 1) * 0.8; s.vx = -Math.sign(px || 1) * 14; hurt(s, 'Clipped the hillside', ev)
       s.y = Math.max(s.y, world.ground(s.x, s.z) + 0.8)
@@ -235,11 +238,17 @@ export function stepFlight(s, input, dt, world, ev = []) {
 
   // --- skimming
   const low = s.y - h
-  if (low < 3.6 && s.v > 16) {
-    s.skim += s.v * dt
-    const tier = Math.min(5, Math.floor(s.skim / 38))
+  if (grounded || s.safe > 0 || low > 5.5) {
+    if (!grounded && s.safe <= 0 && s.skimTier && s.vy > 0) {
+      s.stats.cleanExits++
+      ev.push({ t: 'skimExit', pay: 1 + s.skimTier })
+    }
+    s.skim = 0; s.skimTier = 0
+  } else if (low < 3.6 && s.v > 16) {
+    s.skim += pz - s.z
+    const tier = Math.min(SKIM_MAX, Math.floor(s.skim / SKIM_STEP))
     if (tier > s.skimTier) { s.skimTier = tier; s.stats.skims++; ev.push({ t: 'skim', tier, pay: 1 + s.fx.skimTierStarBonus }) }
-  } else if (low > 5.5) { s.skim = 0; s.skimTier = 0 }
+  }
 
   // --- second wind
   if (s.winds2 > 0 && low < 5 && s.v < 17 && s.alive) { s.winds2--; s.vy = 15; s.v = Math.max(s.v, trim); s.pitch = 0.3; s.safe = Math.max(s.safe, 0.6); ev.push({ t: 'secondWind' }) }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createFlight, tryRoll } from '../src/sky/flight.js'
 import { meetFoe, wakeFoe } from '../src/sky/foes.js'
-import { gift } from '../src/sky/run.js'
+import { createRun, gift } from '../src/sky/run.js'
 
 const kite = ({ x, y, z }) => wakeFoe({ kind: 'kite', x, y, z })
 
@@ -40,4 +40,13 @@ test.each([['shield', 19.6], ['boost', 3.6], ['magnet', 10]])('%s carries time u
   expect(s[kind]).toBeCloseTo(duration + 1)
   gift(s, kind, [])
   expect(s[kind]).toBeCloseTo(duration * 1.5)
+})
+
+test('a flare on the finishing step is paid before arrival', () => {
+  const run = createRun({ kind: 'tutorial', length: 100 })
+  run.launch(1)
+  Object.assign(run.s, { z: -99.99, y: 18, tucking: true, tuckTime: 1 })
+  const events = run.step({ x: 0, y: 0 }, 1 / 60)
+  expect(run.ended).toBe(true)
+  expect(run.s.stars).toBe(events.find(e => e.t === 'flare').pay)
 })

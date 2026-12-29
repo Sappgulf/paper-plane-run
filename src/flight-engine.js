@@ -401,7 +401,14 @@ function boot() {
         break
       case 'draft': audio.windGust?.(); hud.call('Rising air', { rank: 1, tone: 'sky' }); break
       case 'flare': audio.flare?.(e.charge); show.punch(0.5 + e.charge * 0.6); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
-      case 'skim': audio.gateClear?.(); hud.call(`Skimming  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
+      case 'skim': audio.gateClear?.(); hud.call(`Skim ${e.tier}  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
+      case 'skimExit':
+        audio.starStreak?.(Math.min(4, e.pay))
+        hud.starPop()
+        hud.call(`Clean climb  +${e.pay}★`, { rank: 3, tone: 'gold' })
+        show.burst(s.x, s.y - 0.6, s.z, 14, { gold: true, vz: -s.v * 0.7 })
+        if (settings.haptics) Haptic.nearMiss()
+        break
       case 'perfectRoll':
         audio.nearMiss?.(s.combo)
         hud.starPop()
@@ -711,6 +718,7 @@ function boot() {
     box.innerHTML = ''
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
+    if (s.stats.skims) rows.push(['Skim tiers', s.stats.cleanExits ? `${s.stats.skims} · ${s.stats.cleanExits} clean climb${s.stats.cleanExits === 1 ? '' : 's'}` : String(s.stats.skims)])
     if (s.stats.perfectRolls) rows.push(['Perfect rolls', String(s.stats.perfectRolls)])
     if (s.stats.threads) rows.push(['Arches', s.stats.perfectArches ? `${s.stats.threads} · ${s.stats.perfectArches} perfect` : String(s.stats.threads)])
     if (s.stats.wingmateStars) rows.push(['Wingmates gathered', `${s.stats.wingmateStars}★`])

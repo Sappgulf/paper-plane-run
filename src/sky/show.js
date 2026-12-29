@@ -239,9 +239,14 @@ export function createShow(stage) {
   const skim = (run, dt) => {
     const s = run.s; if (!s.alive || stage.reduced) return
     const g = run.world.ground(s.x, s.z), low = s.y - g
-    if (low > 4.2 || s.v < 16 || (skimT -= dt) > 0) return
-    skimT = 0.045
+    if (low > 4.2 || s.v < 16) return
     const wet = run.world.water(s.x, s.z), near = 1 - clamp((low - 1) / 3.2, 0, 1)
+    if (wet && near > 0) {
+      const yaw = -Math.atan2(s.vx, s.v)
+      stage.wakeFoam.add(s.x, g + 0.09, s.z, 0, yaw, 0, [0.65 + near * 0.5, near, near * Math.min(1.3, s.v / 24)])
+    }
+    if ((skimT -= dt) > 0) return
+    skimT = 0.045
     if (wet) { for (const q of [-1, 1]) show.burst(s.x + q * 1.1, g + 0.2, s.z + 2.4, near > 0.4 ? 2 : 1, { speed: 2.2, vx: q * 3.5, up: 3 + near * 4, life: 0.55, size: 0.55, colors: WET }); if (Math.random() < 0.5) show.ripple(s.x, g + 0.08, s.z + 2, 2 + near * 2, 0.8) } else show.burst(s.x + (Math.random() - 0.5) * 3, g + 0.3, s.z + 2.5, near > 0.4 ? 2 : 1, { speed: 3, up: 3 + near * 3, life: 0.8, size: 0.6, colors: DUST[stage.place] })
   }
   /** Angles that point a model's nose from b to a. */

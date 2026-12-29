@@ -1,6 +1,6 @@
 /** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
 import { LEG, PLACE_NAMES } from './course.js'
-import { comboWindow, flareReward } from './flight.js'
+import { comboWindow, flareReward, SKIM_MAX, SKIM_STEP } from './flight.js'
 
 const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
 export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
@@ -23,6 +23,9 @@ export function createHud(root) {
   el.name = el.place.querySelector('.fh-name'); el.fill = el.place.querySelector('i'); el.rival = el.place.querySelector('em'); el.next = el.place.querySelector('.fh-next')
 
   el.ruler = h('div', 'fh-ruler', '<span class="fh-air"></span><span class="fh-ground"></span><span class="fh-me"></span>')
+  el.skim = h('div', 'fh-skim', '<b></b><i></i>')
+  el.skim.hidden = true
+  el.ruler.append(el.skim)
   el.ruler.setAttribute('role', 'img')
   el.air = el.ruler.querySelector('.fh-air')
   el.me = el.ruler.querySelector('.fh-me'); el.ground = el.ruler.querySelector('.fh-ground')
@@ -80,6 +83,15 @@ export function createHud(root) {
         el.air.dataset.height = `${v}m`
         el.ruler.setAttribute('aria-label', `${v} metres above ground`)
       })
+      const skimming = s.skim >= 2
+      set('skimming', skimming, v => { el.skim.hidden = !v })
+      if (skimming) {
+        const progress = s.skimTier === SKIM_MAX ? 1 : (s.skim % SKIM_STEP) / SKIM_STEP
+        el.skim.lastChild.style.transform = `scaleX(${progress.toFixed(2)})`
+        set('skimLabel', s.skimTier ? `Climb +${1 + s.skimTier}★` : `Skim ${Math.ceil(SKIM_STEP - s.skim)}m`, v => {
+          el.skim.firstChild.textContent = v
+        })
+      }
       set('diving', s.tucking, v => { el.dive.hidden = !v })
       if (s.tucking) {
         const { charge, low, pay } = flareReward(s, clearance)

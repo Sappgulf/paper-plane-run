@@ -177,3 +177,31 @@ test('a fatal tuck retains its cause for the debrief after ground recovery clear
   expect(s.tucking).toBe(false)
   expect(s.crashedTucked).toBe(true)
 })
+
+describe('low passes', () => {
+  const tick = s => stepFlight(s, { x: 0, y: 0 }, 1 / 60, open(), [])
+  test('a loop counts only forward metres', () => {
+    const s = Object.assign(createFlight(), { y: 2, loopT: 0.94 })
+    const z = s.z
+    tick(s)
+    expect(s.skim).toBeCloseTo(z - s.z, 6)
+  })
+  test.each([1, 3])('ground contact breaks the pass with %i folds left', folds => {
+    const s = Object.assign(createFlight(), { folds, y: 0.6, skim: 37.95, v: 36 })
+    expect(tick(s).some(e => e.t === 'skim')).toBe(false)
+    expect(s.skim).toBe(0)
+  })
+  test('a clean climb banks one exit bonus and the purse improves the tier', () => {
+    const s = Object.assign(createFlight({ fx: { skimTierStarBonus: 2 } }), { y: 2, skim: 37.95 })
+    expect(tick(s)).toContainEqual(expect.objectContaining({ t: 'skim', pay: 3 }))
+    Object.assign(s, { y: 5.48, vy: 6 })
+    expect(tick(s)).toContainEqual(expect.objectContaining({ t: 'skimExit', pay: 2 }))
+    expect(tick(s).some(e => e.t === 'skimExit')).toBe(false)
+    expect(s.skimTier).toBe(0)
+  })
+  test('a falling floor cannot earn a pull-up bonus', () => {
+    const s = Object.assign(createFlight(), { y: 7, vy: -2, skim: 42, skimTier: 1 })
+    expect(tick(s).some(e => e.t === 'skimExit')).toBe(false)
+    expect(s.skim).toBe(0)
+  })
+})

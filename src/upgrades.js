@@ -197,7 +197,7 @@ export const UPGRADES = [
     id: 'purse',
     name: 'Skim Purse',
     icon: '👝',
-    blurb: 'Skimming the water or the rooftops pays one more star per level',
+    blurb: 'Each 38m skim tier pays +1★ per level. Climb clear for a bonus',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.purse,
   },
