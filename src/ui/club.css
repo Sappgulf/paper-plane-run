@@ -534,3 +534,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #journey-restart,.journey-card > .back-btn { grid-column:1 / -1; margin:0; }
   .journey-card > .back-btn { justify-self:center; }
 }
+
+.upgrade-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.upgrade-filter-row .result-count { margin: 0; }
+#upgrade-affordable {
+  min-height: 44px; padding: 5px 12px; border: 1px solid var(--club-rule);
+  border-radius: 6px; font: inherit; font-size: 12px; font-weight: 800;
+  color: var(--club-blue); background: #fffdf5; cursor: pointer;
+}
+#upgrade-affordable::before { content: '☆ '; }
+#upgrade-affordable[aria-pressed=true] { background: var(--club-blue); color: var(--paper); }
+#upgrade-affordable[aria-pressed=true]::before { content: '★ '; color: #ffd16b; }
+#upgrade-feedback:empty { display: none; }
+#upgrade-feedback { margin: 6px 0; padding: 9px; background: #e3f2e8; color: #234d42; border-left: 3px solid #438865; font-weight: 800; font-size: 13px; }
+.upgrade-card .u-bars i { flex: 1; max-width: 34px; height: 6px; }
+.upgrade-card .u-bars i.on { background: #238071; box-shadow: none; }
+.upgrade-card .u-effect-next { color: #176559; }
+.upgrade-card .u-effects { border-top: 1px dashed var(--club-rule); padding-top: 7px; }
+.upgrade-card .u-buy { min-height: 44px; max-width: 126px; }
+#upgrade-feedback.save-error { color: #882f20; background: #fff0dc; border-color: #b04f27; }

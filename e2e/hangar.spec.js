@@ -288,3 +288,21 @@ test('flight guide contains keyboard focus and returns it on close', async ({ pa
   await expect(page.locator('#flight-guide')).toBeHidden()
   await expect(page.locator('#flight-guide-btn')).toBeFocused()
 })
+
+test('affordable folds update after purchase and reset without losing the saved rank', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('paper-plane-run-wallet', '10')
+    localStorage.setItem('paper-plane-run-wallet-migrated', '1')
+  })
+  await openApp(page)
+  await tap(page.locator('#hangar-btn'))
+  const filter = page.locator('#upgrade-affordable')
+  await tap(filter)
+  await expect(page.locator('.upgrade-card:not(.affordable)')).toHaveCount(0)
+  await tap(page.locator('[data-upgrade-id="handling"] .u-buy'))
+  await expect(page.locator('#upgrade-feedback')).toContainText('Rank 1 of 5 · 0★ left')
+  await expect(page.locator('#upgrade-empty')).toBeVisible()
+  await tap(page.locator('#upgrade-reset'))
+  await expect(filter).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('[data-upgrade-id="handling"] .u-bars')).toHaveText('1/5')
+})

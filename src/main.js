@@ -1078,6 +1078,31 @@ function renderSkins(statusMessage = '', forcedPlaneId = null) {
 let hangarFocusUpgradeId = null
 let hangarUpgradeTree = null
 let hangarUpgradeSearch = ''
+let affordableOnly = false
+
+function purchaseFold(upgrade) {
+  const result = buyUpgrade(upgrade.id)
+  const feedback = $('upgrade-feedback')
+  if (!result.ok) {
+    feedback.classList.add('save-error')
+    feedback.textContent = result.reason === 'refund'
+      ? 'Save failed. Check your star balance before trying again.'
+      : result.reason === 'storage' ? 'Could not save this fold. Your stars are safe.' : 'Upgrade unavailable. Check the updated price and requirements.'
+    renderUpgrades()
+    feedback.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  shellAudio.uiClick()
+  if (settings.haptics) Haptic.collect()
+  feedback.classList.remove('save-error')
+  feedback.textContent = `${upgrade.name} · Rank ${result.level} of ${upgrade.max} · ${getWallet()}★ left`
+  hangarFocusUpgradeId = upgrade.id
+  renderUpgrades()
+  if (!document.querySelector('.upgrade-card.upgrade-focus')) {
+    $('upgrade-affordable').focus({ preventScroll: true })
+    feedback.scrollIntoView({ block: 'nearest' })
+  }
+}
 
 function renderUpgrades() {
   refreshHangarWallet()
@@ -1085,28 +1110,22 @@ function renderUpgrades() {
   if (!grid) return
   grid.innerHTML = ''
   const wallet = getWallet()
-  const recommendation = nextRecommendedUpgrade(getAllUpgradeLevels(), UPGRADES)
+  const catalog = listUpgrades()
+  const levels = getAllUpgradeLevels()
+  const recommendation = nextRecommendedUpgrade(levels, UPGRADES)
   const pathBanner = describeEarlyPathBanner(recommendation, UPGRADES)
   const pathEl = document.createElement('div')
   pathEl.className = pathBanner.visible ? 'upgrade-path-banner' : 'upgrade-path-banner path-complete'
   pathEl.innerHTML = `<strong>${pathBanner.title}</strong><span>${pathBanner.body}</span>`
   if (pathBanner.visible && pathBanner.upgradeId) {
-    const rec = listUpgrades().find((item) => item.id === pathBanner.upgradeId)
+    const rec = catalog.find((item) => item.id === pathBanner.upgradeId)
     if (rec && !rec.maxed) {
       const recBtn = document.createElement('button')
       recBtn.type = 'button'
       recBtn.className = 'u-buy path-buy'
-      recBtn.textContent = rec.canAfford ? `Buy ${rec.name} · ${rec.cost}★` : `${rec.cost}★ needed`
+      recBtn.textContent = rec.canAfford ? `Buy ${rec.name} · ${rec.cost}★` : `${rec.cost - wallet}★ to go`
       recBtn.disabled = !rec.canAfford
-      recBtn.onclick = () => {
-        const res = buyUpgrade(rec.id)
-        if (res.ok) {
-          shellAudio.uiClick()
-          if (settings.haptics) Haptic.collect()
-          hangarFocusUpgradeId = rec.id
-          renderUpgrades()
-        }
-      }
+      recBtn.onclick = () => purchaseFold(rec)
       pathEl.appendChild(recBtn)
     }
   }
@@ -1123,7 +1142,6 @@ function renderUpgrades() {
       treeNav.appendChild(chip)
     }
   }
-  const levels = getAllUpgradeLevels()
   for (const chip of treeNav.children) {
     const active = chip.dataset.tree === (hangarUpgradeTree || '')
     chip.classList.toggle('active', active)
@@ -1146,13 +1164,17 @@ function renderUpgrades() {
   $('upgrade-reset').onclick = () => {
     hangarUpgradeSearch = ''
     hangarUpgradeTree = null
+    affordableOnly = false
     renderUpgrades()
     searchInput.focus()
   }
+  const affordableButton = $('upgrade-affordable')
+  affordableButton.setAttribute('aria-pressed', String(affordableOnly))
+  affordableButton.onclick = () => { affordableOnly = !affordableOnly; renderUpgrades() }
+  const maxed = id => catalog.some(u => u.id === id && u.maxed)
+  const goldReady = maxed('wingspan') && maxed('trail')
+  const feverReady = maxed('fever') && maxed('streak')
   const synergyBanner = (() => {
-    const gold = getAllUpgradeLevels()
-    const goldReady = gold.wingspan >= 3 && gold.trail >= 3
-    const feverReady = gold.fever >= 3 && gold.streak >= 3
     const text = goldReady && feverReady ? '✨ Double synergy active: gold trail and star rush' : goldReady ? '✨ Gold synergy active (Wide Wings + Paper Trail maxed)' : feverReady ? '🔥 Star rush synergy active (Fever Focus + Steady Hands maxed)' : null
     if (!text) return null
     const el = document.createElement('div')
@@ -1161,7 +1183,8 @@ function renderUpgrades() {
     return el
   })()
   if (synergyBanner) grid.appendChild(synergyBanner)
-  const upgrades = filterUpgradesByTree([...listUpgrades()], hangarUpgradeTree).filter((u) => {
+  const upgrades = filterUpgradesByTree(catalog, hangarUpgradeTree).filter((u) => {
+    if (affordableOnly && !u.canAfford) return false
     if (!hangarUpgradeSearch) return true
     const q = hangarUpgradeSearch.trim().toLowerCase()
     return u.name.toLowerCase().includes(q) || u.blurb.toLowerCase().includes(q) || u.id.toLowerCase().includes(q)
@@ -1178,11 +1201,12 @@ function renderUpgrades() {
   })
   $('upgrade-count').textContent = `${upgrades.length} of ${UPGRADES.length} folds${hangarUpgradeTree ? ' in this group' : ''}`
   $('upgrade-empty').hidden = upgrades.length > 0
+  $('upgrade-recommendation').hidden = Boolean(affordableOnly || hangarUpgradeTree || hangarUpgradeSearch.trim())
+  $('upgrade-empty').querySelector('strong').textContent = affordableOnly ? 'No affordable matches' : 'No folds found.'
   const affordableCount = upgrades.filter((u) => u.canAfford).length
   const intro = $('upgrades-intro')
   if (intro) {
-    const filtered = Boolean(hangarUpgradeTree || hangarUpgradeSearch.trim())
-    const allFresh = upgrades.every((u) => u.level === 0)
+    const filtered = Boolean(affordableOnly || hangarUpgradeTree || hangarUpgradeSearch.trim())
     if (!upgrades.length) {
       intro.textContent = 'No folds match these filters.'
     } else if (affordableCount > 0) {
@@ -1192,18 +1216,10 @@ function renderUpgrades() {
       intro.textContent = filtered
         ? 'All matching folds are maxed. Clear the filter to see other upgrades.'
         : 'Every fold maxed. The rest of the ladder is cosmetic now.'
-    } else if (wallet >= 10 && allFresh && !filtered) {
-      intro.textContent = 'Tip: Fold Handling or Lift Crease first. Sharper control makes longer runs.'
     } else {
       intro.textContent = 'Spend flight stars. Each rank sharpens the plane.'
     }
   }
-  const wingspan = upgrades.find((u) => u.id === 'wingspan')
-  const trail = upgrades.find((u) => u.id === 'trail')
-  const synergyGold = !!(wingspan?.maxed && trail?.maxed)
-  const fever = upgrades.find((u) => u.id === 'fever')
-  const streak = upgrades.find((u) => u.id === 'streak')
-  const synergyFever = !!(fever?.maxed && streak?.maxed)
   for (const u of upgrades) {
     const effect = describeUpgradeEffect(u.id, u.level)
     const card = document.createElement('div')
@@ -1230,19 +1246,12 @@ function renderUpgrades() {
         ? `Requires ${u.requiresName} Lv${u.requires.level}`
         : `Upgrade ${u.cost}★`
       action.disabled = !u.canAfford || lockedByRequirement
-      action.onclick = () => {
-        const res = buyUpgrade(u.id)
-        if (res.ok) {
-          shellAudio.uiClick()
-          if (settings.haptics) Haptic.collect()
-          hangarFocusUpgradeId = u.id
-          renderUpgrades()
-        }
-      }
+      action.setAttribute('aria-label', `${u.name} · ${action.textContent}`)
+      action.onclick = () => purchaseFold(u)
     }
     let blurb = u.blurb
-    if (synergyGold && (u.id === 'trail' || u.id === 'wingspan')) blurb += ' · ✨ Gold synergy active'
-    if (synergyFever && (u.id === 'fever' || u.id === 'streak')) blurb += ' · 🔥 Star rush synergy active'
+    if (goldReady && (u.id === 'trail' || u.id === 'wingspan')) blurb += ' · ✨ Gold synergy active'
+    if (feverReady && (u.id === 'fever' || u.id === 'streak')) blurb += ' · 🔥 Star rush synergy active'
     // Surface stacking synergy for wealth/luck even before max
     if (u.id === 'wealth') blurb += ' · Stacks with Lucky Scrap'
     if (u.id === 'luck') blurb += ' · Stacks with Gold Rush'
@@ -1257,10 +1266,10 @@ function renderUpgrades() {
     effects.className = 'u-effects'
     const current = document.createElement('div')
     current.className = 'u-effect-current'
-    current.textContent = `Current: ${effect.current.label}`
+    current.textContent = u.level ? `Current · ${effect.current.label}` : 'Base fold'
     const next = document.createElement('div')
     next.className = 'u-effect-next'
-    next.textContent = effect.next ? `Next: ${effect.next.label}` : 'Fully folded'
+    next.textContent = effect.next ? `Next · ${effect.next.label}` : 'Fully folded'
     effects.append(current, next)
     card.appendChild(effects)
     if (!u.maxed && !u.canAfford && !lockedByRequirement) {
@@ -1809,6 +1818,12 @@ $('editor-play')?.addEventListener('click', () => {
 
 function openHangar(tab = 'upgrades', options = {}) {
   hangarFocusUpgradeId = options?.focusUpgradeId || null
+  $('upgrade-feedback').textContent = ''
+  if (hangarFocusUpgradeId) {
+    hangarUpgradeSearch = ''
+    hangarUpgradeTree = null
+    affordableOnly = false
+  }
   hideAllPanels()
   const panel = $('hangar-panel')
   panel?.classList.remove('hidden')

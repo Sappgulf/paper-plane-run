@@ -40,8 +40,19 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
     wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { nearMisses: 0, threads: 0, perfectArches: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0, chases: 0 },
+    stats: { wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0, chases: 0 },
   }
+}
+
+// Formation offsets are shared by the simulation and the two rendered companions.
+export function wingmatePosition(s, index, out) {
+  const side = index ? 1 : -1
+  const bank = s.bank * 0.52
+  const spread = 3.65 - 1.15 * s.tuck
+  out.x = s.x + side * spread * Math.cos(bank) - s.vx * 0.045
+  out.y = s.y - 0.4 - side * spread * Math.sin(bank) - s.vy * 0.035
+  out.z = s.z + 1.5 + s.tuck
+  return out
 }
 
 export const trimSpeed = (s) => {

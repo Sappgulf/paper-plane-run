@@ -141,3 +141,15 @@ describe('precision arches', () => {
     expect(run.s.stats.threads).toBe(0)
   })
 })
+
+test('a wingmate collects a passing gold star once at its own position', () => {
+  const run = createRun({ seed: 21, fx: { wingmates: 1 } })
+  run.launch(0.8)
+  const star = { x: run.s.x - 4.4, y: run.s.y, z: run.s.z + 2.6, gold: true }
+  run.chunks[0].stars = [star]
+  run.step({}, 0.01)
+  run.step({}, 0.01)
+  expect(run.s.stars).toBe(5)
+  expect(run.s.stats.wingmateStars).toBe(5)
+  expect(run.events.filter(e => e.t === 'star')).toHaveLength(1)
+})

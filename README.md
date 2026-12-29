@@ -30,6 +30,9 @@ It turns gold below seven metres once a flare is charged.
 **Rolls and loops.** Every plane can roll out of trouble. The Moves tree in the Hangar
 turns the roll into a shove that knocks hazards away, adds a loop, a spring that
 bounces off the ground, a second wind and wingmates who collect with you.
+Wingmates tuck and bank with you. Their stars are included in your total and
+itemised on the results screen. In the Hangar, use **Can afford** to see only
+the next ranks you can buy with your current wallet and prerequisites.
 
 The roll timer counts down to the next dodge. Tap up to 150 ms early to queue
 the next roll. Pausing or losing a fold clears that input.

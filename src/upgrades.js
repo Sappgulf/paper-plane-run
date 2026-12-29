@@ -3,7 +3,7 @@
  */
 import { FUTURE_PRICE_TABLE } from './game/economy.js'
 import { getWeaponTuning } from './game/weapon-runtime.js'
-import { safeSetItem } from './game/safe-storage.js'
+import { safeGetItem, safeSetItem, safeStorage } from './game/safe-storage.js'
 
 const LEVELS_KEY = 'paper-plane-run-upgrades'
 const WALLET_KEY = 'paper-plane-run-wallet'
@@ -520,15 +520,11 @@ function getUpgradeFormula(id, level) {
 
 function loadLevels() {
   try {
-    const levels = JSON.parse(localStorage.getItem(LEVELS_KEY) || '{}')
+    const levels = JSON.parse(safeGetItem(LEVELS_KEY) || '{}')
     return levels && typeof levels === 'object' && !Array.isArray(levels) ? levels : {}
   } catch {
     return {}
   }
-}
-
-function saveLevels(obj) {
-  safeSetItem(LEVELS_KEY, JSON.stringify(obj))
 }
 
 export function getUpgradeLevel(id) {
@@ -537,13 +533,14 @@ export function getUpgradeLevel(id) {
 
 export function getAllUpgradeLevels() {
   const out = {}
-  for (const u of UPGRADES) out[u.id] = getUpgradeLevel(u.id)
+  const saved = loadLevels()
+  for (const u of UPGRADES) out[u.id] = normalizeUpgradeLevel(u.id, saved[u.id])
   return out
 }
 
 export function getWallet() {
   migrateWalletOnce()
-  return parseStarCount(localStorage.getItem(WALLET_KEY))
+  return parseStarCount(safeGetItem(WALLET_KEY))
 }
 
 export function addWallet(n) {
@@ -557,15 +554,14 @@ export function spendWallet(n) {
   const cost = parseStarCount(n)
   const w = getWallet()
   if (w < cost) return false
-  safeSetItem(WALLET_KEY, String(w - cost))
-  return true
+  return safeSetItem(WALLET_KEY, String(w - cost))
 }
 
 /** One-time: seed wallet from a fraction of lifetime stars for existing players */
 function migrateWalletOnce() {
-  if (localStorage.getItem(MIGRATED) === '1') return
-  const lifetime = parseStarCount(localStorage.getItem('paper-plane-run-lifetime-stars'))
-  const existing = localStorage.getItem(WALLET_KEY)
+  if (safeGetItem(MIGRATED) === '1') return
+  const lifetime = parseStarCount(safeGetItem('paper-plane-run-lifetime-stars'))
+  const existing = safeGetItem(WALLET_KEY)
   if (existing == null && lifetime > 0) {
     safeSetItem(WALLET_KEY, String(Math.floor(lifetime * 0.5)))
   } else if (existing == null) {
@@ -591,10 +587,22 @@ export function buyUpgrade(id) {
     return { ok: false, reason: 'requires', requires: u.requires }
   }
   const cost = u.costs[lv]
-  if (!spendWallet(cost)) return { ok: false, reason: 'poor', need: cost - getWallet() }
-  const levels = loadLevels()
+  const wallet = getWallet()
+  if (wallet < cost) return { ok: false, reason: 'poor', need: cost - wallet }
+  // A failed read must never replace the player's other ranks with an empty save.
+  let levels
+  try {
+    levels = JSON.parse(safeStorage.getItem(LEVELS_KEY) ?? '{}')
+  } catch {
+    return { ok: false, reason: 'storage' }
+  }
+  if (!levels || typeof levels !== 'object' || Array.isArray(levels)) return { ok: false, reason: 'storage' }
   levels[id] = lv + 1
-  saveLevels(levels)
+  if (!spendWallet(cost)) return { ok: false, reason: 'storage' }
+  if (!safeSetItem(LEVELS_KEY, JSON.stringify(levels))) {
+    const restored = safeSetItem(WALLET_KEY, String(wallet))
+    return { ok: false, reason: restored ? 'storage' : 'refund' }
+  }
   return { ok: true, level: lv + 1, cost }
 }
 
@@ -621,9 +629,10 @@ export function describeUpgradeEffect(id, level) {
  * Runtime multipliers applied in the flight loop.
  */
 export function getUpgradeEffects() {
+  const levels = getAllUpgradeLevels()
   const formulas = Object.fromEntries(UPGRADES.map((upgrade) => [
     upgrade.id,
-    getUpgradeFormula(upgrade.id, getUpgradeLevel(upgrade.id)),
+    getUpgradeFormula(upgrade.id, levels[upgrade.id]),
   ]))
   const handling = formulas.handling
   const lift = formulas.lift
@@ -639,9 +648,9 @@ export function getUpgradeEffects() {
   const salvo = formulas.salvo
   const pierce = formulas.pierce
   const weaponTuning = getWeaponTuning({
-    level: getUpgradeLevel('weapon'),
-    salvo: getUpgradeLevel('salvo'),
-    pierce: getUpgradeLevel('pierce'),
+    level: levels.weapon,
+    salvo: levels.salvo,
+    pierce: levels.pierce,
   })
   const flare = formulas.flare
   const fever = formulas.fever
@@ -655,8 +664,8 @@ export function getUpgradeEffects() {
   const purse = formulas.purse
   const mail = formulas.mail
   const patient = formulas.patient
-  const synergyGold = ['wingspan', 'trail'].every((id) => getUpgradeLevel(id) >= findUpgrade(id).max)
-  const synergyFever = ['fever', 'streak'].every((id) => getUpgradeLevel(id) >= findUpgrade(id).max)
+  const synergyGold = ['wingspan', 'trail'].every((id) => levels[id] >= findUpgrade(id).max)
+  const synergyFever = ['fever', 'streak'].every((id) => levels[id] >= findUpgrade(id).max)
   return {
     ...handling.runtime,
     ...lift.runtime,
@@ -710,12 +719,13 @@ export function getUpgradeEffects() {
 }
 
 export function listUpgrades() {
+  const levels = getAllUpgradeLevels()
   const wallet = getWallet()
   return UPGRADES.map((u) => {
-    const level = getUpgradeLevel(u.id)
+    const level = levels[u.id]
     const cost = level >= u.max ? null : u.costs[level]
     const requiresName = u.requires ? (findUpgrade(u.requires.id)?.name || u.requires.id) : null
-    const requirementMet = !u.requires || getUpgradeLevel(u.requires.id) >= u.requires.level
+    const requirementMet = !u.requires || levels[u.requires.id] >= u.requires.level
     return {
       ...u,
       level,

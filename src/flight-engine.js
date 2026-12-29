@@ -139,7 +139,9 @@ function boot() {
     if (!flying()) return
     if (e.pointerId === stick.id) {
       const R = settings.largeStick ? 78 : 58, dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy), k = l > R ? R / l : 1
-      stick.x = (dx * k) / R; stick.y = (-dy * k) / R
+      // Feather small thumb corrections while preserving full deflection.
+      const response = 0.68 + 0.32 * Math.min(1, l / R)
+      stick.x = dx * k * response / R; stick.y = -dy * k * response / R
       if (l > R * 1.25) { stick.ox += dx * (1 - (R * 1.25) / l); stick.oy += dy * (1 - (R * 1.25) / l); if (base) { base.style.left = `${stick.ox}px`; base.style.top = `${stick.oy}px` } }
       if (knob) knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`
       return
@@ -318,7 +320,7 @@ function boot() {
     run = createRun({ view: true, kind, seed, diff: plain ? 'normal' : diff.id, zone, length, fx: plain ? {} : fx, flare: plain ? 1 : PLANE_TRAITS[skin.silhouette]?.flareMul ?? 1, twist: twist ?? {}, bias, layout, letters, ahead: stage.Q.ahead, initialChunks: 3, pilot: route?.pilotId, danger: route?.risk === 'risky' ? 1.3 : kind === 'journey' ? 0.85 : 1 })
     stage.clearChunks(); stage.setSkin(skin); show.skin = skin
     show.setTrail(fx.trailLevel ?? 0, fx.synergyGold, skin.accent)
-    stage.fogMul = 1 / Math.max(0.45, (twist?.fogMul ?? 1) * (fx.fogDistanceMul ?? 1))
+    stage.fogMul = 1 / Math.max(0.45, (twist?.fogMul ?? 1) * (run.s.fx.fogDistanceMul ?? 1))
     if (run.legs[0].sky.weather === 'mist') stage.fogMul = Math.min(1.15, stage.fogMul)
     paintSky(); feedStage(); stage.sling.build(zone, run.world.ground(0, 0)); show.reset(run.s); show.floor = run.world.ground; show.solid = (x, y, z) => !clearAt(run.hits, x, y, z, 1.6)
     audio.setMusicZone?.(zone); audio.setIntensity?.(0)
@@ -364,7 +366,7 @@ function boot() {
         if (e.streak % 10 === 0) { audio.starStreak?.(Math.min(4, e.streak / 10)); hud.call(`${e.streak} in a row  +2★`, { rank: 2, tone: 'gold' }) } else audio.collectStar?.(e.streak)
         hud.starPop(); show.burst(e.at.x, e.at.y, e.at.z, 5, { gold: true, speed: 6, vz: -s.v * 0.5, life: 0.6, size: 0.8 }); if (settings.haptics && e.streak % 3 === 0) Haptic.tap(); break
       }
-      case 'gold': audio.goldenStar?.(); hud.call('Gold star  +5★', { rank: 2, tone: 'gold' }); show.burst(s.x, s.y, s.z, 16, { gold: true, vz: -s.v * 0.7 }); if (settings.haptics) Haptic.collect(); break
+      case 'gold': audio.goldenStar?.(); hud.call('Gold star  +5★', { rank: 2, tone: 'gold' }); show.burst(e.at.x, e.at.y, e.at.z, 16, { gold: true, vz: -s.v * 0.7 }); if (settings.haptics) Haptic.collect(); break
       case 'near': audio.nearMiss?.(e.combo); hud.call(e.combo > 1 ? `${CALLS[Math.min(4, e.combo >> 1)]}  ×${e.combo}` : 'Close one', { rank: 1 }); if (settings.haptics) Haptic.nearMiss(); break
       case 'fever': audio.fever?.(); addLifetimeFever(1); if (!e.quiet) hud.call('Star rush! Stars count double', { rank: 5, tone: 'gold', time: 1.8 }); show.burst(s.x, s.y, s.z, 30, { gold: true, speed: 14, vz: -s.v }); if (settings.haptics) Haptic.power(); break
       case 'gate':
@@ -687,6 +689,7 @@ function boot() {
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
     if (s.stats.threads) rows.push(['Arches', s.stats.perfectArches ? `${s.stats.threads} · ${s.stats.perfectArches} perfect` : String(s.stats.threads)])
+    if (s.stats.wingmateStars) rows.push(['Wingmates gathered', `${s.stats.wingmateStars}★`])
     if (s.stats.chases) rows.push(['Giants matched', String(s.stats.chases)])
     if (s.stats.letters) rows.push(['Letters', `+${s.stats.letters}`])
     rows.push(['Next', sum.nextAction, 'run-summary-next'])

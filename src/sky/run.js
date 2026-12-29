@@ -5,7 +5,7 @@
 import { hashString, mulberry32 } from '../rng.js'
 import { Geo } from './geo.js'
 import { CHUNK, cutChunk, groundAt, isWater } from './places.js'
-import { DIFFS, archRadius, createFlight, crossGates, gainStar, hurt, scoreOf, stepFlight, trimSpeed, tryRoll } from './flight.js'
+import { DIFFS, archRadius, createFlight, crossGates, gainStar, hurt, scoreOf, stepFlight, trimSpeed, tryRoll, wingmatePosition } from './flight.js'
 import { LEG_CHUNKS, clearAt, dealLeg, dressChunk, waysOn } from './course.js'
 import { meetFoe, moveFoe, popFoe, wakeFoe } from './foes.js'
 import { CHASE_FROM, CHASE_SPAN, chaseFor, createChase, stepChase } from './chase.js'
@@ -132,6 +132,7 @@ export function createRun(o = {}) {
 
   const arrive = () => { if (run.ended) return; run.ended = true; s.done = true; ev.push({ t: 'arrive', reason: ARRIVED[run.kind] ?? ARRIVED.journey }) }
 
+  const formation = Array.from({ length: s.fx.wingmates ?? 0 }, () => ({}))
   run.step = (input, dt) => {
     if (!run.started || !s.alive || run.ended) return ev
     const pz = s.z, was = s.dist
@@ -172,17 +173,32 @@ export function createRun(o = {}) {
 
     // stars, gifts, letters
     const pull = 2.6 + (s.fx.magnetBonus ?? 0) * 3.4 + (s.magnet > 0 ? 17 : 0) + (s.fever > 0 ? 5 : 0) + (s.loopT > 0 ? 12 : 0)
-    const mates = s.fx.wingmates ?? 0
+    const mates = formation.length
+    for (let i = 0; i < mates; i++) wingmatePosition(s, i, formation[i])
     for (const c of run.chunks) {
       if (c.z0 < s.z - 90 || c.z0 - CHUNK > s.z + 30) continue
       let gone = false
       for (const p of c.stars) {
         const dz = p.z - s.z
         if (p.got || dz > 7 || dz < -26) continue
-        const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy, dz)
+        const lead = Math.hypot(s.x - p.x, s.y - p.y, dz)
+        let target = s, d = lead
+        for (const mate of formation) {
+          const gap = Math.hypot(mate.x - p.x, mate.y - p.y, mate.z - p.z)
+          if (gap < d) { target = mate; d = gap }
+        }
         const reach = pull + (mates ? 2.4 + mates * 1.6 : 0)
-        if (d < reach + 2 && d > 0.1) { const k = Math.min(1, (18 + s.v * 1.5) * dt / d); p.x += dx * k; p.y += dy * k; p.z -= dz * k; p.pulled = true }
-        if (d < 2.3) { p.got = true; gone = true; gainStar(s, p.gold ? 5 : 1, ev, p); if (p.gold) ev.push({ t: 'gold' }) }
+        if (d < 2.3) {
+          p.got = true; gone = true
+          const before = s.stars
+          gainStar(s, p.gold ? 5 : 1, ev, p)
+          if (target !== s) s.stats.wingmateStars += s.stars - before
+          if (p.gold) ev.push({ t: 'gold', at: p })
+        } else if (lead < reach + 2 || d < pull + 2) {
+          const k = Math.min(1, (18 + s.v * 1.5) * dt / d)
+          p.x += (target.x - p.x) * k; p.y += (target.y - p.y) * k; p.z += (target.z - p.z) * k
+          p.pulled = true
+        }
       }
       if (gone) { c.stars = c.stars.filter((p) => !p.got); run.stars = run.chunks.flatMap((q) => q.stars) }
       for (const p of c.gifts) if (!p.got && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 3.4 + (s.fx.magnetBonus ?? 0) * 0.6) { p.got = true; gift(s, p.kind, ev); c.gifts = c.gifts.filter((q) => q !== p); run.gifts = run.chunks.flatMap((q) => q.gifts) }

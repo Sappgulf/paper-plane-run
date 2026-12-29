@@ -1,6 +1,6 @@
 /** Turns a run into pictures: camera, plane, creatures, paper scraps, trails. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
-import { archRadius } from './flight.js'
+import { archRadius, wingmatePosition } from './flight.js'
 import { FOLDS } from './folds.js'
 import { PLACE_NAMES } from './course.js'
 import { FISH, JELLY, SIGN, lin } from './stage.js'
@@ -111,7 +111,9 @@ export function createShow(stage) {
 
   show.camera = (s, dt, mode, aspect) => {
     kit.U.uPilot.value.set(s.x, s.y, s.z, mode === 'fly' ? (s.rollT > 0 || s.loopT > 0 ? 1.8 : 0.1) : 0)
-    const portrait = aspect < 0.8, back = portrait ? 12.5 : 9.6, high = portrait ? 4.4 : 3.1
+    const portrait = aspect < 0.8, high = portrait ? 4.4 : 3.1
+    const framing = s.fx.wingmates ? clamp(6.6 / aspect, 12.5, 16) : 12.5
+    const back = portrait ? framing : 9.6
     const fast = Math.max(0, Math.min(1, (s.v - 26) / 34))
     if (mode === 'ready') {
       // behind the band, drawn back with it, leaning toward wherever it is aimed
@@ -180,7 +182,13 @@ export function createShow(stage) {
     // the bubble
     if (s.shield > 0 && (stage.reduced || s.shield > 2.5 || Math.sin(t * 22) > -0.2)) for (let i = 0; i < 3; i++) stage.bubble.add(s.x, s.y, s.z, i === 1 ? Math.PI / 2 : 0, t * 1.3 + i * 1.05, i === 2 ? 0.8 : 0, 2.05 + Math.sin(t * 5 + i) * 0.05)
     const mates = s.fx.wingmates ?? 0
-    stage.mates.forEach((m, i) => { m.visible = i < mates && mode !== 'fall'; if (!m.visible) return; const q = i ? 1 : -1; m.position.set(ease(m.position.x || s.x, s.x + q * (4.4 + Math.sin(t * 1.3 + i)), 6, dt), ease(m.position.y || s.y, s.y - 0.4 + Math.sin(t * 1.9 + i * 2) * 0.5, 6, dt), s.z + 2.6); m.rotation.set(rx * 0.7, ry, rz * 0.8, 'YXZ'); m.scale.setScalar(size * 0.46) })
+    stage.mates.forEach((m, i) => {
+      m.visible = i < mates && mode !== 'fall'
+      if (!m.visible) return
+      wingmatePosition(s, i, m.position)
+      m.rotation.set(rx * 0.7, ry, rz * 0.8, 'YXZ')
+      m.scale.setScalar(size * 0.46)
+    })
 
     // wingtip ribbons
     // Sample by distance so a slow frame cannot stretch a ribbon across the valley.
@@ -333,17 +341,19 @@ export function createShow(stage) {
     // Taper missed pickups behind the wings before they fill the chase camera.
     const pickupScale = z => clamp(1 - (z - s.z) / 6, 0, 1)
     for (const p of run.stars) if (seen(p.z, 260, 6)) {
-      const y = p.y + (p.pulled ? 0 : Math.sin(t * 2.4 + p.z) * 0.18)
+      const y = p.y + (p.pulled || stage.reduced ? 0 : Math.sin(t * 2.4 + p.z) * 0.18)
       const size = (p.gold ? 1.7 : 1.02) * pickupScale(p.z)
       const pool = p.gold ? stage.gold : stage.stars
-      pool.add(p.x, y, p.z, 0, t * 2.2 + p.z * 0.2, 0, size)
+      // Keep the folded face readable instead of spinning edge-on.
+      const phase = stage.reduced ? 0 : t * 2.2 + p.z * 0.2
+      pool.add(p.x, y, p.z, 0, Math.sin(phase) * 0.85, Math.sin(phase * 0.5) * 0.15, size)
     }
     for (const p of run.gifts) if (seen(p.z, 330, 6)) {
-      stage[`gift_${p.kind}`].add(p.x, p.y + Math.sin(t * 2 + p.z) * 0.3, p.z, 0, Math.sin(t * 1.4) * 0.5, 0, 1.15 * pickupScale(p.z))
+      stage[`gift_${p.kind}`].add(p.x, p.y + (stage.reduced ? 0 : Math.sin(t * 2 + p.z) * 0.3), p.z, 0, stage.reduced ? 0 : Math.sin(t * 1.4) * 0.5, 0, 1.15 * pickupScale(p.z))
     }
     for (const p of run.letters) if (seen(p.z, 330, 6)) {
       const scale = pickupScale(p.z)
-      stage.letters.add(p.x, p.y + Math.sin(t * 2) * 0.35, p.z, 0, t * 1.6, 0.08, 1.7 * scale)
+      stage.letters.add(p.x, p.y + (stage.reduced ? 0 : Math.sin(t * 2) * 0.35), p.z, 0, stage.reduced ? 0 : Math.sin(t * 1.6) * 0.8, 0.08, 1.7 * scale)
       stage.rings.add(p.x, p.y, p.z, 0, 0, t, 2.6 * scale)
     }
     for (const p of run.rings) if (!p.done && seen(p.z, 300, 0)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)

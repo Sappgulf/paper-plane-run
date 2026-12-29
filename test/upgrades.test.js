@@ -552,3 +552,20 @@ describe('exact upgrade contracts', () => {
     expect(describeUpgradeEffect('missing', 0)).toBeNull()
   })
 })
+
+test.each(['paper-plane-run-upgrades', 'paper-plane-run-wallet'])('a failed write to %s cannot spend stars or grant a rank', (key) => {
+  localStorage.setItem('paper-plane-run-wallet-migrated', '1')
+  addWallet(500)
+  const write = localStorage.setItem.bind(localStorage)
+  localStorage.setItem = (name, value) => {
+    if (name === key) throw new Error('Storage full')
+    write(name, value)
+  }
+  try {
+    expect(buyUpgrade('handling')).toEqual({ ok: false, reason: 'storage' })
+    expect(getWallet()).toBe(500)
+    expect(getUpgradeLevel('handling')).toBe(0)
+  } finally {
+    localStorage.setItem = write
+  }
+})

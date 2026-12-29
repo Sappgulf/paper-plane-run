@@ -228,7 +228,11 @@
                   <input id="upgrade-search" type="search" class="hangar-search-input" placeholder="Find your next fold…" aria-label="Search upgrades" />
                   <button id="upgrade-clear" type="button" class="hangar-search-clear" aria-label="Clear search" hidden>Clear</button>
                 </div>
-                <p id="upgrade-count" class="result-count" role="status" aria-live="polite"></p>
+                <div class="upgrade-filter-row">
+                  <p id="upgrade-count" class="result-count" role="status" aria-live="polite"></p>
+                  <button id="upgrade-affordable" type="button" aria-pressed="false">Can afford</button>
+                </div>
+                <p id="upgrade-feedback" role="status" aria-live="polite"></p>
               </div>
               <div id="upgrades-grid" class="upgrade-grid"></div>
               <div id="upgrade-empty" class="upgrade-empty" hidden><strong>No folds found.</strong><p>Try another name or open all upgrade groups.</p><button id="upgrade-reset" type="button" class="btn-secondary">Reset filters</button></div>

@@ -60,7 +60,13 @@ export const archMarker = () => cut((g) => {
 export const starModel = (c = 0xffd25a, d = 0xf0a23a) => cut((g) => { // a folded lucky star
   const P = [], n = 5
   for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.42 : 0.92; P.push([Math.cos(a) * r, Math.sin(a) * r, 0]) }
-  for (let i = 0; i < n * 2; i++) { const p = P[i], q = P[(i + 1) % (n * 2)]; g.tri(p, q, [0, 0, 0.34], i % 2 ? c : shade(c, 0.28), { plain: true, glow: 0.22 }); g.tri(q, p, [0, 0, -0.34], i % 2 ? d : c, { plain: true, glow: 0.22 }) }
+  const rim = P.map(([x, y]) => [x * 1.12, y * 1.12, -0.04])
+  for (let i = 0; i < n * 2; i++) {
+    const j = (i + 1) % (n * 2), p = P[i], q = P[j]
+    g.quad(p, rim[i], rim[j], q, i % 2 ? 0xa84b18 : 0xd27a1a, { plain: true })
+    g.tri(p, q, [0, 0, 0.34], i % 2 ? c : shade(c, 0.28), { plain: true, glow: 0.22 })
+    g.tri(q, p, [0, 0, -0.34], i % 2 ? d : c, { plain: true, glow: 0.22 })
+  }
 })
 const birdWing = (wing, q) => cut((g) => { both(g, [0, 0.12, 0.45], [0, 0.12, -0.5], [1.5 * q, 0.2, 0.2], wing); both(g, [0.7 * q, 0.16, -0.25], [1.5 * q, 0.2, 0.2], [1.75 * q, 0.12, 0.62], shade(wing, 0.15)) })
 export const birdModel = (c, wing, beak = 0xe89a3c) => ({
