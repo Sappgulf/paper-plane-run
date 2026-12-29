@@ -91,7 +91,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   const fx = s.fx
   s.time += dt
   const ix = clamp(input.x || 0, -1, 1), iy = clamp(input.y || 0, -1, 1)
-  for (const k of ['safe', 'shield', 'boost', 'magnet', 'grace', 'rollCool', 'loopCool', 'flareGlow', 'fever', 'wobble']) {
+  for (const k of ['safe', 'shield', 'grace', 'boost', 'magnet', 'rollCool', 'loopCool', 'flareGlow', 'fever', 'wobble']) {
     if (s[k] > 0) { s[k] = Math.max(0, s[k] - dt); if (s[k] === 0) { if (k === 'boost') { s.grace = 0.35 + fx.boostGraceSeconds } if (k === 'fever' || k === 'boost' || k === 'shield' || k === 'magnet') ev.push({ t: 'over', kind: k }) } }
   }
   if (s.queuedRoll !== null && s.rollCool === 0) tryRoll(s, s.queuedRoll, false, ev)

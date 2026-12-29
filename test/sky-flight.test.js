@@ -149,3 +149,12 @@ test('countersteering rolls through level and reverses within 200ms', () => {
   fly(s, { x: -1, y: 0 }, 0.15)
   expect(s.vx).toBeLessThan(0)
 })
+
+test('expiring boost grants the full protection window before countdown', () => {
+  const s = createFlight()
+  s.boost = 0.01
+  stepFlight(s, {}, 0.01, open())
+  expect(s.grace).toBeCloseTo(0.35)
+  stepFlight(s, {}, 0.01, open())
+  expect(s.grace).toBeCloseTo(0.34)
+})

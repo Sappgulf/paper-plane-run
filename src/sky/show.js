@@ -105,7 +105,7 @@ export function createShow(stage) {
   show.punch = (k) => { cam.punch = Math.max(cam.punch ?? 0, stage.reduced ? 0 : k) }
   show.splash = (x, y, z, k = 1) => { show.burst(x, y, z, Math.round(26 * k), { up: 9 * k, speed: 7 * k, life: 1.1, colors: WET }); show.ripple(x, y + 0.08, z, 5 * k, 1.1); show.ripple(x, y + 0.1, z, 9 * k, 1.5) }
 
-  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.vyWas = undefined; stage.plane.visible = true }
+  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, boostPull: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.vyWas = undefined; stage.plane.visible = true }
 
   show.camera = (s, dt, mode, aspect) => {
     kit.U.uPilot.value.set(s.x, s.y, s.z, mode === 'fly' ? (s.rollT > 0 || s.loopT > 0 ? 1.8 : 0.1) : 0)
@@ -132,12 +132,14 @@ export function createShow(stage) {
       cam.y = ease(cam.y, mode === 'home' ? Math.min(18, s.y + high) : s.y + high - s.vy * 0.045, 7, dt)
       // straight after a launch the plane leaps away and the camera has to catch it
       let whip = 0; if (show.shot !== undefined && show.shot < 2.2) { const q = show.shot; whip = (q < 0.2 ? q / 0.2 : Math.exp(-(q - 0.2) * 2.9)) * (stage.reduced ? 2 : 9) * (0.4 + 0.6 * show.shotPower) }
-      const want = s.z + back + fast * 2.2 + (s.boost > 0 ? 1.4 : 0) + whip
+      // Smooth the chase distance independently of forward speed.
+      cam.boostPull = ease(cam.boostPull ?? 0, s.boost > 0 && !stage.reduced ? 1.4 : 0, 8, dt)
+      const want = s.z + back + fast * 2.2 + cam.boostPull + whip
       cam.z = show.shot < 0.5 ? Math.min(cam.z, ease(cam.z, want, 26, dt)) : want
       cam.lx = ease(cam.lx, s.x * 0.96 + s.vx * 0.13, 8, dt); cam.ly = ease(cam.ly, s.y + 1.1 + s.vy * 0.12, 8, dt)
       if (portrait) cam.lx = clamp(cam.lx, s.x - 2, s.x + 2)
       cam.punch = Math.max(0, (cam.punch ?? 0) - dt * 2.6)
-      cam.fov = ease(cam.fov, (portrait ? 78 : 64) + fast * 15 + (s.boost > 0 ? 7 : 0) + cam.punch * 9 - s.tuck * 3, 5, dt)
+      cam.fov = ease(cam.fov, (portrait ? 78 : 64) + (stage.reduced ? 0 : fast * 15 + cam.boostPull * 5 + cam.punch * 9 - s.tuck * 3), 5, dt)
       cam.roll = ease(cam.roll, stage.reduced ? 0 : -s.bank * 0.17, 6, dt)
     }
     const floor = show.floor?.(cam.x, cam.z) ?? 0
@@ -187,12 +189,13 @@ export function createShow(stage) {
         const point = [s.x + q * w * c, s.y + q * w * sn + 0.3, s.z + 1.3]
         if (list.length > 1 && list[1][2] - point[2] < 0.65) list[0] = point
         else list.unshift(point)
-      } else list.pop()
+      } else if (stage.reduced) list.length = 0
+      else list.pop()
       if (list.length > N + 1) list.length = N + 1
     }
     let o = 0
     const flare = s.flareGlow / 0.7
-    const reach = 8 + 3 * flare + (s.boost > 0 ? 3 : 0)
+    const reach = 8 + Math.min(3, Math.abs(s.bank) * 3) + 3 * flare + (s.boost > 0 ? 3 : 0)
     const wide = (0.024 + 0.095 * flare + (s.inDraft ? 0.035 : 0) + 0.05 * Math.min(1, Math.max(0, (s.v - 24) / 30)) + (show.trail ?? 0) * 0.035) * (s.boost > 0 ? 2 : 1)
     for (const list of tips) for (let i = 0; i < N; i++) {
       const a = list[i], b = list[i + 1]
