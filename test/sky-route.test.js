@@ -102,3 +102,42 @@ test('crossing the gold arrows banks the updraft bonus just once', () => {
   expect(run.events.filter(e => e.t === 'core')).toHaveLength(1)
   expect(run.s.stars).toBe(3)
 })
+
+describe('precision arches', () => {
+  function approach() {
+    const run = createRun({ zone: 'city', seed: 21 })
+    run.launch(0.8)
+    const { x, y, z } = run.s
+    const gate = { x, y, z: z - 0.1, hw: 6, hh: 6, c: 1, name: 'bridge', pay: 4 }
+    run.gates = run.chunks[0].gates = [gate, { ...gate, z: z - 8 }]
+    return run
+  }
+
+  test('a centre pass pays once and keeps the next arch in the same chunk open', () => {
+    const run = approach()
+    run.step({}, 0.01)
+    run.step({}, 0.01)
+    expect(run.gates[1].done).toBeFalsy()
+    expect(run.s.stats.threads).toBe(1)
+    expect(run.s.stats.perfectArches).toBe(1)
+    expect(run.s.stars).toBe(7)
+  })
+
+  test('an off-centre pass still earns the regular reward', () => {
+    const run = approach()
+    run.gates[0].x += 4
+    run.step({}, 0.01)
+    expect(run.s.stars).toBe(4)
+    expect(run.s.stats.perfectArches).toBe(0)
+  })
+
+  test('the last fold cannot earn a gate reward after impact', () => {
+    const run = approach()
+    run.s.folds = 1
+    run.s.safe = run.s.boost = 0
+    run.s.y = run.gates[0].y = -1
+    run.step({}, 0.01)
+    expect(run.s.alive).toBe(false)
+    expect(run.s.stats.threads).toBe(0)
+  })
+})

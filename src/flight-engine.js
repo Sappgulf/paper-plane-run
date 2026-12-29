@@ -237,6 +237,7 @@ function boot() {
   function setPaused(v) {
     if (!['ready', 'flying'].includes(state)) v = false
     paused = v
+    setScreenAwake(!v && !hidden && (state === 'ready' || state === 'flying'))
     audio.setPaused?.(v || hidden)
     const box = $('pause-overlay')
     box?.classList.toggle('hidden', !v)
@@ -260,7 +261,6 @@ function boot() {
   const toggleMute = () => { audio.toggleMute(); syncMute(); dispatchEvent(new CustomEvent('paperplane:mute-changed', { detail: { muted: audio.muted } })) }
 
   async function startMode(want = 'classic', opts = {}) {
-    setScreenAwake(true)
     if (opts.engineAudio) audio = opts.engineAudio
     if (opts.shellBridge) shell = opts.shellBridge
     shell?.settingsApplied?.(await syncSettings(opts.settings || loadSettings()))
@@ -286,6 +286,7 @@ function boot() {
     hidePanels(); $('sw-update-banner')?.classList.add('hidden')
     prepare(opts)
     state = 'ready'; paused = false
+    setScreenAwake(true)
     $('pause-overlay')?.classList.add('hidden')
     syncChrome(); launcher.prepare({ title: kind === 'race' ? COURSES[place].name : kind === 'journey' ? route.label ?? PLACE_NAMES[place] : PLACE_NAMES[place], text: cardLine(), touch: usesStick() })
     audio.setPaused?.(false)
@@ -367,7 +368,17 @@ function boot() {
       case 'near': audio.nearMiss?.(e.combo); hud.call(e.combo > 1 ? `${CALLS[Math.min(4, e.combo >> 1)]}  ×${e.combo}` : 'Close one', { rank: 1 }); if (settings.haptics) Haptic.nearMiss(); break
       case 'fever': audio.fever?.(); addLifetimeFever(1); if (!e.quiet) hud.call('Star rush! Stars count double', { rank: 5, tone: 'gold', time: 1.8 }); show.burst(s.x, s.y, s.z, 30, { gold: true, speed: 14, vz: -s.v }); if (settings.haptics) Haptic.power(); break
       case 'gate':
-        if (e.sign) { if (e.ok) { audio.hoopWhoosh?.(); hud.call(`${PLACE_NAMES[e.g.name.slice(3)]} it is`, { rank: 4 }) } } else if (e.ok) { audio.threadGap?.(); hud.call(`Through the ${e.g.name}  +${e.pay ?? e.g.pay}★`, { rank: 3, tone: 'gold', time: 1.4 }); show.burst(s.x, s.y, s.z - 4, 20, { speed: 12, vz: -s.v * 0.8 }); if (settings.haptics) Haptic.collect() }
+        if (!e.ok) break
+        if (e.sign) {
+          audio.hoopWhoosh?.()
+          hud.call(`${PLACE_NAMES[e.g.name.slice(3)]} it is`, { rank: 4 })
+          break
+        }
+        audio.threadGap?.()
+        if (e.perfect) { hud.starPop(); show.punch(0.45) }
+        hud.call(e.perfect ? `Perfect arch  +${e.pay}★` : `Through the ${e.g.name}  +${e.pay ?? e.g.pay}★`, { rank: 3, tone: 'gold', time: 1.4 })
+        show.burst(s.x, s.y, s.z - 4, 20, { gold: e.perfect, speed: 12, vz: -s.v * 0.8 })
+        if (settings.haptics) Haptic.collect()
         break
       case 'ring': if (kind === 'race') {
         if (e.ok) { const row = run.ringsInRow = (run.ringsInRow ?? 0) + 1; audio.hoopWhoosh?.(); if (row % 5 === 0) audio.starStreak?.(Math.min(4, row / 5)); show.punch(0.55); show.burst(s.x, s.y, s.z - 2, 12, { gold: true, vz: -s.v * 0.7 }); if (row % 5 === 0) hud.call(`${row} rings in a row`, { rank: 2, tone: 'gold' }); if (settings.haptics) Haptic.collect() } else { run.ringsInRow = 0; audio.windGust?.(); hud.call(`Missed a ring  +${MISS} s`, { rank: 5, tone: 'bad', time: 1.3 }); if (settings.haptics) Haptic.nearMiss() }
@@ -668,14 +679,14 @@ function boot() {
     if (settings.reducedMotion) { el.textContent = `${to}${tail}`; return }
     const t0 = performance.now(), mine = generation
     const go = (now) => { if (mine !== generation) return; const t = Math.min(1, (now - t0) / 700); el.textContent = `${Math.floor(to * (1 - Math.pow(1 - t, 3)))}${tail}`; if (t < 1) requestAnimationFrame(go) }
-    go(t0); requestAnimationFrame(go)
+    go(t0)
   }
   function paintSummary(sum, best) {
     const box = $('run-summary'); if (!box) return
     box.innerHTML = ''
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
-    if (s.stats.threads) rows.push(['Arches', String(s.stats.threads)])
+    if (s.stats.threads) rows.push(['Arches', s.stats.perfectArches ? `${s.stats.threads} · ${s.stats.perfectArches} perfect` : String(s.stats.threads)])
     if (s.stats.chases) rows.push(['Giants matched', String(s.stats.chases)])
     if (s.stats.letters) rows.push(['Letters', `+${s.stats.letters}`])
     rows.push(['Next', sum.nextAction, 'run-summary-next'])

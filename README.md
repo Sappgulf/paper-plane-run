@@ -38,6 +38,10 @@ the next roll. Pausing or losing a fold clears that input.
 Hard. The wings glow amber during brief protection after a knock. Tape found
 on the way mends one.
 
+**Perfect arches.** Fly through the gold target inside an arch for three extra stars.
+The rest of the opening still pays its usual reward. Medal courses, the tutorial and
+custom layouts keep their own targets.
+
 **Places and crossroads.** The valley is 80 m wide and 46 m high. Every 800 m the road
 ends at two signed hoops, and the one you fly through picks the next place. Each place
 has five scenes of its own, a landmark that always turns up, and three lost letters.

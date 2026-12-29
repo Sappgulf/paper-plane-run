@@ -40,7 +40,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
     wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { nearMisses: 0, threads: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0, chases: 0 },
+    stats: { nearMisses: 0, threads: 0, perfectArches: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, letters: 0, chases: 0 },
   }
 }
 
@@ -321,6 +321,9 @@ export function nearMiss(s, gap, ev, at) {
   ev.push({ t: 'near', combo: s.combo, gap, at })
   if (s.combo >= feverAt(s) && s.fever <= 0) { s.fever = feverTime(s); s.fevers++; s.combo = 0; s.comboT = 0; ev.push({ t: 'fever' }) }
 }
+
+// The marker and the scoring disc share the same clear radius.
+export const archRadius = g => Math.min(3.2, Math.min(g.hw, g.hh) * 0.42)
 
 /** Rings, arches and landmark openings: did the last step carry the plane through? */
 export function crossGates(s, gates, pz, ev) {

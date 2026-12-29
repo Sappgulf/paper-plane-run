@@ -41,6 +41,22 @@ export function planeModel(silhouette, body, accent) {
   })
 }
 
+// Broken gold foil around an open centre, with four pointed folds.
+export const archMarker = () => cut((g) => {
+  const point = (i, r, z) => [Math.cos(i * Math.PI / 16) * r, Math.sin(i * Math.PI / 16) * r, z]
+  for (let i = 0; i < 32; i++) {
+    if (i % 8 === 3 || i % 8 === 4) continue
+    const outer = j => point(j, j % 8 === 0 ? 1.26 : 1.05, 0)
+    const inner = j => point(j, 0.88, 0.08)
+    const bevel = j => point(j, j % 8 === 0 ? 1.36 : 1.13, -0.06)
+    g.tri(outer(i), bevel(i), bevel(i + 1), 0x9a411e, { plain: true })
+    g.tri(outer(i), bevel(i + 1), outer(i + 1), 0xb4521e, { plain: true })
+    const face = { plain: true, glow: 0.5 }
+    g.tri(inner(i), outer(i), outer(i + 1), i % 8 < 4 ? 0xffc239 : 0xffed96, face)
+    g.tri(inner(i), outer(i + 1), inner(i + 1), 0xfff5bf, face)
+  }
+})
+
 export const starModel = (c = 0xffd25a, d = 0xf0a23a) => cut((g) => { // a folded lucky star
   const P = [], n = 5
   for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.42 : 0.92; P.push([Math.cos(a) * r, Math.sin(a) * r, 0]) }

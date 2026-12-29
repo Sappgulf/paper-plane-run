@@ -5,7 +5,7 @@
 import { hashString, mulberry32 } from '../rng.js'
 import { Geo } from './geo.js'
 import { CHUNK, cutChunk, groundAt, isWater } from './places.js'
-import { DIFFS, createFlight, crossGates, gainStar, hurt, scoreOf, stepFlight, trimSpeed, tryRoll } from './flight.js'
+import { DIFFS, archRadius, createFlight, crossGates, gainStar, hurt, scoreOf, stepFlight, trimSpeed, tryRoll } from './flight.js'
 import { LEG_CHUNKS, clearAt, dealLeg, dressChunk, waysOn } from './course.js'
 import { meetFoe, moveFoe, popFoe, wakeFoe } from './foes.js'
 import { CHASE_FROM, CHASE_SPAN, chaseFor, createChase, stepChase } from './chase.js'
@@ -136,6 +136,7 @@ export function createRun(o = {}) {
     if (!run.started || !s.alive || run.ended) return ev
     const pz = s.z, was = s.dist
     stepFlight(s, input, dt, world, ev)
+    if (!s.alive) return ev
     crossGates(s, run.gates, pz, ev)
 
     // which way at the crossroads?
@@ -160,9 +161,11 @@ export function createRun(o = {}) {
 
     for (const g of ev) if (g.t === 'gate' && g.ok && !g.sign && !g.paid) {
       g.paid = true
-      g.pay = g.g.pay + Math.round(s.fx.gateStarBonus)
+      const arch = g.g
+      g.perfect = !run.calm && Math.hypot(s.x - arch.x, s.y - arch.y) <= archRadius(arch)
+      if (g.perfect) s.stats.perfectArches++
+      g.pay = arch.pay + Math.round(s.fx.gateStarBonus) + (g.perfect ? 3 : 0)
       s.stars += g.pay; s.stats.threads++; s.bonus += 6
-      const c = run.chunks.find((q) => q.gates.includes(g.g)); if (c) c.gates.forEach((q) => { q.done = true })
       s.stats.gauntlets = Math.floor(s.stats.threads / 3)
     }
     for (const g of ev) if ((g.t === 'core' || g.t === 'flare' || g.t === 'skim' || g.t === 'loop') && !g.banked) { g.banked = true; g.pay = g.pay ?? 4; s.stars += g.pay; s.bonus += g.pay * 2 }

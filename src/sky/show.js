@@ -1,5 +1,6 @@
 /** Turns a run into pictures: camera, plane, creatures, paper scraps, trails. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
+import { archRadius } from './flight.js'
 import { FOLDS } from './folds.js'
 import { PLACE_NAMES } from './course.js'
 import { FISH, JELLY, SIGN, lin } from './stage.js'
@@ -345,7 +346,12 @@ export function createShow(stage) {
       stage.letters.add(p.x, p.y + Math.sin(t * 2) * 0.35, p.z, 0, t * 1.6, 0.08, 1.7 * scale)
       stage.rings.add(p.x, p.y, p.z, 0, 0, t, 2.6 * scale)
     }
-    for (const p of run.rings) if (seen(p.z, 300, 6)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)
+    for (const p of run.rings) if (!p.done && seen(p.z, 300, 0)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)
+    if (!run.calm) for (const gate of run.gates) {
+      if (gate.done || gate.name.startsWith('to:') || !seen(gate.z, 155, 0)) continue
+      const angle = stage.reduced ? 0 : Math.sin(t * 1.6 + gate.z) * 0.12
+      stage.archMarkers.add(gate.x, gate.y, gate.z, 0, 0, angle, archRadius(gate))
+    }
     for (const d of run.drafts) if (seen(d.z, 360, 26)) {
       const clock = stage.reduced ? 0 : t
       const height = d.top - d.y
