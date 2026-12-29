@@ -119,12 +119,15 @@ uniform sampler2D uGrain; uniform sampler2DShadow uShadow;
 flat in float vStill;
 uniform float uShadowOn, uTime, uNight, uFogK, uOpacity, uEdge, uSnow, uWet, uDeep;
 uniform vec4 uPilot;
+#ifdef FLEX
+uniform float uRecovery;
+#endif
 uniform vec3 uCam, uSun, uSunCol, uAmbSky, uAmbGround, uWaterA, uWaterB, uFlash;
 ${SKY_FN}
 layout(location=0) out vec4 outColor;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }
 float sh(vec3 c){
-  vec2 t = vec2(1.0/2048.0);
+  vec2 t = 1.0 / vec2(textureSize(uShadow, 0));
   float s = 0.0;
   s += texture(uShadow, vec3(c.xy + t*vec2(-0.9,-0.4), c.z));
   s += texture(uShadow, vec3(c.xy + t*vec2(0.4,-0.9), c.z));
@@ -204,6 +207,10 @@ void main(){
     vec2 gq = p*vec2(1.7, 0.95); gq.x += 0.5*mod(floor(gq.y),2.0); vec2 g = floor(gq); vec2 gf = abs(fract(gq)-0.5); float tw = hash(g); float gem = step(gf.x+gf.y, 0.18+0.3*tw);
     float fleck = step(0.62, fract(tw*7.0 + uTime*(0.25+tw*0.3)))*step(0.3, tw)*gem;
     spec = path*(0.18 + 1.5*fleck);
+    // Each strip of water catches a slightly different piece of sky.
+    vec3 sky = skyBase(vec3(R.x, abs(R.y) + (t - 0.5)*0.13, R.z));
+    float grazing = 1.0 - abs(V.y);
+    base = mix(base, sky, (0.08 + 0.22*grazing*grazing) * (0.68 + 0.32*t));
     if (uWet > 0.5) {
       // every drop leaves a ring
       vec2 rq = p*0.55; vec2 rid = floor(rq); vec2 rf = fract(rq)-0.5; float rh = hash(rid); rf -= (vec2(hash(rid+2.3), hash(rid+5.1))-0.5)*0.5;
@@ -305,6 +312,13 @@ void main(){
   col += base*uSunGlow*rim*0.25*max(dot(V,uSunView),0.0);
   col += spec*uSunGlow*1.8*mix(1.0, s, 0.6);
   col = mix(col, vCol.rgb*0.0 + base*2.1 + 0.04, glow);
+#ifdef FLEX
+  // A soft sky bounce keeps the folds readable in cast shadow and at night.
+  float fill = (0.09 + 0.26*uNight + 0.16*(1.0-s)) * (0.45 + 0.55*abs(N.y));
+  col += base * fill * vec3(1.0, 0.96, 0.89);
+  col += uRecovery * (0.13 + 0.42*edge + 0.24*rim) * vec3(1.0, 0.50, 0.14);
+  col += edge * (0.06 + rim*0.24) * mix(vec3(1.0,0.83,0.59), vec3(0.70,0.87,1.0), uNight);
+#endif
   col += uFlash*base;
   float f = 1.0 - exp(-pow(vD*uFogK, 1.7));
   if (f > 0.004) col = mix(col, skyBase(vec3(V.x, max(V.y, 0.015), V.z)), clamp(f, 0.0, 1.0)); // up close there is no haze to work out
@@ -352,6 +366,7 @@ float ridge(float a, float k){
 // One bank of clouds: stacked round-topped sheets, each casting on the one behind.
 float puff(float x, float s){ float i=floor(x), m=0.0; for(int j=-1;j<=1;j++){ float c=i+float(j)+0.5; float r=0.45+0.5*hash(vec2(c,s)); float q=(x-c)/(0.75); m=max(m, r*sqrt(max(0.0,1.0-q*q))); } return m; }
 void cloudBank(inout vec3 c, vec3 d, float el, float az, float base, float size, float seed, float amt){
+  if (amt <= 0.0) return;
   float y = (el-base)*size*0.55;
   if (y < -0.05 || y > 1.3) return; // nowhere near this bank
   float x = az*size + uScroll.x*size*0.35 + uTime*0.004*size;
@@ -362,19 +377,20 @@ void cloudBank(inout vec3 c, vec3 d, float el, float az, float base, float size,
   float drop = step(0.0, y+0.05)*(1.0-smoothstep(h, h+0.22, y))*smoothstep(0.0,0.14,h);
   c = mix(c, c*0.86, drop*(1.0-in_)*0.55);
   if (in_ > 0.5) {
-    float rimm = smoothstep(0.10, 0.0, h - y);
+    float rimm = 1.0 - smoothstep(0.0, 0.10, h - y);
     float g = texture(uGrain, vec2(az*3.0, el*3.0)).g;
     vec3 k = mix(uCloudShade, uCloud, clamp(y/max(h,0.001)*0.7+0.35 + (g-0.5)*0.4, 0.0, 1.0));
-    k += rimm*0.12 + uSunGlow*pow(max(dot(d,uSunView),0.0), 7.0)*0.35;
+    float facing = max(dot(d,uSunView),0.0);
+    k += rimm*0.10 + uSunGlow*pow(facing, 7.0)*(0.23 + rimm*0.85);
     c = mix(c, k, 0.94);
   }
 }
 void main(){
   vec3 d = normalize(vDir);
-  float el = d.y + uHorizon, az = atan(d.x, -d.z);
+  float el = d.y + uHorizon + uScroll.y, az = atan(d.x, -d.z);
   vec3 c = skyBase(d);
   // under the horizon the haze turns into whatever the land is lying on
-  vec3 low = el < 0.0 ? mix(skyBase(vec3(d.x, 0.015, d.z)), uWaterB*uFloorLight, smoothstep(-0.02,-0.20,el)*0.8) : vec3(0.0);
+  vec3 low = el < 0.0 ? mix(skyBase(vec3(d.x, 0.015, d.z)), uWaterB*uFloorLight, (1.0-smoothstep(-0.20,-0.02,el))*0.8) : vec3(0.0);
   if (el < -0.03) { outColor = vec4(finish(low), 1.0); return; }
   vec4 g = texture(uGrain, vec2(az*1.3, d.y*1.6)*1.7);
   c *= 0.965 + 0.07*g.g + (g.r-0.5)*0.05;
@@ -426,14 +442,14 @@ void main(){
         vec4 gg = texture(uGrain, vec2(az*4.0+k, el*4.0));
         vec3 r = rc[i]*(0.93+0.14*gg.g+(gg.r-0.5)*0.08);
         r = mix(r, r*1.18+0.04, smoothstep(-0.0045, -0.001, y));
-        c = mix(r, skyBase(vec3(d.x,0.02,d.z)), smoothstep(-0.02,-0.11,y)*0.75);
+        c = mix(r, skyBase(vec3(d.x,0.02,d.z)), (1.0-smoothstep(-0.11,-0.02,y))*0.75);
         break;
       }
-      dim *= 1.0 - 0.088*smoothstep(0.030, 0.0, y);
+      dim *= 1.0 - 0.088*(1.0-smoothstep(0.0, 0.030, y));
     }
     c *= dim;
   }
-  if (el < 0.0) c = mix(c, low, smoothstep(0.0,-0.03,el));
+  if (el < 0.0) c = mix(c, low, 1.0-smoothstep(-0.03,0.0,el));
   outColor = vec4(finish(c), 1.0);
 }`
 
@@ -460,7 +476,7 @@ export function createPaperKit({ shadowSize = 2048 } = {}) {
   }
   const paper = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: PAPER_VERT, fragmentShader: PAPER_FRAG, uniforms: { ...U, uOpacity: f1(1) } })
   const fold = paper.clone()
-  fold.uniforms = { ...U, uOpacity: f1(1), uFlex: { value: new Vector4(0.03, 0.01, 11, 0) } }
+  fold.uniforms = { ...U, uOpacity: f1(1), uRecovery: f1(), uFlex: { value: new Vector4(0.03, 0.01, 11, 0) } }
   fold.defines = { FLEX: 1 }
   const body = paper.clone()
   body.uniforms = { ...U, uOpacity: f1(1) }

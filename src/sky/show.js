@@ -170,9 +170,10 @@ export function createShow(stage) {
     p.visible = !dead; stage.ball.visible = dead
     if (dead) { stage.ball.position.set(s.x, s.y, s.z); stage.ball.rotation.set(show.spin?.[0] ?? 0, 0, show.spin?.[1] ?? 0); stage.ball.scale.setScalar(size * (0.62 + 0.3 * Math.max(0, 1 - show.crash * 5))) }
     p.scale.set(size * (1 - 0.5 * s.tuck) * k, size * (1 + 0.55 * s.tuck) * flex * k, size * (1 + 0.12 * s.tuck) * k)
-    stage.planeMesh.visible = !(s.safe > 0 && s.alive && !stage.reduced && mode === 'fly' && Math.floor(t * 14) % 2 === 0)
+    // Keep a continuous silhouette while protection fades after a knock.
+    kit.fold.uniforms.uRecovery.value = mode === 'fly' ? clamp(s.safe / 0.75, 0, 1) : 0
     // the bubble
-    if (s.shield > 0 && (s.shield > 2.5 || Math.sin(t * 22) > -0.2)) for (let i = 0; i < 3; i++) stage.bubble.add(s.x, s.y, s.z, i === 1 ? Math.PI / 2 : 0, t * 1.3 + i * 1.05, i === 2 ? 0.8 : 0, 2.05 + Math.sin(t * 5 + i) * 0.05)
+    if (s.shield > 0 && (stage.reduced || s.shield > 2.5 || Math.sin(t * 22) > -0.2)) for (let i = 0; i < 3; i++) stage.bubble.add(s.x, s.y, s.z, i === 1 ? Math.PI / 2 : 0, t * 1.3 + i * 1.05, i === 2 ? 0.8 : 0, 2.05 + Math.sin(t * 5 + i) * 0.05)
     const mates = s.fx.wingmates ?? 0
     stage.mates.forEach((m, i) => { m.visible = i < mates && mode !== 'fall'; if (!m.visible) return; const q = i ? 1 : -1; m.position.set(ease(m.position.x || s.x, s.x + q * (4.4 + Math.sin(t * 1.3 + i)), 6, dt), ease(m.position.y || s.y, s.y - 0.4 + Math.sin(t * 1.9 + i * 2) * 0.5, 6, dt), s.z + 2.6); m.rotation.set(rx * 0.7, ry, rz * 0.8, 'YXZ'); m.scale.setScalar(size * 0.46) })
 

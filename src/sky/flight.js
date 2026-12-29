@@ -122,7 +122,9 @@ export function stepFlight(s, input, dt, world, ev = []) {
   let want = iy > 0 ? iy * 0.56 * clamp((s.v - 11) / 9, 0, 1) : iy * 0.6
   if (s.tucking) want = -0.74 + iy * 0.12
   const agile = (4.4 + 0.5 * (fx.accelMul - 1) * 10) * (s.wobble > 0 ? 0.45 : 1)
-  s.pitch = ease(s.pitch, want, agile, dt)
+  // A released dive settles without the upward kick of a charged flare.
+  const recover = !s.tucking && s.pitch < 0 && Math.abs(iy) < 0.08
+  s.pitch = ease(s.pitch, want, recover ? agile * 1.7 : agile, dt)
   let dv = -G * Math.sin(s.pitch)
   const gap = trim - s.v
   // the glide only wins speed back while the nose is level or down, so no climb is ever free
@@ -136,10 +138,11 @@ export function stepFlight(s, input, dt, world, ev = []) {
   // Preserve the slingshot's lateral impulse until the pilot takes control.
   if (ix !== 0) s.steered = true
   const centering = s.steered ? clamp(1 - Math.abs(ix) * 2, 0, 1) : 0
-  const rollRate = (5.6 + 4.4 * centering) * fx.accelMul * (s.wobble > 0 ? 0.5 : 1)
+  const counter = Math.max(0, -ix * Math.sign(s.vx))
+  const rollRate = (5.6 + 4.4 * centering + 2.8 * counter) * fx.accelMul * (s.wobble > 0 ? 0.5 : 1)
   s.bank = ease(s.bank, ix * (1.08 - s.tuck * 0.35), rollRate, dt)
   const side = (0.62 * s.v + 9) * Math.sin(s.bank) * 1.05
-  s.vx = ease(s.vx, side, 7.5 + 4 * centering, dt)
+  s.vx = ease(s.vx, side, 7.5 + 4 * centering + 3 * counter, dt)
 
   // --- sink
   const slow = Math.max(0, (19 - s.v) / 7)
@@ -166,7 +169,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   }
   s.inDraft = !!draft
   vyWant += s.lift
-  s.vy = ease(s.vy, vyWant, s.tucking ? 9 : 5.2, dt)
+  s.vy = ease(s.vy, vyWant, s.tucking ? 9 : recover && s.vy < vyWant ? 8 : 5.2, dt)
 
   // --- gusts
   s.wind = null
@@ -278,7 +281,7 @@ function hitWorld(s, hits, ev) {
     const [gap, nx, ny, nz] = probe(h, s.x, s.y, s.z)
     if (gap < r) {
       const push = r - gap + 0.05
-      // One wall costs one fold. While the paper flashes, or a tailwind carries it, the plane brushes past
+      // One wall costs one fold. While the plane is protected, or a tailwind carries it, the plane brushes past
       // and is never held back, or it could be pinned between a wall and the edge of the valley.
       const fast = s.boost > 0 || s.grace > 0
       if (fast || s.safe > 0 || s.rollT > 0 || s.loopT > 0) {

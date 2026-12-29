@@ -34,7 +34,7 @@ describe('a paper plane only ever falls', () => {
 })
 
 describe('folds', () => {
-  test('a knock costs one fold, flashes, and the last fold ends the flight', () => {
+  test('a knock costs one fold, gives brief protection, and the last fold ends the flight', () => {
     const s = createFlight(), ev = []
     expect(s.folds).toBe(3)
     hurt(s, 'x', ev); expect(s.folds).toBe(2); hurt(s, 'x', ev); expect(s.folds).toBe(2)
@@ -128,4 +128,24 @@ test('a barrel roll dodges a building as well as moving traffic', () => {
     fly(s, { x: 0, y: 0 }, 0.8, open({ hits: [{ ...wall }] }))
     expect(s.folds).toBe(rolling ? 3 : 2)
   }
+})
+
+test('releasing an ordinary dive arrests the descent without granting a flare', () => {
+  const s = createFlight()
+  s.y = 35
+  fly(s, { x: 0, y: -1 }, 0.45)
+  const height = s.y
+  fly(s, { x: 0, y: 0 }, 0.6)
+  expect(height - s.y).toBeLessThan(5)
+  expect(s.vy).toBeLessThan(0)
+  expect(s.stats.flares).toBe(0)
+})
+
+test('countersteering rolls through level and reverses within 200ms', () => {
+  const s = createFlight()
+  fly(s, { x: 1, y: 0 }, 0.6)
+  fly(s, { x: -1, y: 0 }, 0.05)
+  expect(s.vx).toBeGreaterThan(0)
+  fly(s, { x: -1, y: 0 }, 0.15)
+  expect(s.vx).toBeLessThan(0)
 })

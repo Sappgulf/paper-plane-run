@@ -1,6 +1,6 @@
 /** Draws the world: light, sky, chunks, creatures, plane, scraps of paper. Knows nothing about rules. */
 import {
-  Box3, DynamicDrawUsage, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
+  AdditiveBlending, Box3, DynamicDrawUsage, GLSL3, PlaneGeometry, ShaderMaterial, Euler, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
 } from 'three'
 import { aimShadow, createPaperKit, setLinear, toGeometry } from './material.js'
 import { PALETTES } from './palettes.js'
@@ -30,7 +30,8 @@ export const QUALITY = Object.freeze({
 
 class Pool {
   constructor(stage, arrays, max, { mat = 'paper', cast = true } = {}) {
-    this.mesh = new InstancedMesh(toGeometry(arrays), stage.kit[mat], max)
+    const geometry = arrays.isBufferGeometry ? arrays : toGeometry(arrays)
+    this.mesh = new InstancedMesh(geometry, typeof mat === 'string' ? stage.kit[mat] : mat, max)
     this.tint = new InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3)
     this.tint.setUsage(DynamicDrawUsage)
     this.mesh.geometry.setAttribute('aTint', this.tint)
@@ -65,6 +66,44 @@ class Pool {
   }
 }
 const WHITE = [1, 1, 1], NOWHERE = new Matrix4().makeScale(0, 0, 0)
+
+// All lanterns and fixed lamps share one depth-tested batch. Move the
+// glow slightly off its emitter so the folded housing does not hide it.
+function lightHalos(stage) {
+  const mat = new ShaderMaterial({
+    glslVersion: GLSL3, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    uniforms: { uNight: stage.kit.U.uNight, uBend: stage.kit.U.uBend },
+    vertexShader: `
+      in vec3 aTint;
+      uniform vec4 uBend;
+      out vec2 vDisc;
+      out vec3 vTint;
+      void main() {
+        vec3 p = instanceMatrix[3].xyz;
+        float dz = max(0.0, cameraPosition.z - p.z);
+        p.xy += vec2(uBend.x, -uBend.y)*dz*dz;
+        vec4 view = viewMatrix * vec4(p, 1.0);
+        float radius = instanceMatrix[0][0];
+        view.xy += position.xy * radius;
+        view.z += min(1.4, radius * 0.32);
+        vDisc = position.xy;
+        vTint = aTint * smoothstep(4.0, 14.0, dz) * (1.0 - smoothstep(85.0, 185.0, dz));
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: `
+      uniform float uNight;
+      in vec2 vDisc;
+      in vec3 vTint;
+      out vec4 colour;
+      void main() {
+        float r = dot(vDisc, vDisc);
+        float halo = max(0.0, 1.0 - r);
+        float strength = halo*halo*(0.3 + 0.7/(1.0 + 25.0*r));
+        colour = vec4(vTint, strength * (0.22 + uNight * 0.54));
+      }`,
+  })
+  return new Pool(stage, new PlaneGeometry(2, 2), 128, { mat, cast: false })
+}
 
 export function createStage({ canvas, quality = 'high', preserve = false }) {
   const Q = QUALITY[quality] ?? QUALITY.high
@@ -103,6 +142,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   const GIRTH = [[0.7, 0.6], [2, 1.8], [2.8, 2.5], [3.05, 2.7], [2.85, 2.5], [2.3, 2], [1.6, 1.45], [0.95, 0.9], [0.45, 0.4]]
   stage.whale = B.createWorm(stage, { rings: 9, sides: 12, ring: (i) => GIRTH[i], paint: (i, j) => { const low = j <= 2 || j >= 9 ? (j === 0 || j === 11 || j === 1 || j === 10 ? 1 : 0.5) : 0; return low === 1 ? (i % 2 ? 0xf7efdc : 0xe6dcc6) : low ? 0x9dbfd0 : i % 2 ? 0x34668d : 0x3f759c } })
   stage.catArm = B.createWorm(stage, { rings: 8, sides: 9, ring: (i) => [2.5 + i * 0.42, 2.4 + i * 0.4], paint: (i, j) => (i % 2 ? 0xa85f2c : j % 2 ? 0xe39a4c : 0xeaa75c) })
+  const lights = lightHalos(stage)
   stage.downpour = createDownpour(stage)
   stage.sling = createBand3(stage); P('dots', M.dotModel(), 20, { cast: false })
 
@@ -173,7 +213,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     mesh.frustumCulled = false
     mesh.userData.cast = true
     scene.add(mesh)
-    const item = { mesh, z0: c.z0, movers: c.movers, lights: c.lights, box: reach(mesh.geometry.getAttribute('position').array) }
+    const item = { mesh, z0: c.z0, movers: c.movers, lights: c.lights.map(([x, y, z, r, color]) => [x, y, z, r, lin(color)]), box: reach(mesh.geometry.getAttribute('position').array) }
     stage.chunks.push(item)
     return item
   }
@@ -195,7 +235,12 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   stage.drawMovers = (t) => {
     for (const c of stage.chunks) for (const m of c.movers) {
       const { kind, x, y, z, ry, s, o } = m
-      if (kind === 'lantern') stage.lanterns.add(x + Math.sin(t * 0.3 + z) * 1.5, y + Math.sin(t * 0.5 + x) * 1.2, z, 0, t * 0.2 + x, 0, s, LANTERN[o.c ?? 0])
+      if (kind === 'lantern') {
+        const lx = x + Math.sin(t * 0.3 + z) * 1.5, ly = y + Math.sin(t * 0.5 + x) * 1.2
+        const tint = LANTERN[o.c ?? 0]
+        stage.lanterns.add(lx, ly, z, 0, t * 0.2 + x, 0, s, tint)
+        if (!stage.lean && z < camera.position.z && z > camera.position.z - 185) lights.add(lx, ly, z, 0, 0, 0, 3.6 * s, tint)
+      }
       else if (kind === 'sails') stage.sails.add(x, y, z, 0, ry, t * 0.6 + x, s, null, 'YXZ')
       else if (kind === 'gear') stage[`gear${o.i}`].add(x, y, z, 0, ry, t * o.spin, s)
       else if (kind === 'beam') stage.beams.add(x, y, z, 0, t * 0.5, 0, s)
@@ -231,6 +276,14 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
     stage.flash = Math.max(0, (stage.flash ?? 0) - dt * 3.2); { const k = stage.reduced ? 0 : stage.flash * stage.flash * 1.6; U.uFlash.value.set(k * 0.92, k * 0.9, k * 1.1); U.uClouds.value = cur.clouds[0]; const lit = 1 + k * 0.6; U.uSkyMid.value.set(...cur.skyMid).multiplyScalar(lit); U.uSkyTop.value.set(...cur.skyTop).multiplyScalar(lit) }
     stage.downpour.update(stage.place, stage.sky.weather, focus.v ?? 0, dt, cur.night[0])
     if (warm && !signs.size) { const m = stage.makeSign?.('city'); if (m) { m.scale.setScalar(0); m.frustumCulled = false; signs.set('city', m); scene.add(m) } } else if (!warm) signs.get('city')?.scale.setScalar(1)
+    // Distant paper layers move less than the near ridges as the pilot banks.
+    U.uScroll.value.set(camera.position.x / 540, (camera.position.y - 20) / 950)
+    if (!stage.lean) for (const c of stage.chunks) {
+      for (const [x, y, z, radius, tint] of c.lights) {
+        const depth = camera.position.z - z
+        if (depth > 4 && depth < 185) lights.add(x, y, z, 0, 0, 0, radius, tint)
+      }
+    }
     for (const p of stage.pools) p.flush(warm)
     if (warm) { warm = false; renderer.compile(scene, camera) }
     U.uCam.value.copy(camera.position)

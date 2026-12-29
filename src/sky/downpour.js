@@ -12,7 +12,9 @@ void main(){
   vec3 lo = uCam + vec3(-0.5*uBox.x, -0.5*uBox.y, -uBox.z);
   w = lo + mod(w - lo, uBox);
   vec2 q = position.xy; vec3 view = normalize(uCam - w), at;
-  if (uSpin > 0.0) {
+  if (uSpin < 0.0) {
+    at = w + (vec4(q * uSize * (0.6 + aKind), 0.0, 0.0) * viewMatrix).xyz;
+  } else if (uSpin > 0.0) {
     float a = uTime*(2.0+3.0*aKind)*uSpin + aKind*50.0, b = uTime*(1.5+2.0*aKind) + aKind*20.0;
     vec3 r = vec3(cos(a), 0.0, sin(a)), u = vec3(sin(a)*sin(b), cos(b), -cos(a)*sin(b));
     at = w + (r*q.x + u*q.y)*uSize*(0.7+0.7*aKind);
@@ -28,11 +30,16 @@ void main(){
 const FRAG = /* glsl */ `
 precision highp float;
 in vec2 vP; flat in float vK; in float vA;
-uniform vec3 uTintA, uTintB; uniform float uStrength, uSpin, uLeaf;
+uniform vec3 uTintA, uTintB; uniform float uStrength, uSpin, uLeaf, uBubble;
 layout(location=0) out vec4 o;
 void main(){
   float a = vA*uStrength;
-  if (uSpin > 0.0) { if (uLeaf > 0.5) { if (abs(vP.x) > (1.0-vP.y*vP.y)*0.7) discard; } else if (max(abs(vP.x)*0.87+abs(vP.y)*0.5, abs(vP.y)) > 0.92) discard; }
+  if (uBubble > 0.5) {
+    float r = length(vP);
+    float rim = smoothstep(0.54, 0.87, r) * (1.0 - smoothstep(0.87, 1.0, r));
+    float glint = 1.0 - smoothstep(0.08, 0.32, length(vP - vec2(-0.35, 0.44)));
+    a *= rim + glint;
+  } else if (uSpin > 0.0) { if (uLeaf > 0.5) { if (abs(vP.x) > (1.0-vP.y*vP.y)*0.7) discard; } else if (max(abs(vP.x)*0.87+abs(vP.y)*0.5, abs(vP.y)) > 0.92) discard; }
   else a *= 1.0-abs(vP.y)*0.7;
   o = vec4(mix(uTintA, uTintB, vK)*(0.92+0.08*sign(vP.x)), a);
 }`
@@ -45,7 +52,7 @@ const KIND = {
   rain: { n: 1, fall: [-3, -44, 0], size: 0.035, long: 0.85, spin: 0, strength: 0.5, box: [46, 34, 58], tint: [0xdcefff, 0xa8cbe8] },
   thunder: { n: 1, fall: [-11, -48, 0], size: 0.04, long: 1.05, spin: 0, strength: 0.55, box: [46, 34, 58], tint: [0xe2dcff, 0xa9a4dc] },
   snow: { n: 0.9, fall: [-1.6, -4.2, 1], size: 0.15, long: 1, spin: 1, strength: 0.95, box: [54, 40, 62], tint: [0xffffff, 0xd9ecfa] },
-  bubbles: { n: 0.13, fall: [0.4, 2.6, 0], size: 0.13, long: 1, spin: 0.5, strength: 0.5, box: [50, 40, 56], tint: [0xffffff, 0xbdf3ec] },
+  bubbles: { n: 0.13, fall: [0.4, 2.6, 0], size: 0.19, long: 1, spin: -1, strength: 0.72, box: [50, 40, 56], tint: [0xffffff, 0xbdf3ec] },
   dust: { n: 0.16, fall: [0.5, -0.3, 0.2], size: 0.05, long: 1, spin: 0.4, strength: 0.7, box: [44, 34, 46], tint: [0xfff3d0, 0xffd89a] },
   wind: { n: 0.2, fall: [-13, -2.2, 3], size: 0.24, long: 1, spin: 1.4, strength: 1, box: [64, 40, 70], leaf: 1 },
 }
@@ -57,16 +64,33 @@ export function createDownpour(stage) {
   for (let i = 0; i < MAX; i++) { seed[i * 3] = (i * 0.7548776) % 1; seed[i * 3 + 1] = (i * 0.5698403) % 1; seed[i * 3 + 2] = (i * 0.3819) % 1; kind[i] = (i * 0.6180339) % 1 }
   g.setAttribute('aSeed', new InstancedBufferAttribute(seed, 3)); g.setAttribute('aKind', new InstancedBufferAttribute(kind, 1))
   const v = () => ({ value: new Vector3() }), f = (n = 0) => ({ value: n })
-  const u = { uCam: stage.kit.U.uCam, uTime: stage.kit.U.uTime, uFall: v(), uGo: v(), uBox: v(), uTintA: v(), uTintB: v(), uSize: f(), uLong: f(1), uSpin: f(), uStrength: f(), uLeaf: f() }
+  const u = { uCam: stage.kit.U.uCam, uTime: stage.kit.U.uTime, uFall: v(), uGo: v(), uBox: v(), uTintA: v(), uTintB: v(), uSize: f(), uLong: f(1), uSpin: f(), uStrength: f(), uLeaf: f(), uBubble: f() }
   const mesh = new Mesh(g, new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false, side: 2 }))
   mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 5; stage.scene.add(mesh)
   let now = null, amount = 0
   return {
     mesh,
     update(place, weather, speed, dt, night = 0) {
-      if (!KIND[weather] && AMBIENT[place]) weather = AMBIENT[place]
+      if (AMBIENT[place] && (!KIND[weather] || weather === 'wind')) weather = AMBIENT[place]
       const want = KIND[weather] ? 1 : 0, key = `${weather}|${place}`
-      if (key !== now) { now = key; amount = Math.min(amount, 0.2); const k = KIND[weather]; if (k) { u.uFall.value.set(...k.fall); u.uBox.value.set(...k.box); u.uSize.value = k.size; u.uLong.value = k.long; u.uSpin.value = k.spin; u.uLeaf.value = k.leaf ?? 0; const [a, b] = k.leaf ? LEAVES[place] : k.tint; u.uTintA.value.set(...pick(a)); u.uTintB.value.set(...pick(b)); g.instanceCount = Math.floor(MAX * k.n * (stage.reduced ? 0.35 : 1) * (stage.lean ? 0.5 : 1)) } }
+      const k = KIND[weather]
+      if (key !== now) {
+        now = key
+        amount = Math.min(amount, 0.2)
+        if (k) {
+          u.uFall.value.set(...k.fall)
+          u.uBox.value.set(...k.box)
+          u.uSize.value = k.size
+          u.uLong.value = k.long
+          u.uSpin.value = k.spin
+          u.uLeaf.value = k.leaf ?? 0
+          u.uBubble.value = weather === 'bubbles' ? 1 : 0
+          const [a, b] = k.leaf ? LEAVES[place] : k.tint
+          u.uTintA.value.set(...pick(a))
+          u.uTintB.value.set(...pick(b))
+        }
+      }
+      if (k) g.instanceCount = Math.floor(MAX * k.n * (stage.reduced ? 0.35 : 1) * (stage.lean ? 0.5 : 1))
       amount += (want - amount) * Math.min(1, dt * 1.5)
       mesh.visible = !!want && amount > 0.02
       if (mesh.visible) { u.uStrength.value = KIND[weather].strength * amount * (1 - night * 0.35); u.uGo.value.set(0, 0, -speed) }

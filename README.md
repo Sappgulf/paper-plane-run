@@ -35,7 +35,8 @@ The roll timer counts down to the next dodge. Tap up to 150 ms early to queue
 the next roll. Pausing or losing a fold clears that input.
 
 **Folds.** A knock costs a fold, not the flight: four on Easy, three on Normal, two on
-Hard. Tape found on the way mends one.
+Hard. The wings glow amber during brief protection after a knock. Tape found
+on the way mends one.
 
 **Places and crossroads.** The valley is 80 m wide and 46 m high. Every 800 m the road
 ends at two signed hoops, and the one you fly through picks the next place. Each place

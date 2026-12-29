@@ -32,3 +32,22 @@ describe('light and weather', () => {
     }
   })
 })
+
+test('changing motion or power settings mid-storm immediately adjusts particle density', async () => {
+  const { Scene, Vector3 } = await import('three')
+  const { createDownpour } = await import('../src/sky/downpour.js')
+  const stage = { scene: new Scene(), quality: 'phone', kit: { U: { uCam: { value: new Vector3() }, uTime: { value: 0 } } } }
+  const weather = createDownpour(stage)
+  const count = () => {
+    weather.update('storm', 'rain', 25, 0.1)
+    return weather.mesh.geometry.instanceCount
+  }
+  const full = count()
+  stage.reduced = true
+  const reduced = count()
+  expect(reduced).toBeLessThan(full)
+  stage.lean = true
+  expect(count()).toBeLessThan(reduced)
+  stage.lean = stage.reduced = false
+  expect(count()).toBe(full)
+})
