@@ -95,3 +95,15 @@ describe('post-run summary', () => {
     })
   })
 })
+
+test('the next affordable goal skips locked upgrades even if their price is lower', () => {
+  const sum = buildRunSummary({
+    walletAfterRun: 4,
+    remainingUpgrades: [
+      { id: 'salvo', name: 'Salvo', cost: 3, requirementMet: false },
+      { id: 'weapon', name: 'Ink darts', cost: 12, requirementMet: true },
+    ],
+  })
+  expect(sum.focusUpgradeId).toBe('weapon')
+  expect(sum.nextAction).toContain('8★')
+})

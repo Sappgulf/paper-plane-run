@@ -222,7 +222,7 @@ function boot() {
     show.pull = c; show.aim = x; show.strain = launcher.over > 0 || (launcher.pulling && c > SWEET[1]) ? 1 : 0; show.good = launcher.pulling && isSweet(c)
     show.path = launcher.pulling && c > 0.16 ? run.foresee(c, -x, show.good) : null
   }
-  const cardLine = () => (kind === 'race' ? `${PLACE_NAMES[place]} · ${friend ? `your best is ${clockText(friend.time)} s` : `gold in ${clockText(COURSES[place].times[0])} s`}` : kind === 'journey' ? route.objective?.label ?? '' : friend ? `${challenge.name} flew ${challenge.distance}m. Your turn!` : twist?.desc || `${skyWords(run.legs[0].sky)} · ${bestAtStart ? `best so far ${bestAtStart}m` : 'fly through the arches for stars'}`)
+  const cardLine = () => (kind === 'race' ? `${PLACE_NAMES[place]} · ${friend ? `your best is ${clockText(friend.time)} s` : `gold in ${clockText(COURSES[place].times[0])} s`}` : kind === 'journey' ? route.objective?.label ?? '' : friend?.self ? `Same sky · beat ${friend.distance}m` : friend ? `${friend.name} flew ${friend.distance}m. Your turn!` : twist?.desc || `${skyWords(run.legs[0].sky)} · ${bestAtStart ? `best so far ${bestAtStart}m` : 'fly through the arches for stars'}`)
 
   function hidePanels() { for (const id of ['race-invite', 'menu', 'courses-panel', 'journey-panel', 'hangar-panel', 'gameover']) $(id)?.classList.add('hidden') }
   function syncChrome() {
@@ -309,6 +309,11 @@ function boot() {
       seed = (Math.random() * 0xffffffff) >>> 0 || 1
       if (atlas.places.includes(opts.zone)) zone = opts.zone
     }
+    const rematch = kind === 'classic' && !challenge ? opts.rematch : null
+    if (rematch) {
+      seed = rematch.seed
+      zone = rematch.legs[0]
+    }
     if (challenge && challenge.kind === kind) {
       seed = challenge.seed || seed
       if (challenge.legs[0]) zone = challenge.legs[0]
@@ -328,6 +333,7 @@ function boot() {
     hud.reset({ best: ['classic', 'daily', 'weekly'].includes(kind) ? bestAtStart : 0 })
     recorder = createGhostRecorder()
     friend = challenge && challenge.kind === kind && challenge.route === ROUTE_VERSION && challenge.path.length > 1 ? challenge : null
+    if (rematch) friend = rematch
     if (kind === 'race') { const mine = loadGhost(ghostKey()); if (mine?.time) friend = { name: 'Your best', path: mine.path, time: mine.time, distance: RACE_LENGTH, legs: [zone], skin: SKINS.indexOf(skin) } }
     passed = false; landed = 0; rolls = 6
     if (friend) stage.setFriend(SKINS[friend.skin] ?? SKINS[0])
@@ -516,7 +522,7 @@ function boot() {
     if (stage.sky.weather === 'thunder' && (rolls -= dt) <= 0) { rolls = 4 + Math.random() * 7; stage.flash = Math.max(stage.flash, 0.55); audio.thunder?.(0.15 + Math.random() * 0.3) }
     { const low = s.y - run.world.ground(s.x, s.z); audio.setSkim?.(low < 4 && s.v > 16 ? 1 - low / 4.4 : 0) }
     if (kind === 'race') course(); else if (friend) race()
-    if (hud.best && !bestCalled && s.dist > hud.best && hud.best > 60) { bestCalled = true; audio.newRecord?.(); hud.call('New best!', { rank: 6, tone: 'gold', time: 2 }); show.burst(s.x, s.y, s.z, 34, { gold: true, speed: 14, vz: -s.v }) }
+    if (hud.best && !bestCalled && Math.floor(s.dist) > hud.best && hud.best > 60) { bestCalled = true; audio.newRecord?.(); hud.call('New best!', { rank: 6, tone: 'gold', time: 2 }); show.burst(s.x, s.y, s.z, 34, { gold: true, speed: 14, vz: -s.v }) }
     recorder.push(s.dist, s.x, s.y, s.time)
     const sp = clamp((s.v - 20) / 40, 0, 1)
     audio.setFlightWind?.(0.2 + sp * 0.8); audio.setIntensity?.(clamp(s.combo / 8 + (s.fever > 0 ? 0.6 : 0) + sp * 0.3, 0, 1)); audio.setAltitudeTier?.(s.y > 30 ? 2 : s.y > 14 ? 1 : 0)
@@ -546,7 +552,10 @@ function boot() {
     const down = at >= friend.path.at(-1)[0] - 1
     run.friendAt = down ? end : at
     run.raceText = passed ? `You passed ${friend.name}` : down ? `${friend.name} landed at ${end}m` : Math.abs(at - s.dist) < 3 ? `Neck and neck with ${friend.name}` : at > s.dist ? `${friend.name} is ${Math.round(at - s.dist)}m ahead` : `${friend.name} is ${Math.round(s.dist - at)}m behind`
-    if (!passed && s.dist > end) { passed = true; audio.newRecord?.(); hud.call(`You beat ${friend.name}!`, { rank: 8, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 40, { gold: true, speed: 14, vz: -s.v }) }
+    if (!passed && Math.floor(s.dist) > end) {
+      passed = true
+      if (friend.self && hud.best === end && end > 60) return // The personal-best callout already covers this crossing.
+      audio.newRecord?.(); hud.call(`You beat ${friend.name}!`, { rank: 8, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 40, { gold: true, speed: 14, vz: -s.v }) }
   }
   /** Three quiet tips on a pilot's very first flight, then never again. */
   const firstHints = () => [[10, 82, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [98, 172, 'Green streamers lift you', 'Aim for the gold arrows to earn 3 stars.'], [186, 246, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
@@ -628,12 +637,19 @@ function boot() {
     if (kind === 'race') paintCourse(raced)
     $('courses-from-gameover')?.classList.toggle('hidden', kind !== 'race')
     paintSummary(summary, best)
-    renderFlightDebrief($('flight-debrief'), buildFlightDebrief({ reason, tucking: s.tucking, stats: { ...s.stats, fevers: s.fevers, weaponPops: s.stats.popped } }))
+    renderFlightDebrief($('flight-debrief'), buildFlightDebrief({ reason, tucking: s.crashedTucked, stats: { ...s.stats, fevers: s.fevers, weaponPops: s.stats.popped } }))
     renderJourneyResultProgress($('journey-result-progress'), kind === 'journey' ? journeyResult : null)
     if (journeyResult?.unlockedCosmetic) notes.show(`Mastery unlocked · ${cosmeticLabel(journeyResult.unlockedCosmetic)}`, { duration: 3000 })
     if (arrived && journey.status === 'complete' && journey.postcard) requestAnimationFrame(() => shell?.showPostcardReveal?.(journey.postcard))
     const cr = $('challenge-result')
-    if (challenge && challengeMode === diff.id) { cr.classList.remove('hidden'); const gap = Math.abs(d - challenge.distance); cr.textContent = d > challenge.distance ? `You beat ${challenge.name} by ${gap}m!` : d === challenge.distance ? `A dead heat with ${challenge.name} at ${d}m!` : `${challenge.name} wins by ${gap}m. They flew ${challenge.distance}m.` } else cr?.classList.add('hidden')
+    const rematch = $('rematch-btn')
+    rematch.classList.toggle('hidden', kind !== 'classic' || !!challenge || lastRun.path.length < 2)
+    rematch.textContent = `Race last flight · ${d}m`
+    if (friend?.self) {
+      const delta = d - friend.distance
+      cr.textContent = delta === 0 ? 'You matched your previous flight.' : delta > 0 ? `You flew ${delta}m farther this time!` : `${1 - delta}m more to beat your previous flight.`
+      cr.classList.remove('hidden')
+    } else if (challenge && challengeMode === diff.id) { cr.classList.remove('hidden'); const gap = Math.abs(d - challenge.distance); cr.textContent = d > challenge.distance ? `You beat ${challenge.name} by ${gap}m!` : d === challenge.distance ? `A dead heat with ${challenge.name} at ${d}m!` : `${challenge.name} wins by ${gap}m. They flew ${challenge.distance}m.` } else cr?.classList.add('hidden')
     const raceable = ['classic', 'daily', 'weekly'].includes(kind)
     $('share-btn').classList.toggle('hidden', !raceable)
     $('share-btn').textContent = challenge && challengeMode === diff.id ? `Send ${challenge.name} your flight` : 'Race a friend'
@@ -641,7 +657,7 @@ function boot() {
     const badge = $('streak-badge'); if (badge) { badge.textContent = `🔥 ${getPlayStreak()}-day streak${weekly > 0 ? ` · +${weekly}★ bonus!` : ''}`; badge.classList.toggle('hidden', getPlayStreak() < 2) }
     $('share-status').textContent = ''
     onboard(reason, summary)
-    syncChrome(); $('gameover').classList.remove('hidden'); $('retry-btn')?.focus?.({ preventScroll: true })
+    syncChrome(); $('gameover').classList.remove('hidden'); $('gameover').scrollTop = 0; $('retry-btn')?.focus?.({ preventScroll: true })
     shell?.refreshProgression?.()
     track('game_over', { kind, mode: diff.id, distance: d, stars })
   }
@@ -721,7 +737,7 @@ function boot() {
       g.fillStyle = '#2b2430'; g.textBaseline = 'middle'; g.font = big; g.fillText(headline, u * 6, H - bh / 2 - u * 3)
       g.fillStyle = '#c0563a'; g.font = small; g.fillText(about, u * 9 + w, H - bh / 2 - u * 4.6); g.fillStyle = '#6b6170'; g.fillText('Paper Plane Run', u * 9 + w, H - bh / 2 - u * 0.6)
       photo = c.toDataURL('image/jpeg', 0.88)
-      const img = $('photo-img'); if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.src = pictureUrl(photo); $('photo-caption').textContent = `${headline} · ${stars}★ · ${PLACE_NAMES[place]}`
+      const img = $('photo-img'); img.alt = `Flight over ${PLACE_NAMES[place]} · ${headline}`; if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); img.src = pictureUrl(photo); $('photo-caption').textContent = `${headline} · ${stars}★ · ${PLACE_NAMES[place]}`
       wrap?.classList.remove('hidden')
     } catch { photo = null; wrap?.classList.add('hidden') }
   }
@@ -744,6 +760,11 @@ function boot() {
   const click = (id, fn) => $(id)?.addEventListener('click', (e) => { e.preventDefault(); fn(e) })
   click('pause-btn', () => setPaused(!paused)); click('pause-resume', () => setPaused(false)); click('pause-mute', toggleMute)
   click('pause-menu', () => toMenu()); click('pause-restart', () => { setPaused(false); retry() })
+  click('rematch-btn', () => {
+    if (state !== 'over' || kind !== 'classic' || challenge || lastRun.path.length < 2) return
+    const { seed, legs, path, skin, d } = lastRun
+    void startMode('classic', { rematch: { self: true, name: 'Last flight', seed, legs, path, skin, distance: d } })
+  })
   click('retry-btn', () => retry()); click('practice-again-btn', () => startMode('tutorial'))
   click('courses-from-gameover', () => { toMenu(false); shell?.openCourses?.() })
   click('hangar-from-gameover', () => { const f = $('hangar-from-gameover').dataset.focusUpgrade || null; toMenu(false); shell?.openHangar?.('upgrades', { focusUpgradeId: f }) })
@@ -755,6 +776,7 @@ function boot() {
   })
 
   function retry() {
+    if (friend?.self && state !== 'over') return void startMode('classic', { rematch: friend })
     if (kind === 'tutorial' && endReason === 'Tutorial complete!') return void startMode('classic')
     if (kind === 'journey') { journey = loadJourney(safeStorage).journey; if (!journey?.selectedRouteId) { toMenu(false); shell?.openJourney?.(); return undefined } return void startMode('journey', { journeyConfig: buildRunConfiguration(journey) }) }
     return void startMode(kind, ['classic', 'race'].includes(kind) ? { zone: run?.legs[0].zone } : {})
@@ -802,7 +824,7 @@ function boot() {
   void raf; void sceneSeen; void veilT; void trimSpeed
 
   const text = () => JSON.stringify({
-    state, kind, mode: diff.id, paused, coordinates: 'x right, y up, forward is -z; metres',
+    state, kind, mode: diff.id, paused, rematchDistance: friend?.self ? friend.distance : null, coordinates: 'x right, y up, forward is -z; metres',
     ...(run ? { distance: Math.floor(run.s.dist), stars: run.s.stars, folds: run.s.folds, place: run.zoneAt(run.s.z), plane: { x: +run.s.x.toFixed(1), y: +run.s.y.toFixed(1), speed: +run.s.v.toFixed(1), ground: run.world.ground(run.s.x, run.s.z) }, combo: run.s.combo, updrafts: run.drafts.filter((d) => d.z < run.s.z).slice(0, 2).map((d) => ({ x: Math.round(d.x), ahead: Math.round(run.s.z - d.z) })), arches: run.gates.filter((g) => !g.done && g.z < run.s.z).slice(0, 3).map((g) => ({ name: g.name, x: Math.round(g.x), y: Math.round(g.y), ahead: Math.round(run.s.z - g.z) })), traffic: run.foes.filter((f) => !f.done && f.z < run.s.z).slice(0, 4).map((f) => ({ kind: f.kind, ahead: Math.round(run.s.z - f.z) })) } : {}),
   })
   window.render_game_to_text = text

@@ -6,7 +6,7 @@ export const TUTORIAL_LESSONS = Object.freeze([
   { at: 85, title: 'Height is fuel', text: 'A paper plane always sinks. Dive to gain speed, then spend that speed to climb.' },
   { at: 150, title: 'Ride the rising air', text: 'The green streamers are rising air. Fly through them to get your height back.' },
   { at: 250, title: 'Tuck, then flare', text: 'Hold Space or the mouse button to dive. Let go and you swoop back up.', touchText: 'Hold Tuck to dive. Let go and you swoop back up.' },
-  { at: 350, title: 'Roll out of trouble', text: 'Tap an arrow key twice, press Q or E, or right-click to roll. Nothing hits you mid-roll.', touchText: 'Tap Roll to spin sideways. Nothing hits you mid-roll.' },
+  { at: 350, title: 'Roll out of trouble', text: 'Tap an arrow key twice, press Q or E, or right-click to roll. Roll past hazards, but keep clear of the ground.', touchText: 'Tap Roll to spin sideways. Dodge hazards, but keep clear of the ground.' },
   { at: 460, title: 'Read the bank of planes', text: 'The little planes by your score are your folds. Every knock costs one, and tape brings one back.' },
   { at: 550, title: 'Choose your sky', text: 'Each place ends at two hoops. The one you fly through decides where you go next.' },
 ])

@@ -36,8 +36,8 @@
   }
   #gameover #photo-wrap {
     order: 5;
-    max-height: 42vh;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
   }
   #gameover .gameover-actions-secondary { order: 6; }
   #gameover #share-status { order: 7; }

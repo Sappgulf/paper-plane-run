@@ -254,7 +254,7 @@ export function hurt(s, reason, ev, kind = 'wall') {
   s.folds--; s.stats.hits++
   s.queuedRoll = null
   s.combo = 0; s.comboT = 0; s.streak = 0; s.boost = 0
-  if (s.folds <= 0) { s.alive = false; s.reason = reason; ev.push({ t: 'crash', reason, kind }); return true }
+  if (s.folds <= 0) { s.alive = false; s.crashedTucked = s.tucking; s.reason = reason; ev.push({ t: 'crash', reason, kind }); return true }
   s.safe = 1.7; s.wobble = 0.55; s.v = Math.max(14, s.v * 0.72)
   ev.push({ t: 'hurt', reason, kind, left: s.folds })
   return true

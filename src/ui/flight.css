@@ -151,7 +151,7 @@ html.a11y-reduced-motion .new-best-badge { animation: none !important; }
 }
 #sw-update-btn:disabled { opacity: 0.7; cursor: wait; }
 
-.slingshot { position:absolute; inset:0; z-index:15; pointer-events:none; color:#fff8e7; text-shadow:0 2px 0 rgba(43,36,48,.55); background:linear-gradient(180deg,transparent 66%,rgba(43,36,48,.42)); }
+.slingshot { position:absolute; inset:0; z-index:15; pointer-events:none; color:#fff8e7; text-shadow:0 2px 0 rgba(43,36,48,.55); background:linear-gradient(180deg,rgba(23,40,53,.48),transparent 34%,transparent 65%,rgba(23,40,53,.72)); }
 .slingshot-track { position:absolute; inset:0; pointer-events:auto; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .slingshot-track:active { cursor:grabbing; }
 #slingshot-plane { position:absolute; top:58%; left:50%; transform:translate(-50%,-50%); width:min(46vw,230px); height:130px; padding:0; border:0; background:transparent; box-shadow:none; cursor:inherit; touch-action:none; user-select:none; -webkit-touch-callout:none; }
@@ -160,7 +160,11 @@ html.a11y-reduced-motion .new-best-badge { animation: none !important; }
 .launch-place { position:absolute; top:11%; left:0; width:100%; padding:0 70px; text-align:center; pointer-events:none; transition:opacity .18s; }
 .launch-place { text-shadow:0 2px 0 rgba(43,36,48,.62),0 0 14px rgba(43,36,48,.55),0 0 34px rgba(43,36,48,.35); }
 .launch-place strong { display:block; font-family:Georgia,serif; font-size:clamp(28px,4.6vw,54px); line-height:1.05; letter-spacing:-.02em; }
-.launch-place span { display:block; margin-top:6px; font-size:14px; font-weight:700; }
+.launch-place span {
+  display: inline-block; margin-top: 9px; padding: 6px 12px; border-radius: 5px;
+  background: #233840e8; color: #fff8e7; text-shadow: none; line-height: 1.35; font-size: 14px; font-weight: 700;
+}
+@media (max-width: 520px) { .launch-place { padding: 0 18px; top: max(11%, 84px); } }
 .slingshot:not([data-stretch=""]) .launch-place { opacity:0; }
 .slingshot:not([data-stretch=""]) #slingshot-help { display:none; }
 .launch-dock { position:absolute; bottom:max(3%,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(330px,85vw); text-align:center; pointer-events:none; }

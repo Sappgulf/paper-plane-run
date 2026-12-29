@@ -167,3 +167,13 @@ test.each([0, 1])('glancing off a roof edge separates along the contact normal f
   expect(ny).toBeCloseTo(0.8)
   expect(nz).toBeCloseTo(0)
 })
+
+test('a fatal tuck retains its cause for the debrief after ground recovery clears the controls', () => {
+  const s = createFlight()
+  s.folds = 1
+  s.y = 0.7
+  stepFlight(s, { tuck: true }, 0.01, open())
+  expect(s.alive).toBe(false)
+  expect(s.tucking).toBe(false)
+  expect(s.crashedTucked).toBe(true)
+})

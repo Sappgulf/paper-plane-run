@@ -242,3 +242,17 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
 @media (min-width: 701px) and (min-height: 541px) and (max-height: 680px) {
   #menu { padding-top: 22px; } #menu h1 { font-size: 40px; } #menu h1 br { display: none; } #menu .menu-hero { margin-bottom: 6px; }
 }
+
+/* Put the next flight within thumb reach before the long flight notes. */
+#rematch-btn { min-height: 46px; border: 1px solid #367772; background: #e3f2e8; color: #184c48; font-weight: 900; }
+#gameover .gameover-actions-primary > button { margin: 0; min-width: 0; white-space: normal; }
+@media (max-width: 639px) {
+  #gameover .menu-card { display: flex; flex-direction: column; }
+  #gameover .gameover-actions-primary { order: 1; gap: 7px; margin: 10px 0 12px; }
+  #gameover :is(#run-summary,#score-sync-status,#flight-debrief,#journey-result-progress) { order: 2; }
+  #gameover .photo-wrap { order: 5; }
+  #gameover .polaroid img { width: auto; max-width: 100%; max-height: 38svh; }
+  #gameover .gameover-actions-secondary { order: 6; }
+  #gameover #share-status { order: 7; }
+  #gameover #menu-btn { order: 8; }
+}

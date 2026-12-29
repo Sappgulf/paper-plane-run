@@ -45,6 +45,10 @@ on the way mends one.
 The rest of the opening still pays its usual reward. Medal courses, the tutorial and
 custom layouts keep their own targets.
 
+**Race last flight.** After a solo Classic flight, race the previous plane on the same
+seed and starting sky. The distance to beat is shown at launch. Fly Again gives
+you a new course. Your recorded rival stays on its chosen route at a fork.
+
 **Places and crossroads.** The valley is 80 m wide and 46 m high. Every 800 m the road
 ends at two signed hoops, and the one you fly through picks the next place. Each place
 has five scenes of its own, a landmark that always turns up, and three lost letters.

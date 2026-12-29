@@ -35,7 +35,7 @@ export function buildRunSummary({
   const wallet = walletAfterRun == null ? Math.floor(bankedStars) : Math.floor(nonNegative(walletAfterRun))
   const affordable = normalizeAffordable(affordableUpgrades)
   const cheapest = affordable?.[0] || null
-  const nextFold = normalizeAffordable(remainingUpgrades)?.[0] || null
+  const nextFold = normalizeAffordable(Array.isArray(remainingUpgrades) ? remainingUpgrades.filter(u => u?.requirementMet !== false) : null)?.[0] || null
   const workshopComplete = Array.isArray(remainingUpgrades) && remainingUpgrades.length === 0
 
   let nextActionKind = 'fly'
