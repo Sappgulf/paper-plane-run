@@ -201,7 +201,6 @@ export function createRun(o = {}) {
           const before = s.stars
           gainStar(s, p.gold ? 5 : 1, ev, p)
           if (target !== s) s.stats.wingmateStars += s.stars - before
-          if (p.gold) ev.push({ t: 'gold', at: p })
         } else if (lead < reach + 2 || d < pull + 2) {
           const k = Math.min(1, (18 + s.v * 1.5) * dt / d)
           p.x += (target.x - p.x) * k; p.y += (target.y - p.y) * k; p.z += (target.z - p.z) * k

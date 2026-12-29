@@ -1,6 +1,6 @@
 /** The little that is on screen while you fly. Everything is built here so index.html stays a menu. */
 import { LEG, PLACE_NAMES } from './course.js'
-import { comboWindow, flareReward, SKIM_MAX, SKIM_STEP } from './flight.js'
+import { comboWindow, flareReward, streakWindow, SKIM_MAX, SKIM_STEP } from './flight.js'
 
 const h = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e }
 export const FOLD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12 22 3 15 21 11 14Z" class="a"/><path d="M22 3 11 14 11 20 14 16Z" class="b"/></svg>'
@@ -14,7 +14,11 @@ export function createHud(root) {
   el.dist = h('div', 'fh-dist', '<b id="distance">0</b><i>m</i>')
   const row = h('div', 'fh-row'); el.stars = h('div', 'fh-stars', `${STAR_SVG}<b id="stars">0</b>`)
   el.folds = h('div', 'fh-folds'); el.folds.setAttribute('role', 'img')
-  row.append(el.stars, el.folds); left.append(el.dist, row)
+  const top = h('div', 'fh-readout')
+  el.streak = h('div', 'fh-streak', '<b></b><i></i>')
+  el.streak.hidden = true
+  top.append(el.dist, el.streak)
+  row.append(el.stars, el.folds); left.append(top, row)
 
   const mid = h('div', 'fh-mid')
   el.place = h('div', 'fh-place', '<span class="fh-name"></span><span class="fh-track"><i></i><em></em></span><span class="fh-next"></span>')
@@ -63,6 +67,15 @@ export function createHud(root) {
       const s = run.s
       set('unit', run.timeText ? 's' : 'm', (v) => { el.dist.lastChild.textContent = v })
       set('d', run.timeText ?? Math.floor(run.shown ?? s.dist), (v) => { el.dist.firstChild.textContent = v; el.dist.classList.toggle('best', hud.best > 0 && v > hud.best) })
+      set('streak', s.streak, n => {
+        el.streak.hidden = n < 2
+        if (n < 2) return
+        const goal = Math.ceil(n / 10) * 10
+        el.streak.firstChild.textContent = `${n}/${goal}`
+        el.streak.classList.toggle('earned', n === goal)
+        el.streak.setAttribute('aria-label', `Star streak ${n} of ${goal}`)
+      })
+      if (s.streak >= 2) el.streak.lastChild.style.transform = `scaleX(${(s.streakT / streakWindow(s)).toFixed(2)})`
       set('s', s.stars, (v) => { el.stars.lastChild.textContent = v })
       set('f', `${s.folds}/${s.maxFolds}`, () => { el.folds.innerHTML = Array.from({ length: Math.min(9, s.maxFolds) }, (_, i) => `<span class="${i < s.folds ? '' : 'gone'}">${FOLD_SVG}</span>`).join(''); el.folds.setAttribute('aria-label', `${s.folds} of ${s.maxFolds} folds left`); el.folds.classList.toggle('last', s.folds === 1) })
       const zone = run.zoneAt(s.z)

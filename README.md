@@ -39,6 +39,11 @@ the next roll. Pausing or losing a fold clears that input.
 Hit a flying hazard in the first half of a roll to earn 3★ plus 1★ per
 Barrel Roll level, once per roll. Boost, Star Rush and recovery time disable the bonus.
 
+**Star streaks.** Collect another star before the timer runs out. Every ten
+pickups earn two extra stars. Each Steady Hands level adds 0.4 seconds and
+one bonus star per ten. Star Rush and Golden Hour multiply the pickup value,
+including gold stars, before the flat bonus. Losing a fold breaks the streak.
+
 **Clean climbs.** Fly below 3.6m at over 16m/s to earn a skim tier every
 38 forward metres, up to five tiers. Climb above 5.5m for 2–6 extra stars.
 Ground contact or recovery breaks the streak. Skim Purse adds a star per

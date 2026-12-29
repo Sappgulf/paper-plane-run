@@ -518,7 +518,10 @@ describe('exact upgrade contracts', () => {
           expect(effects.feverThresholdBonus).toBe(values.thresholdReduction)
           expect(effects.feverDurationBonus).toBeCloseTo(values.durationBonusSeconds)
         }
-        if (contract.id === 'streak') expect(effects.streakWindowBonus).toBeCloseTo(values.windowBonusSeconds)
+        if (contract.id === 'streak') {
+          expect(effects.streakWindowBonus).toBeCloseTo(values.windowBonusSeconds)
+          expect(effects.streakBonus).toBe(level)
+        }
         if (contract.id === 'wealth') expect(effects.doubleStarBonus).toBeCloseTo(values.doubleStarPercent / 100)
         if (contract.id === 'reader') expect(effects.windWarningBonus).toBeCloseTo(values.warningBonusSeconds)
         if (contract.id === 'bounty') expect(effects.gateStarBonus).toBe(values.starBonus)

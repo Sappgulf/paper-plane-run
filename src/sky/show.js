@@ -351,6 +351,14 @@ export function createShow(stage) {
     for (const p of run.stars) if (seen(p.z, 260, 6)) {
       const y = p.y + (p.pulled || stage.reduced ? 0 : Math.sin(t * 2.4 + p.z) * 0.18)
       const size = (p.gold ? 1.7 : 1.02) * pickupScale(p.z)
+      if (p.gold && size > 0) {
+        const orbit = stage.reduced ? 0.8 : t * 1.65 + p.z * 0.03
+        for (let i = 0; i < 3; i++) {
+          const a = orbit + i * 2.0944
+          stage.glints.add(p.x + Math.cos(a) * size * 1.36, y + Math.sin(a) * size * 1.18,
+            p.z + Math.sin(a * 2) * size * 0.54, 0, 0, 0.2, size * (0.25 + 0.09 * Math.cos(a * 2)))
+        }
+      }
       const pool = p.gold ? stage.gold : stage.stars
       // Keep the folded face readable instead of spinning edge-on.
       const phase = stage.reduced ? 0 : t * 2.2 + p.z * 0.2

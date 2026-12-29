@@ -141,7 +141,7 @@ export const UPGRADES = [
     id: 'streak',
     name: 'Steady Hands',
     icon: '⏳',
-    blurb: 'More time between stars before a streak ends',
+    blurb: 'More time between stars and +1★ per level every 10 pickups',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.streak,
   },
@@ -409,7 +409,7 @@ const UPGRADE_FORMULAS = {
     const windowBonusSeconds = roundedEffectValue(level * 0.4)
     const windowSeconds = roundedEffectValue(2.6 + windowBonusSeconds)
     return effect(`Star streak window ${windowSeconds.toFixed(2)}s`, { windowBonusSeconds, windowSeconds }, {
-      streakWindowBonus: windowBonusSeconds,
+      streakWindowBonus: windowBonusSeconds, streakBonus: level,
     })
   },
   wealth(level) {

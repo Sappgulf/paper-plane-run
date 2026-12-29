@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { createFlight, tryRoll } from '../src/sky/flight.js'
+import { createFlight, gainStar, hurt, tryRoll } from '../src/sky/flight.js'
 import { meetFoe, wakeFoe } from '../src/sky/foes.js'
 import { createRun, gift } from '../src/sky/run.js'
 
@@ -49,4 +49,27 @@ test('a flare on the finishing step is paid before arrival', () => {
   const events = run.step({ x: 0, y: 0 }, 1 / 60)
   expect(run.ended).toBe(true)
   expect(run.s.stars).toBe(events.find(e => e.t === 'flare').pay)
+})
+
+test.each([[0, 1, 5], [3, 1, 10], [3, 2, 20]])('gold at rush %i and star multiplier %i shows the paid amount once', (fever, starMeterMul, pay) => {
+  const run = createRun({ seed: 12, zone: 'city', twist: { starMeterMul } })
+  run.launch(0.8)
+  const { x, y, z } = run.s
+  run.s.fever = fever
+  run.chunks[0].stars = [{ x, y, z, gold: true }]
+  const pickups = run.step({}, 0.01).filter(e => e.t === 'gold' || e.t === 'star')
+  expect(pickups).toHaveLength(1)
+  expect(pickups[0]).toMatchObject({ t: 'star', pay, bonus: 0 })
+  expect(run.s.stars).toBe(pay)
+})
+
+test.each([0, 1, 2, 3])('Steady Hands level %i pays once every ten pickups, including gold', level => {
+  const s = createFlight({ fx: { streakBonus: level } }), ev = []
+  for (let i = 1; i <= 20; i++) gainStar(s, i === 10 ? 5 : 1, ev, { gold: i === 10 })
+  expect(ev.filter(e => e.bonus).map(e => e.pay)).toEqual([7 + level, 3 + level])
+  expect(s.stars).toBe(28 + 2 * level)
+  hurt(s, 'collision', ev)
+  expect(s.streak).toBe(0)
+  expect(s.streakT).toBe(0)
+  expect(s.stats.bestStreak).toBe(20)
 })

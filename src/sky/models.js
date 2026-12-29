@@ -68,6 +68,15 @@ export const starModel = (c = 0xffd25a, d = 0xf0a23a) => cut((g) => { // a folde
     g.tri(q, p, [0, 0, -0.34], i % 2 ? d : c, { plain: true, glow: 0.22 })
   }
 })
+// Creased four-point glint with a warm shadow on the lower facets.
+export const glintModel = () => cut(g => {
+  const tip = [0, 0, 0.3], opts = { plain: true, glow: 0.9 }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) {
+    const notch = [x * 0.2, y * 0.2, 0]
+    both(g, [x * 0.82, 0, 0], notch, tip, 0xffdf7b, opts)
+    both(g, [0, y * 1.2, 0], notch, tip, y > 0 ? 0xfffdea : 0xffb536, opts)
+  }
+})
 const birdWing = (wing, q) => cut((g) => { both(g, [0, 0.12, 0.45], [0, 0.12, -0.5], [1.5 * q, 0.2, 0.2], wing); both(g, [0.7 * q, 0.16, -0.25], [1.5 * q, 0.2, 0.2], [1.75 * q, 0.12, 0.62], shade(wing, 0.15)) })
 export const birdModel = (c, wing, beak = 0xe89a3c) => ({
   body: cut((g) => { both(g, [0.26, 0, 0], [0, 0.3, 0], [0, 0.05, -1], c); both(g, [0, 0.3, 0], [-0.26, 0, 0], [0, 0.05, -1], c); both(g, [0, 0.3, 0], [0.26, 0, 0], [0, 0.1, 1.15], c); both(g, [-0.26, 0, 0], [0, 0.3, 0], [0, 0.1, 1.15], c); g.tri([0.09, 0.08, -0.8], [-0.09, 0.08, -0.8], [0, 0.02, -1.3], beak); g.tri([-0.09, 0.08, -0.8], [0.09, 0.08, -0.8], [0, 0.02, -1.3], beak); both(g, [-0.3, 0.12, 1.5], [0.3, 0.12, 1.5], [0, 0.1, 0.6], wing) }),

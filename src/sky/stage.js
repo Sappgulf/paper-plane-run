@@ -119,6 +119,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
 
   P('archGuides', M.liftMarkerModel(), 48, { cast: false })
   P('archMarkers', M.archMarker(), 24, { cast: false })
+  P('glints', M.glintModel(), 48, { cast: false })
   P('stars', M.starModel(), 140); P('gold', M.starModel(0xffe89a, 0xffb52e), 12)
   const bird = M.birdModel(0xfdf6e6, 0xf3dcc0), hawk = M.birdModel(0x7c4a3c, 0xa8644a, 0xf0c04a)
   P('birds', bird.body, 120); P('wings', bird.wing, 120); P('wings2', bird.wing2, 120); P('hawks', hawk.body, 4); P('hawkWings', hawk.wing, 4); P('hawkWings2', hawk.wing2, 4)

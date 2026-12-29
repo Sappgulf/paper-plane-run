@@ -4,6 +4,10 @@
 #hud { --hud-ink: #2b2430; --hud-paper: #fffaf0; position: absolute; inset: 0; z-index: 6; pointer-events: none; color: var(--hud-ink); font-family: 'Nunito', system-ui, sans-serif; }
 #hud svg { display: block; width: 100%; height: 100%; }
 .fh-left { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, calc(env(safe-area-inset-top) + 6px)); padding: 7px 16px 9px 14px; background: var(--hud-paper); border-radius: 6px 20px 9px 16px; box-shadow: 0 3px 0 rgba(43,36,48,.28); }
+.fh-readout { display: flex; align-items: center; gap: 8px; }
+.fh-streak { margin-left: auto; min-width: 45px; padding: 3px 6px 4px; border-radius: 5px 10px 5px 8px; background: #352b3c; color: #ffdf89; text-align: center; font: 900 12px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.fh-streak i { display: block; height: 3px; margin-top: 2px; background: currentColor; border-radius: 2px; transform-origin: left; }
+.fh-streak.earned { background: #ffcf5b; color: #38242c; }
 .fh-dist { font-family: Georgia, 'Times New Roman', serif; line-height: 1; white-space: nowrap; }
 .fh-dist b { font-size: clamp(32px, 3.6vw, 44px); font-weight: 700; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.02em; }
 .fh-dist i { font-size: 18px; margin-left: 2px; font-style: normal; color: #6a5f68; }

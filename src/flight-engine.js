@@ -369,10 +369,25 @@ function boot() {
     const s = run.s
     switch (e.t) {
       case 'star': {
-        if (e.streak % 10 === 0) { audio.starStreak?.(Math.min(4, e.streak / 10)); hud.call(`${e.streak} in a row  +2★`, { rank: 2, tone: 'gold' }) } else audio.collectStar?.(e.streak)
-        hud.starPop(); show.burst(e.at.x, e.at.y, e.at.z, 5, { gold: true, speed: 6, vz: -s.v * 0.5, life: 0.6, size: 0.8 }); if (settings.haptics && e.streak % 3 === 0) Haptic.tap(); break
+        const gold = e.at.gold
+        if (e.bonus) {
+          audio.starStreak?.(Math.min(4, e.streak / 10))
+          hud.call(`${e.streak} in a row  +${e.pay}★`, { rank: 3, tone: 'gold' })
+          show.punch(0.35)
+        } else if (gold) {
+          audio.goldenStar?.()
+          hud.call(`Gold star  +${e.pay}★`, { rank: 2, tone: 'gold' })
+        } else audio.collectStar?.(e.streak)
+        hud.starPop()
+        if (gold || e.bonus) {
+          show.burst(e.at.x, e.at.y, e.at.z, 16, { gold: true, vz: -s.v * 0.7 })
+          if (settings.haptics) Haptic.collect()
+        } else {
+          show.burst(e.at.x, e.at.y, e.at.z, 5, { gold: true, speed: 6, vz: -s.v * 0.5, life: 0.6, size: 0.8 })
+          if (settings.haptics && e.streak % 3 === 0) Haptic.tap()
+        }
+        break
       }
-      case 'gold': audio.goldenStar?.(); hud.call('Gold star  +5★', { rank: 2, tone: 'gold' }); show.burst(e.at.x, e.at.y, e.at.z, 16, { gold: true, vz: -s.v * 0.7 }); if (settings.haptics) Haptic.collect(); break
       case 'near': audio.nearMiss?.(e.combo); hud.call(e.combo > 1 ? `${CALLS[Math.min(4, e.combo >> 1)]}  ×${e.combo}` : 'Close one', { rank: 1 }); if (settings.haptics) Haptic.nearMiss(); break
       case 'fever': audio.fever?.(); addLifetimeFever(1); if (!e.quiet) hud.call('Star rush! Stars count double', { rank: 5, tone: 'gold', time: 1.8 }); show.burst(s.x, s.y, s.z, 30, { gold: true, speed: 14, vz: -s.v }); if (settings.haptics) Haptic.power(); break
       case 'gate':
@@ -718,6 +733,7 @@ function boot() {
     box.innerHTML = ''
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
+    if (s.stats.bestStreak >= 3) rows.push(['Best star streak', String(s.stats.bestStreak)])
     if (s.stats.bestArchChain > 1) rows.push(['Best perfect streak', String(s.stats.bestArchChain)])
     if (s.stats.skims) rows.push(['Skim tiers', s.stats.cleanExits ? `${s.stats.skims} · ${s.stats.cleanExits} clean climb${s.stats.cleanExits === 1 ? '' : 's'}` : String(s.stats.skims)])
     if (s.stats.perfectRolls) rows.push(['Perfect rolls', String(s.stats.perfectRolls)])
@@ -842,7 +858,7 @@ function boot() {
 
   const text = () => JSON.stringify({
     state, kind, mode: diff.id, paused, rematchDistance: friend?.self ? friend.distance : null, coordinates: 'x right, y up, forward is -z; metres',
-    ...(run ? { distance: Math.floor(run.s.dist), stars: run.s.stars, folds: run.s.folds, place: run.zoneAt(run.s.z), plane: { x: +run.s.x.toFixed(1), y: +run.s.y.toFixed(1), speed: +run.s.v.toFixed(1), ground: run.world.ground(run.s.x, run.s.z) }, combo: run.s.combo, updrafts: run.drafts.filter((d) => d.z < run.s.z).slice(0, 2).map((d) => ({ x: Math.round(d.x), ahead: Math.round(run.s.z - d.z) })), arches: run.gates.filter((g) => !g.done && g.z < run.s.z).slice(0, 3).map((g) => ({ name: g.name, x: Math.round(g.x), y: Math.round(g.y), ahead: Math.round(run.s.z - g.z) })), traffic: run.foes.filter((f) => !f.done && f.z < run.s.z).slice(0, 4).map((f) => ({ kind: f.kind, ahead: Math.round(run.s.z - f.z) })) } : {}),
+    ...(run ? { distance: Math.floor(run.s.dist), stars: run.s.stars, streak: run.s.streak, folds: run.s.folds, place: run.zoneAt(run.s.z), plane: { x: +run.s.x.toFixed(1), y: +run.s.y.toFixed(1), speed: +run.s.v.toFixed(1), ground: run.world.ground(run.s.x, run.s.z) }, combo: run.s.combo, updrafts: run.drafts.filter((d) => d.z < run.s.z).slice(0, 2).map((d) => ({ x: Math.round(d.x), ahead: Math.round(run.s.z - d.z) })), arches: run.gates.filter((g) => !g.done && g.z < run.s.z).slice(0, 3).map((g) => ({ name: g.name, x: Math.round(g.x), y: Math.round(g.y), ahead: Math.round(run.s.z - g.z) })), traffic: run.foes.filter((f) => !f.done && f.z < run.s.z).slice(0, 4).map((f) => ({ kind: f.kind, ahead: Math.round(run.s.z - f.z) })) } : {}),
   })
   window.render_game_to_text = text
   return {

@@ -23,7 +23,7 @@ export const DIFFS = Object.freeze({
 const NO_FX = Object.freeze({
   accelMul: 1, sinkMul: 1, speedMul: 1, scoreMul: 1, magnetBonus: 0, shieldDurationMul: 1, planeScale: 1.2, nearMissBonus: 0,
   boostGraceSeconds: 0, boostHitboxScale: 0.78, guardianCharges: 0, flareChargeRate: 1, flarePayoutMul: 1, feverThresholdBonus: 0,
-  feverDurationBonus: 0, streakWindowBonus: 0, windPushMul: 1, updraftStrengthMul: 1, windWarningBonus: 0, gateStarBonus: 0,
+  feverDurationBonus: 0, streakWindowBonus: 0, streakBonus: 0, windPushMul: 1, updraftStrengthMul: 1, windWarningBonus: 0, gateStarBonus: 0,
   skimTierStarBonus: 0, nearMissPayBonus: 0, comboHoldBonus: 0, rollLevel: 0, loopLevel: 0, bounceCharges: 0, secondWinds: 0,
   weaponLevel: 0, weaponCooldown: 1.2, weaponRange: 60, weaponDarts: 1, weaponPierceCount: 0,
 })
@@ -42,7 +42,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     streak: 0, streakT: 0, stars: 0, bonus: 0,
     archChain: 0, skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
     wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, bestArchChain: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
+    stats: { bestStreak: 0, wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, bestArchChain: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
   }
 }
 
@@ -110,7 +110,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   }
   if (s.queuedRoll !== null && s.rollCool === 0) tryRoll(s, s.queuedRoll, false, ev)
   if (s.comboT > 0) { s.comboT -= dt; if (s.comboT <= 0) { s.combo = 0; ev.push({ t: 'comboEnd' }) } }
-  if (s.streakT > 0) { s.streakT -= dt; if (s.streakT <= 0) s.streak = 0 }
+  if (s.streakT > 0) { s.streakT = Math.max(0, s.streakT - dt); if (!s.streakT) s.streak = 0 }
 
   // --- tuck and flare
   const wasTuck = s.tucking
@@ -265,7 +265,7 @@ export function hurt(s, reason, ev, kind = 'wall') {
   if (s.shield > 0) { s.shield = 0; s.safe = 1.1; ev.push({ t: 'shieldHit', kind }); return false }
   s.folds--; s.stats.hits++; s.archChain = 0
   s.queuedRoll = null
-  s.combo = 0; s.comboT = 0; s.streak = 0; s.boost = 0
+  s.combo = 0; s.comboT = 0; s.streak = 0; s.streakT = 0; s.boost = 0
   if (s.folds <= 0) { s.alive = false; s.crashedTucked = s.tucking; s.reason = reason; ev.push({ t: 'crash', reason, kind }); return true }
   s.safe = 1.7; s.wobble = 0.55; s.v = Math.max(14, s.v * 0.72)
   ev.push({ t: 'hurt', reason, kind, left: s.folds })
@@ -366,13 +366,15 @@ export function crossGates(s, gates, pz, ev, px = s.x, py = s.y) {
   }
 }
 
+export const streakWindow = s => 2.6 + s.fx.streakWindowBonus
+
 export function gainStar(s, value, ev, at) {
-  const win = 2.6 + s.fx.streakWindowBonus
-  s.streak++; s.streakT = win
+  s.streak++; s.streakT = streakWindow(s)
+  s.stats.bestStreak = Math.max(s.stats.bestStreak, s.streak)
   const n = value * (s.fever > 0 ? 2 : 1) * (s.twist.starMeterMul ?? 1)
-  const bonus = s.streak > 0 && s.streak % 10 === 0 ? 2 : 0
+  const bonus = s.streak % 10 === 0 ? 2 + s.fx.streakBonus : 0
   s.stars += n + bonus
-  ev.push({ t: 'star', value: n, streak: s.streak, bonus, at })
+  ev.push({ t: 'star', value: n, pay: n + bonus, streak: s.streak, bonus, at })
 }
 
 /** How far a run counts for: metres flown, sweetened by risk. */
