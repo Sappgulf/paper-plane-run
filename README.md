@@ -36,6 +36,11 @@ the next ranks you can buy with your current wallet and prerequisites.
 
 The roll timer counts down to the next dodge. Tap up to 150 ms early to queue
 the next roll. Pausing or losing a fold clears that input.
+Hit a flying hazard in the first half of a roll to earn 3★ plus 1★ per
+Barrel Roll level, once per roll. Boost, Star Rush and recovery time disable the bonus.
+
+**Power-ups.** A second shield, magnet or tailwind carries over up to half a
+charge, including shield duration upgrades. The flight display shows seconds left.
 
 **Folds.** A knock costs a fold, not the flight: four on Easy, three on Normal, two on
 Hard. The wings glow amber during brief protection after a knock. Tape found

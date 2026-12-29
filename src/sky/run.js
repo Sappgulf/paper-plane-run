@@ -255,10 +255,12 @@ export function gift(s, kind, ev) {
   s.stats.powers++
   let mended = false
   if (kind === 'tape') { if (s.folds < s.maxFolds) { s.folds++; mended = true } else s.stars += 5 }
-  if (kind === 'shield') { s.shield = 14 * s.fx.shieldDurationMul; s.usedShield = true }
-  if (kind === 'boost') { s.boost = 3.6; s.v += 10; s.pitch = Math.max(s.pitch, 0) }
-  if (kind === 'magnet') s.magnet = 10
-  ev.push({ t: 'gift', kind, mended })
+  const duration = { shield: 14 * s.fx.shieldDurationMul, boost: 3.6, magnet: 10 }[kind]
+  const extended = !!duration && s[kind] > 0
+  if (duration) s[kind] = duration + Math.min(duration / 2, Math.max(0, s[kind]))
+  if (kind === 'shield') s.usedShield = true
+  if (kind === 'boost') { s.v += 10; s.pitch = Math.max(s.pitch, 0) }
+  ev.push({ t: 'gift', kind, mended, extended })
 }
 
 const TUTORIAL_PATH = [[-50, 0, 17], [-84, 10, 16], [-118, -9, 15], [-152, 0, 12], [-188, 0, 26], [-226, 9, 27], [-262, -4, 24], [-306, 0, 10], [-350, 0, 20], [-394, -12, 20], [-438, 12, 15], [-486, 0, 26], [-534, 0, 18], [-580, 0, 14]]

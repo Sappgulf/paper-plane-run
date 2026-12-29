@@ -179,8 +179,11 @@ export function createShow(stage) {
     p.scale.set(size * (1 - 0.5 * s.tuck) * k, size * (1 + 0.55 * s.tuck) * flex * k, size * (1 + 0.12 * s.tuck) * k)
     // Keep a continuous silhouette while protection fades after a knock.
     kit.fold.uniforms.uRecovery.value = mode === 'fly' ? clamp(s.safe / 0.75, 0, 1) : 0
-    // the bubble
-    if (s.shield > 0 && (stage.reduced || s.shield > 2.5 || Math.sin(t * 22) > -0.2)) for (let i = 0; i < 3; i++) stage.bubble.add(s.x, s.y, s.z, i === 1 ? Math.PI / 2 : 0, t * 1.3 + i * 1.05, i === 2 ? 0.8 : 0, 2.05 + Math.sin(t * 5 + i) * 0.05)
+    if (s.shield > 0) {
+      const spin = stage.reduced ? 0 : t * 1.35
+      stage.halo.add(s.x, s.y, s.z, 0.3, 0, spin, 2.18)
+      stage.halo.add(s.x, s.y, s.z, -1.12, 0.32, -spin, 2.08)
+    }
     const mates = s.fx.wingmates ?? 0
     stage.mates.forEach((m, i) => {
       m.visible = i < mates && mode !== 'fall'
@@ -349,7 +352,11 @@ export function createShow(stage) {
       pool.add(p.x, y, p.z, 0, Math.sin(phase) * 0.85, Math.sin(phase * 0.5) * 0.15, size)
     }
     for (const p of run.gifts) if (seen(p.z, 330, 6)) {
-      stage[`gift_${p.kind}`].add(p.x, p.y + (stage.reduced ? 0 : Math.sin(t * 2 + p.z) * 0.3), p.z, 0, stage.reduced ? 0 : Math.sin(t * 1.4) * 0.5, 0, 1.15 * pickupScale(p.z))
+      const scale = 1.15 * pickupScale(p.z)
+      const y = p.y + (stage.reduced ? 0 : Math.sin(t * 2 + p.z) * 0.3)
+      const yaw = stage.reduced ? 0 : Math.sin(t * 1.4) * 0.5
+      stage[`gift_${p.kind}`].add(p.x, y, p.z, 0, yaw, 0, scale)
+      stage.halo.add(p.x, y, p.z, 0, yaw, stage.reduced ? 0 : t + p.z, 1.88 * scale)
     }
     for (const p of run.letters) if (seen(p.z, 330, 6)) {
       const scale = pickupScale(p.z)

@@ -221,7 +221,7 @@ export const UPGRADES = [
     id: 'roll',
     name: 'Barrel Roll',
     icon: '🌀',
-    blurb: 'Your roll knocks birds, kites and scissors out of the sky, and comes back sooner',
+    blurb: 'Knock hazards away, recover faster and earn +1★ per level for perfect rolls',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.roll,
   },

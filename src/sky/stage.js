@@ -138,7 +138,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   P('whaleFaces', B.whaleFace(), 1); P('whaleFins', B.whaleFin(), 1); P('whaleFlukes', B.whaleFluke(), 1); P('sprays', B.sprayRing(), 4, { cast: false })
   P('octoHeads', B.octoHead(), 1); P('octoArms', B.armBit(), 90); P('catHeads', B.catHead(), 1); P('catPaws', B.catPaw(), 1)
   { const f = M.fishModel(); P('fish', f.body, 150); P('fishTails', f.tail, 150); P('jellies', M.jellyModel(), 40, { cast: false }); P('bubbles', M.bubbleModel(), 90, { mat: 'veil', cast: false }) }
-  P('bolts', B.boltModel(), 3, { cast: false }); P('boltWarnings', B.warnModel(), 6, { mat: 'veil', cast: false }); P('bubble', M.ringModel(0x7fc4ea), 4, { mat: 'veil', cast: false }); P('ripples', B.rippleModel(), 40, { mat: 'veil', cast: false })
+  P('bolts', B.boltModel(), 3, { cast: false }); P('boltWarnings', B.warnModel(), 6, { mat: 'veil', cast: false }); P('halo', M.haloModel(), 26, { mat: 'veil', cast: false }); P('ripples', B.rippleModel(), 40, { mat: 'veil', cast: false })
   stage.dragon = B.createWorm(stage, { rings: 24, sides: 8, ring: (i) => { const r = i < 2 ? 1.3 + i * 0.2 : 1.75 * Math.min(1, (25 - i) / 13); return [r, r * 0.95] }, paint: (i, j) => (j === 0 || j === 7 ? 0xf7d489 : j === 3 || j === 4 ? 0xb52f27 : i % 2 ? 0xd8432f : 0xe5604a) })
   const GIRTH = [[0.7, 0.6], [2, 1.8], [2.8, 2.5], [3.05, 2.7], [2.85, 2.5], [2.3, 2], [1.6, 1.45], [0.95, 0.9], [0.45, 0.4]]
   stage.whale = B.createWorm(stage, { rings: 9, sides: 12, ring: (i) => GIRTH[i], paint: (i, j) => { const low = j <= 2 || j >= 9 ? (j === 0 || j === 11 || j === 1 || j === 10 ? 1 : 0.5) : 0; return low === 1 ? (i % 2 ? 0xf7efdc : 0xe6dcc6) : low ? 0x9dbfd0 : i % 2 ? 0x34668d : 0x3f759c } })

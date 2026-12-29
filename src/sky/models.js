@@ -123,6 +123,24 @@ export const ribbonModel = () => cut((g) => { // one curl of rising air, a thin 
   const N = 16; for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 1.1, u = ((i + 1) / N) * Math.PI * 1.1, w = (k) => 0.42 * Math.sin((k / N) * Math.PI), P = (a, k, d) => [Math.cos(a), k * 0.13 + d, Math.sin(a)]; g.quad(P(t, i, -w(i) * 0.5), P(u, i + 1, -w(i + 1) * 0.5), P(u, i + 1, w(i + 1) * 0.5), P(t, i, w(i) * 0.5), i > N - 5 ? 0xf4fff2 : 0xa9eebc, { plain: true, glow: 0.7 }) } })
 export const scrapModel = () => cut((g) => { g.tri([-0.3, -0.2, 0], [0.3, -0.25, 0.05], [0.05, 0.35, 0], 0xffffff, { plain: true }); g.tri([0.3, -0.25, 0.05], [-0.3, -0.2, 0], [0.05, 0.35, 0], 0xe8e0d4, { plain: true }) })
 export const dartModel = () => cut((g) => { both(g, [0.18, 0, 0.7], [-0.18, 0, 0.7], [0, 0, -0.9], 0x3a4c74, { glow: 0.3 }) })
+// Four tapered paper ribbons with a raised fold down each spine.
+export const haloModel = () => cut((g) => {
+  const point = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z]
+  const opts = { plain: true, glow: 0.75 }
+  for (let i = 0; i < 4; i++) {
+    const edge = j => {
+      const a = i * Math.PI / 2 + j * 0.15, w = 0.012 + j * 0.007
+      return [point(a, 1 - w, 0), point(a, 1, w), point(a, 1 + w, 0)]
+    }
+    let prev = edge(0)
+    for (let j = 1; j <= 8; j++) {
+      const next = edge(j)
+      g.quad(prev[0], prev[1], next[1], next[0], 0x60d6ff, opts)
+      g.quad(prev[1], prev[2], next[2], next[1], 0xfffcdf, opts)
+      prev = next
+    }
+  }
+})
 export const ringModel = (c) => cut((g) => { const N = 28; for (let i = 0; i < N; i++) { const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832, P = (t, r, z) => [Math.cos(t) * r, Math.sin(t) * r, z], col = i % 2 ? c : 0xfffaf0; g.quad(P(a, 1, 0.05), P(a, 1.14, 0.05), P(b, 1.14, 0.05), P(b, 1, 0.05), col, { plain: true, glow: 0.4 }); g.quad(P(b, 1, -0.05), P(b, 1.14, -0.05), P(a, 1.14, -0.05), P(a, 1, -0.05), col, { plain: true, glow: 0.4 }) } })
 export const gustModel = () => cut((g) => both(g, [-1.6, 0.05, 0], [-1.6, -0.05, 0], [2.4, 0, 0], 0xffffff, { plain: true, glow: 0.6 }))
 /** One bead of the dotted line a launch will follow. */

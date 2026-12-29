@@ -402,9 +402,16 @@ function boot() {
       case 'draft': audio.windGust?.(); hud.call('Rising air', { rank: 1, tone: 'sky' }); break
       case 'flare': audio.flare?.(e.charge); show.punch(0.5 + e.charge * 0.6); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
       case 'skim': audio.gateClear?.(); hud.call(`Skimming  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
+      case 'perfectRoll':
+        audio.nearMiss?.(s.combo)
+        hud.starPop()
+        hud.call(`Perfect roll  +${e.pay}★`, { rank: 4, tone: 'gold', time: 1.35 })
+        show.burst(s.x, s.y, s.z - 2, 14, { gold: true, vz: -s.v * 0.8 })
+        if (settings.haptics) Haptic.nearMiss()
+        break
       case 'roll': audio.whoosh?.(); break
       case 'loop': audio.whoosh?.(1.4); hud.call(`Loop the loop  +${e.pay ?? 4}★`, { rank: 3, tone: 'gold' }); break
-      case 'gift': audio.powerUp?.(e.kind); hud.call({ shield: 'Shield up', boost: 'Tailwind!', magnet: 'Star magnet', tape: e.mended ? 'Taped up, one fold back' : 'Spare tape  +5★' }[e.kind], { rank: 3 }); if (e.kind === 'boost') audio.boostRoar?.(); if (e.kind === 'tape') hud.foldPop(); show.burst(s.x, s.y, s.z, 14, { vz: -s.v * 0.7 }); if (settings.haptics) Haptic.power(); break
+      case 'gift': audio.powerUp?.(e.kind); hud.call(e.extended ? 'Power extended!' : { shield: 'Shield up', boost: 'Tailwind!', magnet: 'Star magnet', tape: e.mended ? 'Taped up, one fold back' : 'Spare tape  +5★' }[e.kind], { rank: 3 }); if (e.kind === 'boost') audio.boostRoar?.(); if (e.kind === 'tape') hud.foldPop(); show.burst(s.x, s.y, s.z, 14, { vz: -s.v * 0.7 }); if (settings.haptics) Haptic.power(); break
       case 'letter': { const n = markLetter(e.zone); audio.missionComplete?.(); hud.call(n >= 3 ? `All three ${PLACE_NAMES[e.zone]} letters found!  +10★` : `Lost letter ${n} of 3  +10★`, { rank: 6, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 26, { gold: true, vz: -s.v * 0.7 }); break }
       case 'warn': audio.incoming?.(); hud.warn(e.kind === 'bolt' ? 'Lightning ahead, steer clear' : e.kind === 'hawk' ? 'Hawk above! Swerve when it dives' : 'Biplane ahead', 0); break
       case 'bolt': { const far = Math.min(1, Math.abs(e.f.x - s.x) / 26); stage.flash = 1; audio.thunder?.(1 - far * 0.35); show.cam.shake = Math.max(show.cam.shake, 0.9 - far * 0.5); if (settings.haptics && far < 0.5) Haptic.wind(); break }
@@ -704,6 +711,7 @@ function boot() {
     box.innerHTML = ''
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
+    if (s.stats.perfectRolls) rows.push(['Perfect rolls', String(s.stats.perfectRolls)])
     if (s.stats.threads) rows.push(['Arches', s.stats.perfectArches ? `${s.stats.threads} · ${s.stats.perfectArches} perfect` : String(s.stats.threads)])
     if (s.stats.wingmateStars) rows.push(['Wingmates gathered', `${s.stats.wingmateStars}★`])
     if (s.stats.chases) rows.push(['Giants matched', String(s.stats.chases)])

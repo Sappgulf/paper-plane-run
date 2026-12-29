@@ -54,6 +54,17 @@ export function meetFoe(f, s, ev) {
       if (f.kind === 'balloon') {
         if (dy > -0.4) { if (!(p.bounced > f.t - 1)) { p.bounced = f.t; s.vy = 19; s.pitch = 0.36; s.stats.bounces++; ev.push({ t: 'boing', p }) } continue }
       }
+      // Only the first half of a roll pays. A flock can overlap several ticks and wings.
+      if (s.rollT > 0 && !p.met) {
+        p.met = true
+        if (s.rollT > 0.31 && !s.rollRewarded && s.safe <= 0 && s.boost <= 0 && s.fever <= 0) {
+          const pay = 3 + s.fx.rollLevel
+          s.rollRewarded = true
+          s.stats.perfectRolls++
+          s.stars += pay
+          ev.push({ t: 'perfectRoll', pay })
+        }
+      }
       if ((s.rollT > 0 && s.fx.rollLevel > 0) || s.boost > 0 || s.fever > 0) { popFoe(f, p, s, ev, 'dash'); continue }
       if (s.rollT > 0 || s.safe > 0 || s.loopT > 0) { p.near = 99; continue }
       p.met = true

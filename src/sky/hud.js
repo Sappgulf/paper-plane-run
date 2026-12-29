@@ -96,8 +96,10 @@ export function createHud(root) {
       if (s.combo > 1) el.comboFill.style.transform = `scaleX(${Math.min(1, Math.max(0, s.comboT / comboWindow(s))).toFixed(2)})`
       for (const k of ['fever', 'shield', 'boost', 'magnet']) {
         const on = s[k] > 0
-        set(`p${k}`, on, (v) => { if (v) { const n = h('div', `fh-power ${k}`, `<span>${POWER[k][0]}</span><i></i>`); n.style.setProperty('--c', POWER[k][1]); el[`p_${k}`] = n; el.powers.append(n) } else el[`p_${k}`]?.remove() })
-        // the bar is full at whatever it started with, and blinks when it is about to run out
+        set(`p${k}`, on, (v) => { if (v) { const n = h('div', `fh-power ${k}`, `<span>${POWER[k][0]}</span><b></b><i></i>`); n.style.setProperty('--c', POWER[k][1]); el[`p_${k}`] = n; el.powers.append(n) } else el[`p_${k}`]?.remove() })
+        set(`seconds_${k}`, on ? Math.ceil(s[k]) : 0, v => {
+          if (v) el[`p_${k}`].children[1].textContent = `${v}s`
+        })
         most[k] = on ? Math.max(most[k] ?? 0, s[k]) : 0
         if (on) el[`p_${k}`].lastChild.style.transform = `scaleX(${(s[k] / most[k]).toFixed(2)})`
         set(`e${k}`, on && s[k] < 1.6 && most[k] > 2.5, (v) => el[`p_${k}`]?.classList.toggle('ending', v))
