@@ -131,7 +131,7 @@ export function createShow(stage) {
       }
       cam.y = ease(cam.y, mode === 'home' ? Math.min(18, s.y + high) : s.y + high - s.vy * 0.045, 7, dt)
       // straight after a launch the plane leaps away and the camera has to catch it
-      let whip = 0; if (show.shot !== undefined && show.shot < 2.2) { const q = show.shot; whip = (q < 0.2 ? q / 0.2 : Math.exp(-(q - 0.2) * 2.9)) * (stage.reduced ? 2 : 9) * (0.4 + 0.6 * show.shotPower) }
+      let whip = 0; if (show.shot !== undefined && show.shot < 2.2) { const q = show.shot; whip = (q < 0.2 ? q / 0.2 : Math.exp(-(q - 0.2) * 2.9)) * (stage.reduced ? 0 : 9) * (0.4 + 0.6 * show.shotPower) }
       // Smooth the chase distance independently of forward speed.
       cam.boostPull = ease(cam.boostPull ?? 0, s.boost > 0 && !stage.reduced ? 1.4 : 0, 8, dt)
       const want = s.z + back + fast * 2.2 + cam.boostPull + whip
@@ -146,7 +146,8 @@ export function createShow(stage) {
     camera.position.set(cam.x, Math.max(cam.y, floor + 1.4), cam.z)
     const rough = stage.sky.weather === 'thunder' ? 0.3 : stage.sky.weather === 'wind' ? 0.2 : 0
     if (rough && !stage.reduced && mode === 'fly') { const k = stage.time; camera.position.x += (Math.sin(k * 1.7) + Math.sin(k * 3.1)) * rough * 0.5; camera.position.y += Math.sin(k * 2.3) * rough * 0.4 }
-    if (cam.shake > 0 && !stage.reduced) { cam.shake = Math.max(0, cam.shake - dt * 2.4); const k = cam.shake * cam.shake * 0.7; camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k }
+    if (stage.reduced) cam.shake = 0
+    if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt * 2.4); const k = cam.shake * cam.shake * 0.7; camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k }
     camera.up.set(0, 1, 0)
     camera.lookAt(cam.lx, cam.ly, s.z - (mode === 'fall' ? 3 : 20))
     camera.rotateZ(cam.roll)

@@ -28,7 +28,7 @@ import { createNotificationQueue } from './game/notification-queue.js'
 import { safeGetItem, safeSetItem, safeStorage } from './game/safe-storage.js'
 import { SWEET, createSlingshot, isSweet } from './game/slingshot.js'
 import { pollFirstActiveGamepad } from './game/gamepad.js'
-import { isGameShortcut, isUiKeyboardTarget } from './game/input-boundary.js'
+import { isGameShortcut, isUiKeyboardTarget, rollDirection } from './game/input-boundary.js'
 import { buildRunSummary } from './game/run-summary.js'
 import { buildFlightDebrief, isCleanFlightEnd } from './game/flight-debrief.js'
 import { renderFlightDebrief } from './ui/flight-debrief.js'
@@ -153,11 +153,12 @@ function boot() {
   })
   const up = (e) => { if (e.pointerId === stick.id) dropStick(); if (e.pointerType === 'mouse') held.mouse = false }
   addEventListener('pointerup', up); addEventListener('pointercancel', up)
+  canvas.addEventListener('lostpointercapture', (e) => { if (e.pointerId === stick.id) dropStick() })
   canvas.addEventListener('contextmenu', (e) => { if (state === 'flying') e.preventDefault() })
 
-  tuckBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!flying()) return; held.tuck = true; held.tuckId = e.pointerId; try { tuckBtn.setPointerCapture(e.pointerId) } catch { /* synthetic */ } })
+  tuckBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!flying() || held.tuckId !== null) return; held.tuck = true; held.tuckId = e.pointerId; try { tuckBtn.setPointerCapture(e.pointerId) } catch { /* synthetic */ } })
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) tuckBtn?.addEventListener(n, (e) => { if (e.pointerId === held.tuckId) { held.tuck = false; held.tuckId = null } })
-  rollBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); doRoll(Math.sign(Math.round(readStick().x * 2)), readStick().y > 0.4) })
+  rollBtn?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); const { x, y } = readStick(); doRoll(rollDirection(x), y > 0.4) })
 
   addEventListener('keydown', (e) => {
     if (!isGameShortcut(e)) return
@@ -171,7 +172,7 @@ function boot() {
       if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault()
       if (!e.repeat) {
         const climb = keys.has('ArrowUp') || keys.has('KeyW'), side = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }[e.code]
-        if (side) { const now = performance.now(); if (now - taps[side] < 240) { doRoll(side === 'left' ? -1 : 1, climb); taps[side] = 0 } else taps[side] = now }
+        if (side) { const now = performance.now(); if (taps[side] && now - taps[side] < 240) { doRoll(side === 'left' ? -1 : 1, climb); taps[side] = 0 } else taps[side] = now }
         if (e.code === 'KeyQ') doRoll(-1, climb); if (e.code === 'KeyE') doRoll(1, climb)
       }
       keys.add(e.code)
@@ -246,7 +247,7 @@ function boot() {
       const s = run.s
       s.queuedRoll = null
       const zone = run.zoneAt(s.z)
-      $('pause-context').textContent = [PLACE_NAMES[zone], state === 'ready' ? 'Ready to launch' : `${s.folds} of ${s.maxFolds} folds left`].join(' · ')
+      $('pause-context').textContent = [PLACE_NAMES[zone], state === 'ready' ? 'Ready to launch' : `${s.folds} of ${s.maxFolds} ${s.maxFolds === 1 ? 'fold' : 'folds'} left`].join(' · ')
       $('pause-place').dataset.zone = zone
       $('pause-distance').textContent = `${Math.floor(run.shown ?? s.dist)}m`
       $('pause-stars').textContent = `${s.stars}★`
@@ -450,7 +451,7 @@ function boot() {
     const s = run.s
     if (state === 'flying') {
       const c = readStick(), b = c.g
-      if (b) { if (b.roll) { if (!pad.roll) doRoll(Math.sign(Math.round(c.x * 2)), c.y > 0.4); pad.roll = true } else pad.roll = false; if (b.pause) { if (!pad.pause) { pad.pause = true; setPaused(true); return } } else pad.pause = false }
+      if (b) { if (b.roll) { if (!pad.roll) doRoll(rollDirection(c.x), c.y > 0.4); pad.roll = true } else pad.roll = false; if (b.pause) { if (!pad.pause) { pad.pause = true; setPaused(true); return } } else pad.pause = false }
       const input = { x: c.x, y: c.y, tuck: held.tuck || held.mouse || keys.has('Space') || !!b?.tuck }
       // after a pause the flight picks up speed again, so there is time to find the stick
       let slowMo = wake > 0 ? 1 - 0.8 * (wake / 0.9) : 1; wake = Math.max(0, wake - dt)
