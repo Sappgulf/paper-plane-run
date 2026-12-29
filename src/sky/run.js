@@ -135,10 +135,10 @@ export function createRun(o = {}) {
   const formation = Array.from({ length: s.fx.wingmates ?? 0 }, () => ({}))
   run.step = (input, dt) => {
     if (!run.started || !s.alive || run.ended) return ev
-    const pz = s.z, was = s.dist
+    const px = s.x, py = s.y, pz = s.z, was = s.dist
     stepFlight(s, input, dt, world, ev)
     if (!s.alive) return ev
-    crossGates(s, run.gates, pz, ev)
+    crossGates(s, run.gates, pz, ev, px, py)
 
     // which way at the crossroads?
     for (const e of ev) {
@@ -163,9 +163,15 @@ export function createRun(o = {}) {
     for (const g of ev) if (g.t === 'gate' && g.ok && !g.sign && !g.paid) {
       g.paid = true
       const arch = g.g
-      g.perfect = !run.calm && Math.hypot(s.x - arch.x, s.y - arch.y) <= archRadius(arch)
-      if (g.perfect) s.stats.perfectArches++
-      g.pay = arch.pay + Math.round(s.fx.gateStarBonus) + (g.perfect ? 3 : 0)
+      g.perfect = !run.calm && g.offset <= archRadius(arch)
+      s.archChain = g.perfect ? s.archChain + 1 : 0
+      g.chain = s.archChain
+      if (g.perfect) {
+        s.stats.perfectArches++
+        s.magnet = Math.max(s.magnet, s.fx.gateStarBonus / 2)
+        s.stats.bestArchChain = Math.max(s.stats.bestArchChain, g.chain)
+      }
+      g.pay = arch.pay + Math.round(s.fx.gateStarBonus) + (g.perfect ? 3 + Math.min(3, g.chain - 1) : 0)
       s.stars += g.pay; s.stats.threads++; s.bonus += 6
       s.stats.gauntlets = Math.floor(s.stats.threads / 3)
     }

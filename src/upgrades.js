@@ -181,7 +181,7 @@ export const UPGRADES = [
     id: 'bounty',
     name: 'Arch Bounty',
     icon: '🏅',
-    blurb: 'Arches, bridges and rings pay extra stars',
+    blurb: 'Extra arch stars. Perfect passes give 1s of magnet per level',
     max: 3,
     costs: FUTURE_PRICE_TABLE.upgrades.bounty,
   },

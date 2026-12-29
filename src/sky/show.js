@@ -370,9 +370,21 @@ export function createShow(stage) {
     }
     for (const p of run.rings) if (!p.done && seen(p.z, 300, 0)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)
     if (!run.calm) for (const gate of run.gates) {
-      if (gate.done || gate.name.startsWith('to:') || !seen(gate.z, 155, 0)) continue
+      if (gate.done || gate.name.startsWith('to:') || !seen(gate.z, 155, gate.hw)) continue
+      const yaw = Math.atan2(gate.s, gate.c), radius = archRadius(gate)
       const angle = stage.reduced ? 0 : Math.sin(t * 1.6 + gate.z) * 0.12
-      stage.archMarkers.add(gate.x, gate.y, gate.z, 0, 0, angle, archRadius(gate))
+      stage.archMarkers.add(gate.x, gate.y, gate.z, 0, yaw, angle, radius)
+      // Paired folded pointers sit forward of the target and clear on approach.
+      const ahead = s.z - gate.z
+      if (ahead > 12 && ahead < 100) {
+        const pulse = stage.reduced ? 0 : 0.12 * Math.cos(t * 4)
+        const size = radius * 0.44 * Math.min(1, (ahead - 12) / 9, (100 - ahead) / 16)
+        for (const side of [-1, 1]) {
+          const x = side * radius * (1.82 + pulse)
+          stage.archGuides.add(gate.x + gate.c * x + gate.s * 3, gate.y,
+            gate.z - gate.s * x + gate.c * 3, 0, yaw, side * Math.PI / 2, size)
+        }
+      }
     }
     for (const d of run.drafts) if (seen(d.z, 360, 26)) {
       const clock = stage.reduced ? 0 : t

@@ -117,6 +117,7 @@ export function createStage({ canvas, quality = 'high', preserve = false }) {
   const stage = { renderer, kit, scene, camera, pools: [], chunks: [], quality, Q, time: 0, shake: 0, fov: 62, reduced: false, sky: { from: 'day', to: 'day', weather: 'clear' } }
   const P = (name, arrays, max, o) => { stage[name] = new Pool(stage, arrays, max, o) }
 
+  P('archGuides', M.liftMarkerModel(), 48, { cast: false })
   P('archMarkers', M.archMarker(), 24, { cast: false })
   P('stars', M.starModel(), 140); P('gold', M.starModel(0xffe89a, 0xffb52e), 12)
   const bird = M.birdModel(0xfdf6e6, 0xf3dcc0), hawk = M.birdModel(0x7c4a3c, 0xa8644a, 0xf0c04a)

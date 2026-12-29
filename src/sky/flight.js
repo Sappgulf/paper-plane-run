@@ -40,9 +40,9 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     rollT: 0, rollDir: 1, rollCool: 0, queuedRoll: null, loopT: 0, loopCool: 0,
     combo: 0, comboT: 0, maxCombo: 0, fever: 0, fevers: 0,
     streak: 0, streakT: 0, stars: 0, bonus: 0,
-    skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
+    archChain: 0, skim: 0, skimTier: 0, springs: e.bounceCharges, winds2: e.secondWinds, shot: 0,
     wind: null, wake: 0, lift: 0, cushion: 1, inDraft: false, wobble: 0, flareMul: flare,
-    stats: { wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
+    stats: { wingmateStars: 0, nearMisses: 0, threads: 0, perfectArches: 0, bestArchChain: 0, gauntlets: 0, flares: 0, powers: 0, winds: 0, popped: 0, updrafts: 0, rolls: 0, perfectRolls: 0, loops: 0, bounces: 0, hits: 0, skims: 0, cleanExits: 0, letters: 0, chases: 0 },
   }
 }
 
@@ -153,10 +153,12 @@ export function stepFlight(s, input, dt, world, ev = []) {
   if (ix !== 0) s.steered = true
   const centering = s.steered ? clamp(1 - Math.abs(ix) * 2, 0, 1) : 0
   const counter = Math.max(0, -ix * Math.sign(s.vx))
-  const rollRate = (5.6 + 4.4 * centering + 2.8 * counter) * fx.accelMul * (s.wobble > 0 ? 0.5 : 1)
+  // Keep the release distance manageable at dive and tailwind speeds.
+  const braking = s.steered && ix === 0 ? clamp((s.v - 30) / 18, 0, 1) : 0
+  const rollRate = (5.6 + 4.4 * centering + 3 * braking + 2.8 * counter) * fx.accelMul * (s.wobble > 0 ? 0.5 : 1)
   s.bank = ease(s.bank, ix * (1.08 - s.tuck * 0.35), rollRate, dt)
   const side = (0.62 * s.v + 9) * Math.sin(s.bank) * 1.05
-  s.vx = ease(s.vx, side, 7.5 + 4 * centering + 3 * counter, dt)
+  s.vx = ease(s.vx, side, 7.5 + 4 * centering + 4 * braking + 3 * counter, dt)
 
   // --- sink
   const slow = Math.max(0, (19 - s.v) / 7)
@@ -261,7 +263,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
 export function hurt(s, reason, ev, kind = 'wall') {
   if (!s.alive || s.safe > 0) return false
   if (s.shield > 0) { s.shield = 0; s.safe = 1.1; ev.push({ t: 'shieldHit', kind }); return false }
-  s.folds--; s.stats.hits++
+  s.folds--; s.stats.hits++; s.archChain = 0
   s.queuedRoll = null
   s.combo = 0; s.comboT = 0; s.streak = 0; s.boost = 0
   if (s.folds <= 0) { s.alive = false; s.crashedTucked = s.tucking; s.reason = reason; ev.push({ t: 'crash', reason, kind }); return true }
@@ -347,12 +349,20 @@ export function nearMiss(s, gap, ev, at) {
 export const archRadius = g => Math.min(3.2, Math.min(g.hw, g.hh) * 0.42)
 
 /** Rings, arches and landmark openings: did the last step carry the plane through? */
-export function crossGates(s, gates, pz, ev) {
+export function crossGates(s, gates, pz, ev, px = s.x, py = s.y) {
   for (const g of gates) {
-    if (g.done || g.z > pz + 1 || s.z > g.z) continue
+    if (g.done) continue
+    // Intersect this flight segment with the opening in the arch's local frame.
+    const sin = g.s ?? 0, cos = g.c
+    const before = sin * (px - g.x) + cos * (pz - g.z)
+    const after = sin * (s.x - g.x) + cos * (s.z - g.z)
+    if (before < 0 || after > 0 || before <= after) continue
+    const t = before / (before - after)
+    const dx = px + (s.x - px) * t - g.x, dz = pz + (s.z - pz) * t - g.z
+    const across = cos * dx - sin * dz, height = py + (s.y - py) * t - g.y
     g.done = true
-    const dx = s.x - g.x, lx = g.c * dx, ok = Math.abs(lx) < g.hw && Math.abs(s.y - g.y) < g.hh
-    ev.push({ t: 'gate', g, ok })
+    const ok = Math.abs(across) < g.hw && Math.abs(height) < g.hh
+    ev.push({ t: 'gate', g, ok, offset: Math.hypot(across, height) })
   }
 }
 

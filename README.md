@@ -52,6 +52,9 @@ Hard. The wings glow amber during brief protection after a knock. Tape found
 on the way mends one.
 
 **Perfect arches.** Fly through the gold target inside an arch for three extra stars.
+Each further perfect pass adds one more bonus star, up to six per arch.
+Arch Bounty adds one second of magnet time per level on a perfect pass,
+keeping a longer active timer. A regular pass or a lost fold resets the streak. Skipping a gate keeps it alive.
 The rest of the opening still pays its usual reward. Medal courses, the tutorial and
 custom layouts keep their own targets.
 

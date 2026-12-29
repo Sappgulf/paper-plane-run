@@ -384,7 +384,7 @@ function boot() {
         }
         audio.threadGap?.()
         if (e.perfect) { hud.starPop(); show.punch(0.45) }
-        hud.call(e.perfect ? `Perfect arch  +${e.pay}★` : `Through the ${e.g.name}  +${e.pay ?? e.g.pay}★`, { rank: 3, tone: 'gold', time: 1.4 })
+        hud.call(e.perfect ? `Perfect arch${e.chain > 1 ? ` ×${e.chain}` : ''}  +${e.pay}★` : `Through the ${e.g.name}  +${e.pay ?? e.g.pay}★`, { rank: 3, tone: 'gold', time: 1.4 })
         show.burst(s.x, s.y, s.z - 4, 20, { gold: e.perfect, speed: 12, vz: -s.v * 0.8 })
         if (settings.haptics) Haptic.collect()
         break
@@ -718,6 +718,7 @@ function boot() {
     box.innerHTML = ''
     const s = run.s, rows = [['Banked', `+${sum.bankedStars}★`, 'run-summary-banked']]
     if (best) rows.push(['Personal best', `+${sum.improvementMeters}m`]); else if (s.maxCombo > 1) rows.push(['Best chain', `${s.maxCombo}×`])
+    if (s.stats.bestArchChain > 1) rows.push(['Best perfect streak', String(s.stats.bestArchChain)])
     if (s.stats.skims) rows.push(['Skim tiers', s.stats.cleanExits ? `${s.stats.skims} · ${s.stats.cleanExits} clean climb${s.stats.cleanExits === 1 ? '' : 's'}` : String(s.stats.skims)])
     if (s.stats.perfectRolls) rows.push(['Perfect rolls', String(s.stats.perfectRolls)])
     if (s.stats.threads) rows.push(['Arches', s.stats.perfectArches ? `${s.stats.threads} · ${s.stats.perfectArches} perfect` : String(s.stats.threads)])

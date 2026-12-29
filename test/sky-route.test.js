@@ -153,3 +153,48 @@ test('a wingmate collects a passing gold star once at its own position', () => {
   expect(run.s.stats.wingmateStars).toBe(5)
   expect(run.events.filter(e => e.t === 'star')).toHaveLength(1)
 })
+
+test('Storm leaves the first 78m clear for a straight launch', () => {
+  for (const seed of [1, 6, 11, 17, 23, 32]) for (const power of [0.5, 1]) {
+    const run = createRun({ seed, zone: 'storm', initialChunks: 2 })
+    run.launch(power)
+    for (let frame = 0; frame < 360 && run.s.dist < 78; frame++) run.step({}, 1 / 60)
+    expect(run.s.dist).toBeGreaterThanOrEqual(78)
+    expect(run.s.stats.hits, `seed ${seed}, power ${power}`).toBe(0)
+  }
+})
+
+test('a tilted arch pays at the opening, not at its centre depth', () => {
+  const run = createRun({ seed: 21, zone: 'city' })
+  run.launch(0.8)
+  const { x, y, z } = run.s
+  const gate = { x: x - 2.2, y, z: z - 0.1, hw: 6, hh: 6, c: 0.8, s: 0.6, name: 'bridge', pay: 4 }
+  run.gates = [gate]
+  run.step({}, 0.01)
+  expect(gate.done).toBeFalsy()
+  for (let i = 0; i < 6; i++) run.step({}, 0.01)
+  expect(run.s.stats.threads).toBe(1)
+  expect(run.s.stats.perfectArches).toBe(0)
+})
+
+test('perfect passes build a bounty until a regular pass breaks the chain', () => {
+  const run = createRun({ seed: 21, zone: 'city', fx: { gateStarBonus: 1 } })
+  run.launch(0.8)
+  for (const [offset, reward] of [[0, 8], [0, 9], [0, 10], [0, 11], [0, 11], [4, 5], [0, 8]]) {
+    const { x, y, z, stars } = run.s
+    run.gates = [{ x: x + offset, y, z: z - 0.1, hw: 6, hh: 6, c: 1, name: 'bridge', pay: 4 }]
+    run.step({}, 0.01)
+    expect(run.s.stars - stars).toBe(reward)
+  }
+  expect(run.s.stats.bestArchChain).toBe(5)
+})
+
+test.each([[0, 0, 0], [2, 0, 1], [6, 0, 3], [4, 8, 7.99]])('arch bounty %i respects existing magnet %i', (gateStarBonus, magnet, expected) => {
+  const run = createRun({ seed: 21, zone: 'city', fx: { gateStarBonus } })
+  run.launch(0.8)
+  run.s.magnet = magnet
+  const { x, y, z } = run.s
+  run.gates = [{ x, y, z: z - 0.1, hw: 6, hh: 6, c: 1, name: 'bridge', pay: 4 }]
+  run.step({}, 0.01)
+  expect(run.s.magnet).toBeCloseTo(expected)
+})

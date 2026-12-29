@@ -205,3 +205,13 @@ describe('low passes', () => {
     expect(s.skim).toBe(0)
   })
 })
+
+test('letting go during a tailwind settles the turn within five metres', () => {
+  const s = createFlight()
+  s.v = 48; s.boost = 3
+  fly(s, { x: 1, y: 0 }, 0.5)
+  const x = s.x
+  fly(s, { x: 0, y: 0 }, 0.7)
+  expect(s.x - x).toBeGreaterThan(3)
+  expect(s.x - x).toBeLessThan(5)
+})

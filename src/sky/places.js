@@ -302,7 +302,16 @@ function stormYard(S, o = {}) {
   skyBits(S, 'grey', 5, 24, 44)
 }
 const STORM = {
-  stacks(S) { const s = S.r() < 0.5 ? -1 : 1; for (const [x, z, i] of [[s * 6, -14, 2], [-s * 11, -34, 3], [s * 14, -50, 4], [-s * 3, -70, 2]]) { S.hold(x, z, 6); st(S, 'ream', x, 0, z, S.r() * 6, 1.05, i) } stormYard(S) },
+  stacks(S) {
+    const side = S.r() < 0.5 ? -1 : 1
+    const opening = S.z0 === 0
+    for (const [offset, z, i] of [[6, -14, 2], [-11, -34, 3], [14, -50, 4], [-3, -70, 2]]) {
+      const x = side * (opening ? Math.sign(offset) * Math.max(11, Math.abs(offset)) : offset)
+      S.hold(x, z, 6)
+      st(S, 'ream', x, 0, z, S.r() * 6, 1.05, i)
+    }
+    stormYard(S)
+  },
   tape(S) { const x = S.rnd(-7, 7); S.hold(x, -40, 14); S.k.at(x, -1.5, -40, S.rnd(-0.12, 0.12), 1.15, () => K.tapeRoll(S.k)); stormYard(S) },
   pencils(S) { for (let i = 0; i < 9; i++) { const x = S.rnd(-24, 24), z = -8 - i * 8; if (!S.free(x, z, 5)) continue; S.hold(x, z, 5); st(S, 'pencil', x, S.foot(x, z, 1.5), z, S.r() * 6, 1.1) } stormYard(S) },
   clearing(S) { S.scatter(4, 22, 40, 4, (k, x, y, z) => st(S, 'heap', x, y, z, S.r() * 6, 1.1), {}); stormYard(S, { reams: 12, heaps: 8 }) },
