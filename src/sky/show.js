@@ -374,7 +374,7 @@ export function createShow(stage) {
     for (const p of run.letters) if (seen(p.z, 330, 6)) {
       const scale = pickupScale(p.z)
       stage.letters.add(p.x, p.y + (stage.reduced ? 0 : Math.sin(t * 2) * 0.35), p.z, 0, stage.reduced ? 0 : Math.sin(t * 1.6) * 0.8, 0.08, 1.7 * scale)
-      stage.rings.add(p.x, p.y, p.z, 0, 0, t, 2.6 * scale)
+      stage.halo.add(p.x, p.y, p.z, 0, 0, stage.reduced ? 0 : t, 3.8 * scale)
     }
     for (const p of run.rings) if (!p.done && seen(p.z, 300, 0)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)
     if (!run.calm) for (const gate of run.gates) {

@@ -73,3 +73,47 @@ test.each([0, 1, 2, 3])('Steady Hands level %i pays once every ten pickups, incl
   expect(s.streakT).toBe(0)
   expect(s.stats.bestStreak).toBe(20)
 })
+
+function delivery({ offset = 0, found = 0, fx = {}, magnet = 0 } = {}) {
+  const run = createRun({ seed: 14, zone: 'city', letters: { city: found }, fx })
+  run.launch(1)
+  const { x, y, z } = run.s
+  run.s.magnet = magnet
+  const letter = { x: x + offset, y, z: z - 0.35, zone: 'city' }
+  run.chunks[0].letters = [letter]
+  run.letters = [letter]
+  run.step({}, 1 / 60)
+  return run
+}
+
+test('collects a glancing letter between frames', () => {
+  expect(delivery({ offset: 3.795 }).s.stats.letters).toBe(1)
+  expect(delivery({ offset: 3.81 }).s.stats.letters).toBe(0)
+})
+
+test('the third letter pays its completion bonus once', () => {
+  const run = delivery({ found: 2 })
+  run.step({}, 1 / 60)
+  expect(run.events.filter(e => e.t === 'letter')).toEqual([{ t: 'letter', zone: 'city', n: 3, pay: 25 }])
+  expect(run.s.stars).toBe(25)
+  expect(run.lost.city).toBe(3)
+  expect(run.letters).toHaveLength(0)
+  expect(createRun({ zone: 'city', letters: run.lost }).letters).toHaveLength(0)
+})
+
+test('a permanent or temporary magnet extends letter reach', () => {
+  expect(delivery({ offset: 5 }).s.stars).toBe(0)
+  expect(delivery({ offset: 5, fx: { magnetBonus: 2.2 } }).s.stars).toBe(10)
+  expect(delivery({ offset: 6, magnet: 3 }).s.stars).toBe(10)
+})
+
+test('a glancing power-up is collected once along the flight segment', () => {
+  const run = createRun({ seed: 14, zone: 'city' })
+  run.launch(1)
+  const { x, y, z } = run.s
+  run.chunks[0].gifts = [{ x: x + 3.395, y, z: z - 0.35, kind: 'magnet' }]
+  run.step({}, 1 / 60)
+  run.step({}, 1 / 60)
+  expect(run.s.stats.powers).toBe(1)
+  expect(run.s.magnet).toBeGreaterThan(9)
+})

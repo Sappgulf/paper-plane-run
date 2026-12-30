@@ -89,7 +89,14 @@ export function createHud(root) {
       const leg = run.length ? 0 : run.legs.length - 1, from = run.length ? 0 : run.legs[leg].from, span = run.length || LEG
       const t = Math.max(0, Math.min(1, (s.dist - from) / span)), left_ = Math.max(0, Math.ceil((from + span - s.dist) / 10) * 10)
       el.fill.style.transform = `scaleX(${t.toFixed(3)})`
-      set('n', run.goalText ?? (run.length ? `${left_}m to land` : `Crossroads in ${left_}m`), (v) => { el.next.textContent = v })
+      const letter = run.letters.find(p => s.z >= p.z && s.z - p.z <= 155)
+      let next = run.goalText ?? (run.length ? `${left_}m to land` : `Crossroads in ${left_}m`)
+      if (letter) {
+        const dx = letter.x - s.x, dy = letter.y - s.y
+        const aim = Math.hypot(dx, dy) < 3 ? '◎' : '→↗↑↖←↙↓↘'[(8 + Math.round(Math.atan2(dy, dx) * 4 / Math.PI)) % 8]
+        next = `Letter ${(run.lost[letter.zone] ?? 0) + 1}/3  ${aim}  ${Math.ceil(s.z - letter.z)}m`
+      }
+      set('n', next, v => { el.next.textContent = v; el.next.classList.toggle('mail', !!letter) })
       if (run.rivalAt !== undefined) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.rivalAt - from) / span) * 100)}%` } else if (run.friendAt !== undefined && run.friendAt > from) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.friendAt - from) / span) * 100)}%` } else el.rival.style.display = 'none'
       set('race', run.raceText ?? '', (v) => { el.race.textContent = v; el.race.classList.toggle('on', !!v) })
       const c = run.chase, live = c && c.stage === 'on'

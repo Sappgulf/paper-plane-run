@@ -113,7 +113,22 @@ export const GIFTS = {
   magnet: () => badge(0x7a5bb0, (g) => { g.card([[-0.7, -0.7], [-0.3, -0.7], [-0.3, 0.1], [-0.7, 0.1]], 0.34, 0.16, 0xfffaf0, { glow: 0.2 }); g.card([[0.3, -0.7], [0.7, -0.7], [0.7, 0.1], [0.3, 0.1]], 0.34, 0.16, 0xfffaf0, { glow: 0.2 }); g.card([[-0.7, 0.1], [0.7, 0.1], [0.5, 0.65], [0, 0.85], [-0.5, 0.65]], 0.34, 0.16, 0xe25f4b, { glow: 0.2 }) }),
   tape: () => badge(0x5c9a72, (g) => { g.card([[-0.22, -0.8], [0.22, -0.8], [0.22, 0.8], [-0.22, 0.8]], 0.34, 0.16, 0xfffaf0, { glow: 0.2 }); g.card([[-0.8, -0.22], [0.8, -0.22], [0.8, 0.22], [-0.8, 0.22]], 0.34, 0.16, 0xfffaf0, { glow: 0.2 }) }),
 }
-export const letterModel = () => cut((g) => { for (const s of [1, -1]) g.at(0, 0, 0, s > 0 ? 0 : Math.PI, 1, () => { g.quad([-1.1, -0.75, 0.08], [1.1, -0.75, 0.08], [1.1, 0.75, 0.08], [-1.1, 0.75, 0.08], 0xfff6e2, { glow: 0.2 }); g.tri([1.1, 0.75, 0.13], [-1.1, 0.75, 0.13], [0, -0.1, 0.16], 0xf4dcb4, { glow: 0.2 }); const p = []; for (let i = 0; i < 9; i++) p.push([Math.cos((i / 9) * 6.283) * 0.24, 0.02 + Math.sin((i / 9) * 6.283) * 0.24]); g.card(p, 0.2, 0.08, 0xc9463c, { center: [0, 0.02], glow: 0.25 }) }) })
+export const letterModel = () => cut(g => {
+  const lit = { plain: true, glow: 0.26 }
+  g.card([[-1.1,-0.75],[1.1,-0.75],[1.1,0.75],[-1.1,0.75]], 0, 0.14, 0xffedc9, lit)
+  for (const side of [-1, 1]) {
+    const x = side * 1.1
+    both(g, [x,0.75,0.08], [x,-0.75,0.08], [0,0,0.13], 0xe7bd86, lit)
+    both(g, [x,0.75,0.1], [0,0.75,0.12], [0,-0.12,0.23], side > 0 ? 0xfff5df : 0xffdfa0, lit)
+    for (let i = 0; i < 3; i++) {
+      const y = 0.36 - i * 0.27
+      both(g, [x,y,0], [side * (1.98 - 0.21 * i),y + 0.5,-0.3], [x,y - 0.36,0.06], i === 1 ? 0x78bbd2 : 0xfff9ea, lit)
+    }
+  }
+  const seal = Array.from({ length: 10 }, (_, i) => [Math.cos(i * Math.PI / 5) * 0.26, Math.sin(i * Math.PI / 5) * 0.26])
+  g.card(seal, 0.26, 0.09, 0xc83e33, lit)
+  g.card([[0,0.18],[-0.12,0],[0,-0.18],[0.12,0]], 0.32, 0.02, 0xffda70, lit)
+})
 export const lanternModel = () => cut((g) => { g.drum(0, -1, 0, 0.62, 0.95, 0.8, 8, 0xffffff, { glow: 0.95, floor: true, lid: false }); g.drum(0, -0.2, 0, 0.95, 0.7, 1.3, 8, 0xffffff, { glow: 0.95 }) })
 export const sailsModel = () => cut((g) => { for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a), P = (x, y, z) => [x * c - y * s, x * s + y * c, z]; g.quad(P(-0.12, 0, 0.1), P(0.12, 0, 0.1), P(0.12, 7, 0.1), P(-0.12, 7, 0.1), 0x7b5340, { plain: true }); for (let j = 0; j < 4; j++) { const y = 1.4 + j * 1.4; g.quad(P(0.12, y, 0.05), P(1.6, y, 0.25), P(1.6, y + 1.3, 0.25), P(0.12, y + 1.3, 0.05), j % 2 ? 0xfdf4e3 : 0xe9b98c); g.quad(P(1.6, y, 0.2), P(0.12, y, 0), P(0.12, y + 1.3, 0), P(1.6, y + 1.3, 0.2), 0xe6d2b4) } } g.drum(0, 0, 0, 0.01, 0.01, 0.01, 3, 0x7b5340) })
 export const trainModel = () => cut((g) => { for (let i = 0; i < 6; i++) { const x = i * 7.4; g.box(x, 0.4, 0, 6.8, i ? 2.7 : 2.3, 2.5, i ? 0xc9463c : 0x3a4c74, { pat: i ? PAT.windows : 0, top: i ? 0xf2e4cc : 0x2c3a5c }); if (!i) { g.drum(-1.8, 2.6, 0, 0.45, 0.6, 1.4, 7, 0x2c3a5c); g.box(1.8, 2.6, 0, 2.6, 1.2, 2.5, 0xc9463c, { top: 0xf2e4cc }) } } })

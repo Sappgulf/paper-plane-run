@@ -43,7 +43,7 @@ export const UPGRADES = [
     id: 'magnet',
     name: 'Star Magnet',
     icon: '🧲',
-    blurb: 'Stars drift to you from farther away',
+    blurb: 'Pull stars from farther away and extend your reach for lost letters',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.magnet,
   },

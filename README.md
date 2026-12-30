@@ -39,6 +39,11 @@ the next roll. Pausing or losing a fold clears that input.
 Hit a flying hazard in the first half of a roll to earn 3★ plus 1★ per
 Barrel Roll level, once per roll. Boost, Star Rush and recovery time disable the bonus.
 
+**Lost letters.** Within 155 metres, the route card points toward the envelope.
+A bullseye means you are lined up. The first two letters in each place pay
+10★ each and the third pays 25★. Star Magnet upgrades increase collection
+reach, and an active magnet adds another three metres.
+
 **Crosswinds.** Lean against the wind arrow. Keep the dot inside the gauge
 by staying within seven metres of your entry line without losing a fold.
 Earn 3★ plus one per Gust Reader level. Gust Guard reduces the push.

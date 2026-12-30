@@ -18,6 +18,14 @@ const NOTHING = Object.freeze({ x: 0, y: 0, tuck: false })
 const ARRIVED = { tutorial: 'Tutorial complete!', journey: 'Journey route complete!', layout: 'Custom route complete!', race: 'Course complete!' }
 export const LAYOUT_SCALE = 2.4
 
+// Test the closest point along this frame's flight, including high-speed grazes.
+function pickupGap(p, s, x, y, z) {
+  const dx = s.x - x, dy = s.y - y, dz = s.z - z
+  const t = ((p.x - x) * dx + (p.y - y) * dy + (p.z - z) * dz) / (dx * dx + dy * dy + dz * dz || 1)
+  const k = Math.max(0, Math.min(1, t))
+  return Math.hypot(p.x - x - k * dx, p.y - y - k * dy, p.z - z - k * dz)
+}
+
 export function createRun(o = {}) {
   const diff = DIFFS[o.diff] ?? DIFFS.normal
   const twist = { ...(o.twist ?? {}) }
@@ -208,8 +216,17 @@ export function createRun(o = {}) {
         }
       }
       if (gone) { c.stars = c.stars.filter((p) => !p.got); run.stars = run.chunks.flatMap((q) => q.stars) }
-      for (const p of c.gifts) if (!p.got && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 3.4 + (s.fx.magnetBonus ?? 0) * 0.6) { p.got = true; gift(s, p.kind, ev); c.gifts = c.gifts.filter((q) => q !== p); run.gifts = run.chunks.flatMap((q) => q.gifts) }
-      for (const p of c.letters) if (!p.got && Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 3.8) { p.got = true; c.letters = []; run.letters = []; run.lost[p.zone] = (run.lost[p.zone] ?? 0) + 1; s.stars += 10; s.stats.letters++; run.letterTotal++; ev.push({ t: 'letter', zone: p.zone, n: run.lost[p.zone] }) }
+      for (const p of c.gifts) if (!p.got && pickupGap(p, s, px, py, pz) < 3.4 + (s.fx.magnetBonus ?? 0) * 0.6) { p.got = true; gift(s, p.kind, ev); c.gifts = c.gifts.filter((q) => q !== p); run.gifts = run.chunks.flatMap((q) => q.gifts) }
+      for (const p of c.letters) {
+        if (p.got || pickupGap(p, s, px, py, pz) >= 3.8 + s.fx.magnetBonus + (s.magnet > 0 ? 3 : 0)) continue
+        p.got = true
+        c.letters = []
+        run.letters = run.letters.filter(q => q !== p)
+        const n = run.lost[p.zone] = (run.lost[p.zone] ?? 0) + 1
+        const pay = n === 3 ? 25 : 10
+        s.stars += pay; s.stats.letters++; run.letterTotal++
+        ev.push({ t: 'letter', zone: p.zone, n, pay })
+      }
       for (const p of c.rings) if (!p.done && s.z < p.z) { p.done = true; const ok = Math.hypot(s.x - p.x, s.y - p.y) < p.r + 0.6; if (ok) { s.stars++; run.ringsHit++; if (run.kind === 'race') s.boost = Math.max(s.boost, TAILWIND) } else run.ringsMissed++; ev.push({ t: 'ring', ok, p }) }
     }
 
