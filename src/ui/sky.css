@@ -101,6 +101,7 @@ html.a11y-large-stick #stick-base { width: 158px; height: 158px; margin: -79px 0
 }
 @media (max-width: 640px) and (orientation: portrait) {
   #hud { --below-route: max(168px, calc(env(safe-area-inset-top) + 162px)); }
+  #hud:has(.fh-chase.on, .fh-race.on) { --below-route: max(216px, calc(env(safe-area-inset-top) + 210px)); }
   .fh-powers { top: var(--below-route); gap: 4px; }
   .fh-warn { top: max(23.5%, var(--below-route)); }
   .fh-call { top: max(29%, calc(var(--below-route) + 39px)); }
@@ -218,7 +219,7 @@ body .ami-demo-return { left: auto; right: max(12px, env(safe-area-inset-right))
 @media (min-width: 641px) and (max-width: 960px) { .fh-place { width: 30vw; } }
 @media (max-width: 960px), (max-height: 480px) { .fh-folds:has(span:nth-child(6)) span { width: 15px; height: 15px; } }
 @media (min-width: 880px) and (min-height: 520px) { #gameover .polaroid img { width: 100%; } #gameover .photo-wrap .btn-row { margin-top: 12px; } }
-@media (min-width: 561px) { #hud:has(.fh-race.on) .fh-warn, #hud:has(.fh-chase.on) .fh-warn { top: max(21%, 122px); } #hud:has(.fh-race.on) .fh-call, #hud:has(.fh-chase.on) .fh-call { top: max(27%, 160px); } }
+@media (min-width: 641px), (min-width: 561px) and (orientation: landscape) { #hud:has(.fh-race.on) .fh-warn, #hud:has(.fh-chase.on) .fh-warn { top: max(21%, 122px); } #hud:has(.fh-race.on) .fh-call, #hud:has(.fh-chase.on) .fh-call { top: max(27%, 160px); } }
 /* a phone on its side: the next flight is always one tap away, without scrolling */
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 519px) {
   #gameover .menu-card { width: min(780px, calc(100vw - 96px)); max-width: none; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 22px; align-items: start; align-content: start; }

@@ -25,7 +25,9 @@ seconds, then wears out. See [`src/sky/flight.js`](src/sky/flight.js).
 
 **Tuck and flare.** Hold to fold the wings and drop fast. Let go and the speed comes
 back as a climb and a few stars, more of them the lower you dared to go. The charge bar shows the reward for releasing now.
-It turns gold below seven metres once a flare is charged.
+It turns gold below seven metres once a flare is charged. Dive at least four metres
+and fill the bar below seven metres to see **Glide**. Release then for a brief
+stretch of faster, flatter flight. Deep Flare extends it from 0.65 to 1.07 seconds.
 
 **Rolls and loops.** Every plane can roll out of trouble. The Moves tree in the Hangar
 turns the roll into a shove that knocks hazards away, adds a loop, a spring that

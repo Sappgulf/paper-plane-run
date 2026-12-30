@@ -260,3 +260,44 @@ test('an approach that ends in a shield hit is not a near miss', () => {
   expect(events.some(e => e.t === 'shieldHit')).toBe(true)
   expect(s.stats.nearMisses).toBe(0)
 })
+
+test('a full low flare after a real dive carries farther, then expires', () => {
+  function release(drop, height = 6, rate = 1) {
+    const s = createFlight({ fx: { flareChargeRate: rate } })
+    Object.assign(s, { tucking: true, tuckTime: 0.9, tuckDrop: drop, y: height })
+    const preview = flareReward(s, height)
+    const event = stepFlight(s, { x: 0, y: 0 }, 1 / 60, open()).find(e => e.t === 'flare')
+    expect(event.glide).toBe(preview.glide)
+    return s
+  }
+  const a = release(4), b = release(3.99)
+  expect(a.glide).toBeGreaterThan(0)
+  expect(release(4, 6, 1.64).glide).toBeGreaterThan(a.glide)
+  expect(release(4, 7).glide).toBe(0)
+  expect(b.glide).toBe(0)
+  for (const s of [a, b]) fly(s, { x: 0, y: 0 }, 1.1)
+  expect(a.glide).toBe(0)
+  expect(a.y).toBeGreaterThan(b.y)
+  expect(a.z).toBeLessThan(b.z)
+})
+
+test('landing clears the dive distance before a new tuck', () => {
+  const s = createFlight()
+  Object.assign(s, { y: 0.6, tuckDrop: 8, vy: -9 })
+  stepFlight(s, { x: 0, y: 0, tuck: true }, 1 / 60, open())
+  expect(s.tuckDrop).toBe(0)
+})
+
+test('a continuous dive can earn a glide and a new tuck cancels it', () => {
+  const s = createFlight()
+  s.y = 23
+  const world = open()
+  const dive = { x: 0, y: 0, tuck: true }
+  for (let i = 0; i < 120 && s.y >= 6; i++) stepFlight(s, dive, 1 / 60, world)
+  expect(s.stats.hits).toBe(0)
+  expect(flareReward(s, s.y).glide).toBeGreaterThan(0)
+  stepFlight(s, { x: 0, y: 0 }, 1 / 60, world)
+  expect(s.glide).toBeGreaterThan(0)
+  stepFlight(s, dive, 1 / 60, world)
+  expect(s.glide).toBe(0)
+})

@@ -415,7 +415,7 @@ function boot() {
         if (settings.haptics) Haptic.collect()
         break
       case 'draft': audio.windGust?.(); hud.call('Rising air', { rank: 1, tone: 'sky' }); break
-      case 'flare': audio.flare?.(e.charge); show.punch(0.5 + e.charge * 0.6); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
+      case 'flare': audio.flare?.(e.charge); show.punch(0.5 + e.charge * 0.6); show.burst(s.x, s.y - 0.5, s.z, 12, { speed: 8, vz: -s.v * 0.6 }); hud.call(e.glide ? `Glide  +${e.pay}★` : e.low ? `Daring flare  +${e.pay}★` : `Flare  +${e.pay}★`, { rank: 2 }); break
       case 'skim': audio.gateClear?.(); hud.call(`Skim ${e.tier}  +${e.pay}★`, { rank: 1, tone: 'sky' }); break
       case 'skimExit':
         audio.starStreak?.(Math.min(4, e.pay))

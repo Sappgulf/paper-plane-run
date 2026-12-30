@@ -120,8 +120,8 @@ export function createHud(root) {
       }
       set('diving', s.tucking, v => { el.dive.hidden = !v })
       if (s.tucking) {
-        const { charge, low, pay } = flareReward(s, clearance)
-        set('flare', pay ? `Release +${pay}★` : 'Charging', v => { el.dive.firstChild.textContent = v })
+        const { charge, low, pay, glide } = flareReward(s, clearance)
+        set('flare', glide ? `Glide +${pay}★` : pay ? `Release +${pay}★` : 'Charging', v => { el.dive.firstChild.textContent = v })
         set('daring', low && pay > 0, v => el.dive.classList.toggle('daring', v))
         el.dive.lastChild.style.transform = `scaleX(${charge.toFixed(2)})`
       }

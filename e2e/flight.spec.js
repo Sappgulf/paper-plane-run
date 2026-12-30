@@ -102,3 +102,24 @@ test('a Classic rematch keeps the starting sky and rival through pause and resta
   await expect(page.locator('#slingshot-plane')).toBeVisible()
   expect((await readFlight(page)).rematchDistance).toBe(last.distance)
 })
+
+test('portrait traffic warnings clear the chase meter', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 })
+  await offline(page)
+  await openApp(page)
+  await tap(page.locator('#start-btn'))
+  await launchPlane(page)
+  await expect(page.locator('#hud')).toBeVisible()
+  // Reproduce the simultaneous dragon chase and traffic warning from Paper City.
+  const gap = await page.locator('#hud').evaluate(hud => {
+    const chase = hud.querySelector('.fh-chase')
+    const warning = hud.querySelector('.fh-warn')
+    chase.firstChild.textContent = 'Catch the dragon'
+    warning.textContent = 'Biplane ahead'
+    chase.style.animation = 'none'
+    chase.classList.add('on')
+    warning.classList.add('on')
+    return warning.getBoundingClientRect().top - chase.getBoundingClientRect().bottom
+  })
+  expect(gap).toBeGreaterThanOrEqual(4)
+})

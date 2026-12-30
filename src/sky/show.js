@@ -107,7 +107,7 @@ export function createShow(stage) {
   show.punch = (k) => { cam.punch = Math.max(cam.punch ?? 0, stage.reduced ? 0 : k) }
   show.splash = (x, y, z, k = 1) => { show.burst(x, y, z, Math.round(26 * k), { up: 9 * k, speed: 7 * k, life: 1.1, colors: WET }); show.ripple(x, y + 0.08, z, 5 * k, 1.1); show.ripple(x, y + 0.1, z, 9 * k, 1.5) }
 
-  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, boostPull: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.vyWas = undefined; stage.plane.visible = true }
+  show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, boostPull: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.load = 0; show.vyWas = undefined; stage.plane.visible = true }
 
   show.camera = (s, dt, mode, aspect) => {
     kit.U.uPilot.value.set(s.x, s.y, s.z, mode === 'fly' ? (s.rollT > 0 || s.loopT > 0 ? 1.8 : 0.1) : 0)
@@ -213,15 +213,19 @@ export function createShow(stage) {
       if (list.length > N + 1) list.length = N + 1
     }
     let o = 0
-    const flare = s.flareGlow / 0.7
-    const reach = 8 + Math.min(3, Math.abs(s.bank) * 3) + 3 * flare + (s.boost > 0 ? 3 : 0)
+    const glide = Math.min(1, s.glide * 4)
+    const flare = Math.max(s.flareGlow / 0.7, glide)
+    const reach = 8 + Math.min(3, Math.abs(s.bank) * 3) + 5 * glide + 3 * flare + (s.boost > 0 ? 3 : 0)
     const wide = (0.024 + 0.095 * flare + (s.inDraft ? 0.035 : 0) + 0.05 * Math.min(1, Math.max(0, (s.v - 24) / 30)) + (show.trail ?? 0) * 0.035) * (s.boost > 0 ? 2 : 1)
     for (const list of tips) for (let i = 0; i < N; i++) {
       const a = list[i], b = list[i + 1]
       if (!a || !b) { for (let j = 0; j < 18; j++) pos[o++] = 0; continue }
       const wa = wide * Math.max(0, 1 - (a[2] - list[0][2]) / reach)
       const wb = wide * Math.max(0, 1 - (b[2] - list[0][2]) / reach)
-      for (const [e, k] of [[a, -wa], [a, wa], [b, wb], [a, -wa], [b, wb], [b, -wb]]) { pos[o++] = e[0] + k; pos[o++] = e[1] + k * 0.4; pos[o++] = e[2] }
+      for (const [e, k] of [[a, -wa], [a, wa], [b, wb], [a, -wa], [b, wb], [b, -wb]]) { // Sweep the wake out and down as the wings open.
+        const tail = glide * ((e[2] - list[0][2]) / reach) ** 2
+        pos[o++] = e[0] + k + (list === tips[0] ? -1 : 1) * tail * 2
+        pos[o++] = e[1] + k * 0.4 - tail; pos[o++] = e[2] }
     }
     geo.attributes.position.needsUpdate = true
     wake.visible = tips[0].length > 1

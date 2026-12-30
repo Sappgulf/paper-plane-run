@@ -37,7 +37,7 @@ export function createFlight({ diff = DIFFS.normal, fx = {}, flare = 1, twist = 
     x: 0, y: 17, z: 0, vx: 0, vy: 0, v: diff.speedBase, pitch: 0, bank: 0, steered: false, yaw: 0, roll: 0,
     dist: 0, time: 0, alive: true, done: false, reason: '',
     folds, maxFolds: folds, safe: 0, shield: 0, boost: 0, magnet: 0, grace: 0,
-    tuck: 0, tucking: false, tuckTime: 0, tuckDrop: 0, flareGlow: 0,
+    tuck: 0, tucking: false, tuckTime: 0, tuckDrop: 0, glide: 0, flareGlow: 0,
     rollT: 0, rollDir: 1, rollCool: 0, queuedRoll: null, loopT: 0, loopCool: 0,
     combo: 0, comboT: 0, maxCombo: 0, fever: 0, fevers: 0,
     streak: 0, streakT: 0, stars: 0, bonus: 0,
@@ -73,7 +73,8 @@ export function flareReward(s, clearance) {
   const charge = clamp(s.tuckTime / 0.9, 0, 1)
   const low = clearance < 7
   const pay = charge > 0.35 ? Math.max(1, Math.round((low ? 3 : 1) * charge * s.fx.flarePayoutMul * s.flareMul)) : 0
-  return { charge, low, pay }
+  const glide = low && charge === 1 && s.tuckDrop >= 4 ? 0.65 * s.fx.flareChargeRate : 0
+  return { charge, low, pay, glide }
 }
 
 /** Ask for a barrel roll. Up on the stick with the loop upgrade makes it a loop. */
@@ -120,19 +121,21 @@ export function stepFlight(s, input, dt, world, ev = []) {
   if (s.tucking) { s.tuckTime += dt * fx.flareChargeRate; s.tuckDrop += Math.max(0, -s.vy) * dt }
   const floor = world.ground(s.x, s.z), high = s.y - floor
   if (wasTuck && !s.tucking) {
-    const { charge, low, pay } = flareReward(s, high)
+    const { charge, low, pay, glide } = flareReward(s, high)
     if (pay) {
       s.pitch = Math.max(s.pitch, 0.12 + 0.34 * charge)
       s.vy = Math.max(s.vy, (5 + 7 * charge) * fx.flarePayoutMul * s.flareMul)
-      s.flareGlow = 0.7; s.stats.flares++
-      ev.push({ t: 'flare', charge, low, pay })
+      s.glide = glide; s.flareGlow = 0.7; s.stats.flares++
+      ev.push({ t: 'flare', charge, low, pay, glide })
     }
     s.tuckTime = 0; s.tuckDrop = 0
   }
 
   // --- speed is height in another form
-  const carried = s.wake > 0
-  if (carried) s.wake -= dt
+  if (s.tucking) s.glide = 0
+  const carried = s.wake > 0 || s.glide > 0
+  if (s.wake > 0) s.wake -= dt
+  s.glide = Math.max(0, s.glide - dt)
   const trim = trimSpeed(s) + (s.boost > 0 ? 24 : 0) + (s.fever > 0 ? 5 : 0) + (carried ? 4 : 0)
   let want = iy > 0 ? iy * 0.56 * clamp((s.v - 11) / 9, 0, 1) : iy * 0.6
   if (s.tucking) want = -0.74 + iy * 0.12
@@ -245,7 +248,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
       if (s.springs > 0) { s.springs--; s.stats.bounces++; s.vy = 17; s.pitch = 0.42; s.safe = Math.max(s.safe, 0.7); ev.push({ t: 'spring', water: world.water(s.x, s.z) }) }
       else { const wet = world.water(s.x, s.z); hurt(s, wet ? 'Came down in the water' : 'Nosed into the paper ground', ev, wet ? 'splash' : 'ground'); s.vy = 13.5; s.pitch = 0.3 }
     }
-    s.tucking = false; s.tuckTime = 0
+    s.tucking = false; s.tuckTime = 0; s.tuckDrop = 0; s.glide = 0
   }
 
   // --- skimming
@@ -286,7 +289,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
 export function hurt(s, reason, ev, kind = 'wall') {
   if (!s.alive || s.safe > 0) return false
   if (s.shield > 0) { s.shield = 0; s.safe = 1.1; ev.push({ t: 'shieldHit', kind }); return false }
-  s.folds--; s.stats.hits++; s.archChain = 0
+  s.glide = 0; s.folds--; s.stats.hits++; s.archChain = 0
   s.queuedRoll = null
   s.combo = 0; s.comboT = 0; s.streak = 0; s.streakT = 0; s.boost = 0
   if (s.folds <= 0) { s.alive = false; s.crashedTucked = s.tucking; s.reason = reason; ev.push({ t: 'crash', reason, kind }); return true }

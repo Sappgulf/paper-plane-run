@@ -125,7 +125,7 @@ export const UPGRADES = [
     id: 'flare',
     name: 'Deep Flare',
     icon: '🪁',
-    blurb: 'Flares charge sooner and throw you higher',
+    blurb: 'Charge faster, flare higher and glide longer',
     max: 4,
     costs: FUTURE_PRICE_TABLE.upgrades.flare,
   },
