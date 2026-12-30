@@ -268,7 +268,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
   // --- second wind
   if (s.winds2 > 0 && low < 5 && s.v < 17 && s.alive) { s.winds2--; s.vy = 15; s.v = Math.max(s.v, trim); s.pitch = 0.3; s.safe = Math.max(s.safe, 0.6); ev.push({ t: 'secondWind' }) }
 
-  if (s.alive) hitWorld(s, world.hits, ev)
+  if (s.alive) hitWorld(s, world.hits, ev, world.ringCourse)
   // Measure the whole crossing after steering and collision response.
   if (s.wind) {
     const w = s.wind
@@ -288,7 +288,7 @@ export function stepFlight(s, input, dt, world, ev = []) {
 /** Lose a fold. Shields and speed go first. */
 export function hurt(s, reason, ev, kind = 'wall') {
   if (!s.alive || s.safe > 0) return false
-  if (s.shield > 0) { s.shield = 0; s.safe = 1.1; ev.push({ t: 'shieldHit', kind }); return false }
+  if (s.shield > 0) { s.shield = 0; s.safe = 1.1; s.v = Math.max(9, s.v * 0.78); s.glide = 0; ev.push({ t: 'shieldHit', kind }); return false }
   s.glide = 0; s.folds--; s.stats.hits++; s.archChain = 0
   s.queuedRoll = null
   s.combo = 0; s.comboT = 0; s.streak = 0; s.streakT = 0; s.boost = 0
@@ -329,21 +329,30 @@ export function probe(h, x, y, z) {
   return [gap, h.c * nx + h.s * nz, ny, -h.s * nx + h.c * nz]
 }
 
-function hitWorld(s, hits, ev) {
+function hitWorld(s, hits, ev, ringCourse) {
   const r = hitRadius(s), near = 2.5 + s.fx.nearMissBonus
   for (const h of hits) {
-    if (h.z - s.z > 26 || s.z - h.z > 26) continue
     const reach = (h.t ? Math.max(h.a, h.b) : h.a + h.b) + near + 1
     if (Math.abs(h.x - s.x) > reach || Math.abs(h.z - s.z) > reach || s.y > h.y1 + near || s.y < h.y0 - near) continue
     const [gap, nx, ny, nz] = probe(h, s.x, s.y, s.z)
     if (gap < r) {
       const push = r - gap + 0.05
-      // One wall costs one fold. While the plane is protected, or a tailwind carries it, the plane brushes past
-      // and is never held back, or it could be pinned between a wall and the edge of the valley.
-      const fast = s.boost > 0 || s.grace > 0
-      if (fast || s.safe > 0 || s.rollT > 0 || s.loopT > 0) {
-        s.x += nx * push * 0.25; s.y += ny * push * 0.25; s.safe = Math.max(s.safe, 0.15); h.met = true
-        if (fast && !h.hot) { h.hot = 1; ev.push({ t: 'glance' }) }
+      const tailwind = s.boost > 0 || s.grace > 0
+      const powered = tailwind || s.rollT > 0 || s.loopT > 0
+      // Recovery clears the shape without spending another fold. A powered
+      // maneuver can skim an edge, but it cannot protect a head-on impact.
+      // Medal routes were timed around their ring-earned tailwind.
+      const ringShield = ringCourse && tailwind
+      if (s.safe > 0 || ringShield || (powered && nz < 0.55)) {
+        if (!h.met) {
+          s.v = Math.max(9, s.v * (ringShield ? 0.98 : 0.85))
+          s.glide = 0
+          if (powered && s.safe <= 0) ev.push({ t: 'glance' })
+        }
+        s.x += nx * push * 0.25
+        s.y += ny * push * 0.25
+        if (ringShield) s.safe = Math.max(s.safe, 0.15)
+        h.met = true
         continue
       }
       s.x += nx * push; s.y += ny * push; s.z += nz * push

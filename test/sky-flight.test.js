@@ -120,14 +120,25 @@ test.each([[0, 1], [4, 0], [10, 0]])('updraft at %im offset awards its centre on
   expect(events.filter(e => e.t === 'draft')).toHaveLength(x < 9 ? 1 : 0)
 })
 
-test('a barrel roll dodges a building as well as moving traffic', () => {
-  const wall = { t: 0, x: 1, z: -4, y0: 0, y1: 30, a: 3, b: 1, c: 1, s: 0, kind: 'house' }
-  for (const rolling of [false, true]) {
-    const s = createFlight()
-    if (rolling) tryRoll(s, 1, false, [])
-    fly(s, { x: 0, y: 0 }, 0.8, open({ hits: [{ ...wall }] }))
-    expect(s.folds).toBe(rolling ? 3 : 2)
-  }
+test.each(['roll', 'boost', 'loop'])('a head-on building hit costs a fold during %s', move => {
+  const wall = { t: 0, x: 0, z: -5, y0: 0, y1: 40, a: 8, b: 1, c: 1, s: 0, kind: 'house' }
+  const s = createFlight()
+  if (move === 'roll') tryRoll(s, 1, false, [])
+  if (move === 'loop') s.loopT = 1.2
+  if (move === 'boost') s.boost = 1
+  const events = fly(s, { x: 0, y: 0 }, 0.35, open({ hits: [wall] }))
+  expect(events.find(event => event.t === 'hurt')?.kind).toBe('house')
+  expect(s.folds).toBe(2)
+})
+
+test('a head-on wall hit with one fold ends the flight', () => {
+  const wall = { t: 0, x: 0, z: -5, y0: 0, y1: 40, a: 8, b: 1, c: 1, s: 0, kind: 'tower' }
+  const s = createFlight()
+  s.folds = 1
+  s.boost = 1
+  const events = fly(s, { x: 0, y: 0 }, 0.35, open({ hits: [wall] }))
+  expect(events.filter(e => e.t === 'crash')).toHaveLength(1)
+  expect(s.alive).toBe(false)
 })
 
 test('releasing an ordinary dive arrests the descent without granting a flare', () => {

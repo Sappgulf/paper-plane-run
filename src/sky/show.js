@@ -109,8 +109,15 @@ export function createShow(stage) {
 
   show.reset = (s) => { Object.assign(cam, { x: s.x, y: s.y + 3, z: s.z + 11, lx: s.x, ly: s.y, shake: 0, roll: 0, boostPull: 0, punch: 0 }); ripples.length = 0; stage.flash = 0; stage.ball.visible = false; stage.dragon.lay([]); stage.whale.lay([]); scraps.length = 0; tips[0].length = tips[1].length = 0; show.crash = 0; show.pull = 0; show.aim = 0; show.strain = 0; show.shot = undefined; show.path = null; show.good = false; show.load = 0; show.vyWas = undefined; stage.plane.visible = true }
 
-  show.camera = (s, dt, mode, aspect) => {
-    kit.U.uPilot.value.set(s.x, s.y, s.z, mode === 'fly' ? (s.rollT > 0 || s.loopT > 0 ? 1.8 : 0.1) : 0)
+  show.camera = (run, dt, mode, aspect) => {
+    const s = run.s
+    const inOpening = mode === 'fly' && run.gates.some(g => {
+      const dz = s.z - g.z
+      if (dz < -13 || dz > 6 || g.name.startsWith('to:')) return false
+      const across = g.c * (s.x - g.x) - (g.s ?? 0) * dz
+      return Math.abs(across) < g.hw - 0.65 && Math.abs(s.y - g.y) < g.hh - 0.65
+    })
+    kit.U.uPilot.value.set(s.x, s.y, s.z, inOpening ? 0.15 : 0)
     const portrait = aspect < 0.8, high = portrait ? 4.4 : 3.1
     const framing = s.fx.wingmates ? clamp(6.6 / aspect, 12.5, 16) : 12.5
     const back = portrait ? framing : 9.6
@@ -411,10 +418,11 @@ export function createShow(stage) {
       const clock = stage.reduced ? 0 : t
       const height = d.top - d.y
       for (let i = 0; i < 11; i++) {
-        const u = (i / 11 + clock * 0.16 + d.seed) % 1
-        const radius = d.r * (0.76 + 0.13 * Math.sin(u * Math.PI))
+        const u = (i / 11 + clock * 0.28 + d.seed) % 1
+        const fade = Math.min(1, u * 7, (1 - u) * 7)
+        const radius = d.r * (0.76 + 0.13 * Math.sin(u * Math.PI)) * (0.75 + fade * 0.25)
         stage.curls.add(d.x, d.y + u * height, d.z, 0, clock * 1.9 + i * 2.4, 0,
-          [radius, 1.7 + Math.sin(u * Math.PI) * 0.7, radius * 1.4])
+          [radius, fade * (1.7 + Math.sin(u * Math.PI) * 0.7), radius * 1.4])
       }
       // One orbit per column, independent of the number of ribbon segments.
       for (let j = 0; j < 7; j++) {

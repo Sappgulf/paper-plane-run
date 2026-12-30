@@ -610,7 +610,7 @@ function boot() {
 
   function draw(dt) {
     const s = run.s, mode = state === 'ready' ? 'ready' : state === 'falling' || state === 'over' && !isCleanFlightEnd(endReason) ? 'fall' : state === 'arriving' || state === 'over' ? 'home' : 'fly'
-    show.camera(s, dt, mode, resizeW / Math.max(1, resizeH))
+    show.camera(run, dt, mode, resizeW / Math.max(1, resizeH))
     show.world(run, dt, clock); show.plane(s, dt, mode, clock)
     const g = ghost && state === 'flying' ? ghostPoseAt(ghost.path, s.dist + 9) : null
     stage.ghost.visible = !!g && !g.done

@@ -106,6 +106,7 @@ export function createRun(o = {}) {
   const zoneAtZ = (z) => run.legs[fork ? Math.max(0, Math.min(run.legs.length - 1, Math.floor(-z / (LEG_CHUNKS * CHUNK)))) : 0].zone
   run.zoneAt = zoneAtZ
   const world = {
+    ringCourse: run.kind === 'race',
     ground: (x, z) => groundAt(zoneAtZ(z), x, z), water: (x, z) => isWater(zoneAtZ(z), x, z) || zoneAtZ(z) === 'dawn',
     get hits() { return run.hits }, get drafts() { return run.drafts }, get gusts() { return run.gusts },
   }
