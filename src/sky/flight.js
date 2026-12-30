@@ -388,8 +388,9 @@ export function crossGates(s, gates, pz, ev, px = s.x, py = s.y) {
     const dx = px + (s.x - px) * t - g.x, dz = pz + (s.z - pz) * t - g.z
     const across = cos * dx - sin * dz, height = py + (s.y - py) * t - g.y
     g.done = true
-    const ok = Math.abs(across) < g.hw && Math.abs(height) < g.hh
-    ev.push({ t: 'gate', g, ok, offset: Math.hypot(across, height) })
+    const offset = Math.hypot(across, height)
+    const ok = g.name.startsWith('to:') ? offset < g.hw : Math.abs(across) < g.hw && Math.abs(height) < g.hh
+    ev.push({ t: 'gate', g, ok, offset })
   }
 }
 

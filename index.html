@@ -127,7 +127,7 @@
           <p class="manual-intro">One plane. A sky full of choices.</p>
           <div class="manual-lessons">
             <article><span class="manual-number">01</span><div><h3>Steer anywhere</h3><p><span class="pause-key-option">Move the mouse, use the arrows or WASD, or drag</span><span class="touch-option">Drag anywhere</span> on the sky. Aim for the gold centres of arches. Chain perfect passes for up to 6★ extra.</p></div></article>
-            <article><span class="manual-number">02</span><div><h3>Height is fuel</h3><p>You always sink. Dive for speed, then climb on that speed. Green streamers lift you. Fly through the gold arrows at the centre for three stars.</p></div></article>
+            <article><span class="manual-number">02</span><div><h3>Height is fuel</h3><p>You always sink. Dive for speed, then climb on that speed. Green streamers lift you. Fly through the center of the rings for three stars.</p></div></article>
             <article><span class="manual-number">03</span><div><h3>Tuck, then flare</h3><p>Hold <span class="pause-key-option"><kbd>Space</kbd>, the mouse button or </span><b>Tuck</b> to dive. Release to swoop up. Dive 4m and release at full charge below 7m to glide. Skim low for 38m, then climb above 5.5m for bonus stars.</p></div></article>
             <article><span class="manual-number">04</span><div><h3>Roll out of trouble</h3><p><span class="pause-key-option">Press <kbd>Q</kbd> or <kbd>E</kbd>, tap a direction twice, or use</span><span class="touch-option">Tap</span> <b>Roll</b>. Roll just before hitting a flying hazard for a perfect roll worth 3★ or more.</p></div></article>
             <article><span class="manual-number">05</span><div><h3>Mind your folds</h3><p>Green tape restores a lost fold. In gusts, lean against the arrow. Keep the dot on the gauge without losing a fold for bonus stars.</p></div></article>
@@ -391,13 +391,13 @@
       <div id="gameover" class="panel menu-panel hidden">
         <div class="menu-card">
           <h2 id="gameover-title">Crashed!</h2>
-          <p id="new-best-badge" class="new-best-badge hidden">🏆 New Best!</p>
-          <p id="streak-badge" class="new-best-badge streak-badge hidden"></p>
           <p id="final-score" class="final"></p>
           <p id="final-detail" class="detail"></p>
-          <div id="run-summary" class="run-summary hidden" aria-label="Run summary"></div>
+          <div class="result-badges">
+            <p id="new-best-badge" class="new-best-badge hidden">🏆 New Best!</p>
+            <p id="streak-badge" class="new-best-badge streak-badge hidden"></p>
+          </div>
           <p id="score-sync-status" class="detail hidden" role="status"></p>
-          <section id="flight-debrief" class="flight-debrief hidden" aria-label="Flight notes"></section>
           <div id="journey-result-progress" class="hidden" aria-live="polite"></div>
           <p id="challenge-result" class="challenge-result hidden"></p>
           <div class="btn-row wrap gameover-actions gameover-actions-primary">
@@ -405,22 +405,31 @@
             <button id="rematch-btn" type="button" class="btn-secondary hidden">Race last flight</button>
             <button id="hangar-from-gameover" type="button" class="cta-main cta-inline hangar-spend-cta hidden">Spend ★ in Hangar</button>
           </div>
-          <div id="photo-wrap" class="photo-wrap hidden">
-            <div class="polaroid">
-              <img id="photo-img" alt="Flight photo" />
-              <p id="photo-caption"></p>
-            </div>
-            <div class="btn-row wrap">
-              <button type="button" id="photo-save" class="btn-secondary">Save photo</button>
-              <button type="button" id="photo-share" class="btn-secondary">Share photo</button>
-            </div>
-          </div>
           <div class="btn-row wrap gameover-actions gameover-actions-secondary">
             <button id="practice-again-btn" type="button" class="btn-secondary hidden">Practice again</button>
             <button id="courses-from-gameover" type="button" class="btn-secondary hidden">All courses</button>
             <button id="share-btn" type="button" class="btn-secondary">Race a friend</button>
           </div>
           <p id="share-status" class="share-status" role="status" aria-live="polite"></p>
+          <details id="result-details">
+            <summary>Flight details</summary>
+            <div class="result-detail-body">
+              <div>
+                <div id="run-summary" class="run-summary hidden" aria-label="Run summary"></div>
+                <section id="flight-debrief" class="flight-debrief hidden" aria-label="Flight notes"></section>
+              </div>
+              <div id="photo-wrap" class="photo-wrap hidden">
+                <div class="polaroid">
+                  <img id="photo-img" alt="Flight photo" />
+                  <p id="photo-caption"></p>
+                </div>
+                <div class="btn-row wrap">
+                  <button type="button" id="photo-save" class="btn-secondary">Save photo</button>
+                  <button type="button" id="photo-share" class="btn-secondary">Share photo</button>
+                </div>
+              </div>
+            </div>
+          </details>
           <button id="menu-btn" type="button" class="linkish">Main menu</button>
         </div>
       </div>

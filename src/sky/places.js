@@ -464,7 +464,7 @@ function crossroads(S, choices) {
         g.quad(P(a, R, 0.6), P(a, R + 1.7, 0.6), P(b, R + 1.7, 0.6), P(b, R, 0.6), col, { plain: true, glow: 0.15 }); g.quad(P(b, R, -0.6), P(b, R + 1.7, -0.6), P(a, R + 1.7, -0.6), P(a, R, -0.6), col, { plain: true })
         g.quad(P(a, R, -0.6), P(a, R, 0.6), P(b, R, 0.6), P(b, R, -0.6), shade(c, -0.2), { plain: true }); g.quad(P(a, R + 1.7, 0.6), P(a, R + 1.7, -0.6), P(b, R + 1.7, -0.6), P(b, R + 1.7, 0.6), shade(c, 0.2), { plain: true })
       }
-      k.gate(0, 0, 0, R * 0.86, R * 0.86, `to:${zone}`, 0)
+      k.gate(0, 0, 0, R - 0.5, R - 0.5, `to:${zone}`, 0)
       k.mover('sign', 0, R + 4.4, 0.4, { zone })
     })
   })

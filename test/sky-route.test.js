@@ -94,7 +94,7 @@ describe('nothing holds the plane', () => {
   })
 })
 
-test('crossing the gold arrows banks the updraft bonus just once', () => {
+test('flying through the center of an updraft banks the updraft bonus just once', () => {
   const run = createRun({ seed: 8 })
   run.launch(0.8)
   run.drafts = [{ x: 0, z: run.s.z - 1, r: 9, top: 41 }]
@@ -197,4 +197,17 @@ test.each([[0, 0, 0], [2, 0, 1], [6, 0, 3], [4, 8, 7.99]])('arch bounty %i respe
   run.gates = [{ x, y, z: z - 0.1, hw: 6, hh: 6, c: 1, name: 'bridge', pay: 4 }]
   run.step({}, 0.01)
   expect(run.s.magnet).toBeCloseTo(expected)
+})
+
+test.each([[0, true], [8, false]])('crossroads at %im on both axes pays only inside the hoop', (offset, ok) => {
+  const run = createRun({ seed: 3, ahead: LEG_CHUNKS, initialChunks: LEG_CHUNKS, fx: { gateStarBonus: 4 } })
+  const gate = run.gates.find(g => g.name.startsWith('to:'))
+  run.launch(0.8)
+  Object.assign(run.s, { x: gate.x + offset, y: gate.y + offset, z: gate.z + 0.1 })
+  const event = run.step({ x: 0, y: 0 }, 1 / 60).find(e => e.sign)
+  expect(event?.ok).toBe(ok)
+  expect(run.s.stars).toBe(ok ? 9 : 0)
+  expect(run.pick ?? null).toBe(ok ? gate.name.slice(3) : null)
+  run.step({ x: 0, y: 0 }, 1 / 60)
+  expect(run.s.stars).toBe(ok ? 9 : 0)
 })

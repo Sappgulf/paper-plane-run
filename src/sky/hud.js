@@ -86,15 +86,23 @@ export function createHud(root) {
       set('z', title, v => { el.name.textContent = v })
       set('wind', wind ? (wind.held ? 'hold' : 'drift') : '', v => { el.place.dataset.wind = v })
       if (wind?.held) el.place.style.setProperty('--drift', `${50 + 46 * drift / WIND_MARGIN}%`)
-      const leg = run.length ? 0 : run.legs.length - 1, from = run.length ? 0 : run.legs[leg].from, span = run.length || LEG
+      const latest = run.legs.at(-1)
+      const entering = latest.from > s.dist ? latest : null
+      const from = (entering ? run.legs.at(-2) : latest).from, span = run.length || LEG
       const t = Math.max(0, Math.min(1, (s.dist - from) / span)), left_ = Math.max(0, Math.ceil((from + span - s.dist) / 10) * 10)
       el.fill.style.transform = `scaleX(${t.toFixed(3)})`
       const letter = run.letters.find(p => s.z >= p.z && s.z - p.z <= 155)
       let next = run.goalText ?? (run.length ? `${left_}m to land` : `Crossroads in ${left_}m`)
-      if (letter) {
+      if (entering) next = `Entering ${PLACE_NAMES[entering.zone]}`
+      else if (run.pick) next = `Next · ${PLACE_NAMES[run.pick]}`
+      else if (letter) {
         const dx = letter.x - s.x, dy = letter.y - s.y
         const aim = Math.hypot(dx, dy) < 3 ? '◎' : '→↗↑↖←↙↓↘'[(8 + Math.round(Math.atan2(dy, dx) * 4 / Math.PI)) % 8]
         next = `Letter ${(run.lost[letter.zone] ?? 0) + 1}/3  ${aim}  ${Math.ceil(s.z - letter.z)}m`
+      }
+      else if (!run.length && left_ <= 180) {
+        const gate = run.gates.find(g => !g.done && g.name.startsWith('to:') && (g.x < 0) === (s.x < 0))
+        if (gate) next = `${gate.x < 0 ? '←' : '→'} ${PLACE_NAMES[gate.name.slice(3)]} · +${5 + Math.round(s.fx.gateStarBonus)}★`
       }
       set('n', next, v => { el.next.textContent = v; el.next.classList.toggle('mail', !!letter) })
       if (run.rivalAt !== undefined) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.rivalAt - from) / span) * 100)}%` } else if (run.friendAt !== undefined && run.friendAt > from) { el.rival.style.display = 'block'; el.rival.style.left = `${Math.min(100, ((run.friendAt - from) / span) * 100)}%` } else el.rival.style.display = 'none'

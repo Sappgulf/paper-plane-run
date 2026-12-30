@@ -26,22 +26,6 @@
   }
   .hangar-tabs::-webkit-scrollbar { display: none; }
   .hangar-tab { flex: 0 0 auto; scroll-snap-align: start; }
-  #gameover .gameover-actions-primary {
-    flex-direction: column; align-items: stretch;
-    order: 2;
-  }
-  #gameover .gameover-actions-primary .cta-main { width: 100%; min-width: 0; }
-  #gameover .menu-card {
-    display: flex; flex-direction: column;
-  }
-  #gameover #photo-wrap {
-    order: 5;
-    max-height: none;
-    overflow: visible;
-  }
-  #gameover .gameover-actions-secondary { order: 6; }
-  #gameover #share-status { order: 7; }
-  #gameover #menu-btn { order: 8; }
   .skins-grid { gap: 8px; }
   .plane-preview { grid-template-columns: 1fr; min-height: 238px; }
   .plane-preview-copy { padding: 12px 14px 0; }

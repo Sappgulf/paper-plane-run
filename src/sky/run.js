@@ -153,7 +153,12 @@ export function createRun(o = {}) {
       if (e.t !== 'gate' || !e.g.name.startsWith('to:') || e.seen) continue
       e.seen = true
       const zone = e.g.name.slice(3)
-      if (e.ok) run.pick = zone
+      if (e.ok) {
+        run.pick = zone
+        e.pay = 5 + Math.round(s.fx.gateStarBonus)
+        s.stars += e.pay
+        s.glide = Math.max(s.glide, 0.85)
+      }
       e.sign = true
     }
     if (fork) {

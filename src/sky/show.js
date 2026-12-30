@@ -382,7 +382,16 @@ export function createShow(stage) {
     }
     for (const p of run.rings) if (!p.done && seen(p.z, 300, 0)) stage.rings.add(p.x, p.y, p.z, 0, 0, t * 0.4, p.r)
     if (!run.calm) for (const gate of run.gates) {
-      if (gate.done || gate.name.startsWith('to:') || !seen(gate.z, 155, gate.hw)) continue
+      if (gate.done || !seen(gate.z, 155, gate.hw)) continue
+      if (gate.name.startsWith('to:')) {
+        const ahead = s.z - gate.z
+        // Frame the opening without obscuring it on approach.
+        if (ahead > 8) for (const side of [-1, 1]) {
+          const size = 2.3 * clamp((ahead - 8) / 15, 0, 1)
+          stage.archGuides.add(gate.x + side * 7.5, gate.y, gate.z + 2, 0, 0, side * Math.PI / 2, size)
+        }
+        continue
+      }
       const yaw = Math.atan2(gate.s, gate.c), radius = archRadius(gate)
       const angle = stage.reduced ? 0 : Math.sin(t * 1.6 + gate.z) * 0.12
       stage.archMarkers.add(gate.x, gate.y, gate.z, 0, yaw, angle, radius)
@@ -403,16 +412,9 @@ export function createShow(stage) {
       const height = d.top - d.y
       for (let i = 0; i < 11; i++) {
         const u = (i / 11 + clock * 0.16 + d.seed) % 1
-        const radius = d.r * (0.62 + 0.3 * Math.sin(u * 7 + i))
+        const radius = d.r * (0.76 + 0.13 * Math.sin(u * Math.PI))
         stage.curls.add(d.x, d.y + u * height, d.z, 0, clock * 1.9 + i * 2.4, 0,
-          [radius, 1.5 + Math.sin(u * Math.PI) * 0.9, radius * 1.4])
-      }
-      if (!d.claimed && d.z < s.z) {
-        for (let i = 0; i < 5; i++) {
-          const u = (i / 5 + clock * 0.12) % 1
-          stage.liftMarkers.add(d.x, d.y + u * height, d.z, 0, 0, 0,
-            d.r / 3 * Math.min(1, Math.sin(u * Math.PI) * 3))
-        }
+          [radius, 1.7 + Math.sin(u * Math.PI) * 0.7, radius * 1.4])
       }
       // One orbit per column, independent of the number of ribbon segments.
       for (let j = 0; j < 7; j++) {

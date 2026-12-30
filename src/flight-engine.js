@@ -394,7 +394,8 @@ function boot() {
         if (!e.ok) break
         if (e.sign) {
           audio.hoopWhoosh?.()
-          hud.call(`${PLACE_NAMES[e.g.name.slice(3)]} it is`, { rank: 4 })
+          hud.call(`${PLACE_NAMES[e.g.name.slice(3)]}  +${e.pay}★`, { rank: 4, tone: 'gold' })
+          show.burst(s.x, s.y, s.z - 2, 15, { gold: true, vz: -s.v * 0.7 })
           break
         }
         audio.threadGap?.()
@@ -596,7 +597,7 @@ function boot() {
       audio.newRecord?.(); hud.call(`You beat ${friend.name}!`, { rank: 8, tone: 'gold', time: 2.4 }); show.burst(s.x, s.y, s.z, 40, { gold: true, speed: 14, vz: -s.v }) }
   }
   /** Three quiet tips on a pilot's very first flight, then never again. */
-  const firstHints = () => [[10, 82, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [98, 172, 'Green streamers lift you', 'Aim for the gold arrows to earn 3 stars.'], [186, 246, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
+  const firstHints = () => [[10, 82, 'Steer', touchFirst ? 'Drag anywhere on the sky.' : 'Move the mouse, or use the arrow keys.'], [98, 172, 'Green streamers lift you', 'Fly through the center to earn 3 stars.'], [186, 246, touchFirst ? 'Hold Tuck, then let go' : 'Hold Space, then let go', 'You dive for speed and swoop back up.']]
   function hintFirst() { const h = firstHints().find(([a, b]) => run.s.dist > a && run.s.dist < b); hud.lesson(h ? h[2] : '', h ? h[3] : ''); if (run.s.dist > 260) firstFlight = false }
   const goalWord = (k) => ({ 'near-miss': 'Close calls', 'star-trail': 'Stars', 'shortcut-gates': 'Arches' })[k] ?? 'Goal'
   const telemetry = (done) => ({ completed: done, nearMisses: run.s.stats.nearMisses, shortcutGatesCleared: run.s.stats.threads, shortcutGatesTotal: 3, formationsCleared: run.s.stats.gauntlets, shieldUsed: !!run.s.usedShield, collectedJourneyStars: run.s.stars, rivalBeaten: done && !!rival && getRivalRaceResult(rival).won })
@@ -694,6 +695,7 @@ function boot() {
     if (challenge && raceable) $('retry-btn').textContent = 'Race again'
     const badge = $('streak-badge'); if (badge) { badge.textContent = `🔥 ${getPlayStreak()}-day streak${weekly > 0 ? ` · +${weekly}★ bonus!` : ''}`; badge.classList.toggle('hidden', getPlayStreak() < 2) }
     $('share-status').textContent = ''
+    $('result-details').open = false
     onboard(reason, summary)
     syncChrome(); $('gameover').classList.remove('hidden'); $('gameover').scrollTop = 0; $('retry-btn')?.focus?.({ preventScroll: true })
     shell?.refreshProgression?.()
@@ -751,7 +753,6 @@ function boot() {
     if (s.stats.wingmateStars) rows.push(['Wingmates gathered', `${s.stats.wingmateStars}★`])
     if (s.stats.chases) rows.push(['Giants matched', String(s.stats.chases)])
     if (s.stats.letters) rows.push(['Letters', `+${s.stats.letters}`])
-    rows.push(['Next', sum.nextAction, 'run-summary-next'])
     for (const [k, v, c] of rows) { const r = document.createElement('div'); if (c) r.className = c; const a = document.createElement('span'), b = document.createElement('strong'); a.textContent = k; b.textContent = v; r.append(a, b); box.append(r) }
     box.classList.remove('hidden')
     const cta = $('hangar-from-gameover')
